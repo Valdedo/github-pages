@@ -1,8 +1,9 @@
 /** Patatas de siembra: encargos de la campaña, dentro de Pedidos. Ver `lib/patatas.ts`. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, ClipboardList, Copy, Euro, Minus, PackageCheck, Phone, Plus, Trash2, X } from 'lucide-react';
+import { Check, ClipboardList, Copy, Euro, Minus, PackageCheck, Phone, Plus, Tag, Trash2, X } from 'lucide-react';
 import { borrarPatatas, cambiarPatatas, crearPatatas, describeApiError, estadoPatatas, getPatatas, listOrders, ponerVariedades } from '../api/client';
 import { useCfToast } from '../components/CfToast';
+import { Vacio } from '../components/Pegatinas';
 import { useConfirm } from '../components/ConfirmModal';
 import { ConnectionError } from '../components/ConnectionError';
 import { leerImporte } from '../components/AvisoCliente';
@@ -26,6 +27,7 @@ export function PatatasPage() {
   const [ficha, setFicha] = useState<PatataEncargo | 'nuevo' | null>(null);
   const [lleva, setLleva] = useState<PatataEncargo | null>(null);
   const [variedad, setVariedad] = useState<string | null>(null);
+  const [verPrecios, setVerPrecios] = useState(false);
   const [deOtros, setDeOtros] = useState<{ client_name?: string; client_phone?: string | null }[]>([]);
   const [ocupado, setOcupado] = useState(false);
 
@@ -33,6 +35,12 @@ export function PatatasPage() {
     .then(r => { setD(r.data); setError(null); })
     .catch(e => setError(describeApiError(e))), [campana]);
   useEffect(() => { cargar(); }, [cargar]);
+  // Lo usan varios a la vez: al volver a la pantalla, lo último
+  useEffect(() => {
+    const alVolver = () => { if (document.visibilityState === 'visible') cargar(); };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => document.removeEventListener('visibilitychange', alVolver);
+  }, [cargar]);
   // Nombres y teléfonos de los pedidos de siempre, para no volver a escribirlos
   useEffect(() => { listOrders().then(r => setDeOtros(r.data)).catch(() => { /* solo son sugerencias */ }); }, []);
 
@@ -120,16 +128,17 @@ export function PatatasPage() {
             {d.campanas.map(c => <option key={c} value={c}>{c}</option>)}
           </select></label>
         ) : <span>Campaña {d.campana}</span>}
+        {encargos.length > 0 && <button type="button" className="enc-link pat-precios-btn" onClick={() => setVerPrecios(true)}><Tag size={15} /> Precios</button>}
         {encargos.length > 0 && <span>{plural(encargos.length, 'cliente')} · {sacos(suma(encargos.flatMap(e => e.lineas)))}</span>}
       </div>
 
       {!encargos.length ? (
-        <div className="enc-vacio">
-          <img src="/catalogo/pi/patata.webp" alt="" width={84} height={84} />
-          <b>Todavía no hay patatas encargadas</b>
-          <span>Apunta el cliente y los sacos de cada variedad. La app va sumando lo que hay que pedir.</span>
-          <button className="btn btn-primary" onClick={() => setFicha('nuevo')}>Apuntar patatas</button>
-        </div>
+        <Vacio dibujo="patatas" titulo="Aún no hay patatas encargadas" texto="Apunta el cliente y los sacos que quiere. La cuenta de lo que hay que pedir sale sola.">
+          <div className="pat-vacio-btn">
+            <button className="btn btn-primary" onClick={() => setFicha('nuevo')}><Plus size={17} /> Apuntar patatas</button>
+            <button className="btn btn-ghost" onClick={() => setVerPrecios(true)}><Tag size={16} /> Poner los precios</button>
+          </div>
+        </Vacio>
       ) : (
         <>
         {!q && <EncResumen secciones={[infoPedir, infoLlevar, infoDeben]} />}
@@ -204,6 +213,11 @@ export function PatatasPage() {
           onOk={async (ids, cobrado) => {
             if (await ponerEstado(lleva, ids, { llevado: true, cobrado }, `${lleva.client_name} se las llevó${cobrado ? ' y pagó' : ' sin pagar'}`)) setLleva(null);
           }} />
+      )}
+      {verPrecios && (
+        <PreciosModal campana={d.campana} nombres={ordenar([...VARIEDADES.map(([v]) => v), ...totales.map(t => t.nombre)])} precios={precios} ocupado={ocupado}
+          onCerrar={() => setVerPrecios(false)}
+          onOk={async v => { if (await hacer(() => ponerVariedades(d.campana, v), 'Precios guardados')) setVerPrecios(false); }} />
       )}
       {variedad && (
         <VariedadModal nombre={variedad} precio={precios.get(variedad) ?? null} total={totales.find(t => t.nombre === variedad)!}
@@ -349,6 +363,45 @@ function SeLasLleva({ encargo, precios, ocupado, onCerrar, onOk }: {
           <button className="btn btn-primary btn-lg" disabled={ocupado || !van.length} onClick={() => onOk(van.map(l => l.id), true)}>Se las lleva y paga</button>
           <button className="btn btn-ghost" disabled={ocupado || !van.length} onClick={() => onOk(van.map(l => l.id), false)}>Se las lleva, queda sin pagar</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Todos los precios de la campaña de una vez. Solo se guardan los que cambian. */
+function PreciosModal({ campana, nombres, precios, ocupado, onCerrar, onOk }: {
+  campana: number; nombres: string[]; precios: Map<string, number>; ocupado: boolean; onCerrar: () => void; onOk: (v: { nombre: string; precio: number | null }[]) => void;
+}) {
+  const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(nombres.map(n => [n, precios.has(n) ? String(precios.get(n)).replace('.', ',') : ''])));
+  const [error, setError] = useState('');
+  const guardar = () => {
+    const cambios: { nombre: string; precio: number | null }[] = [];
+    for (const n of nombres) {
+      const im = leerImporte(v[n]);
+      if (!im.ok) { setError(`${n}: ${im.error}`); return; }
+      if (im.n !== (precios.get(n) ?? null)) cambios.push({ nombre: n, precio: im.n });
+    }
+    if (cambios.length) onOk(cambios); else onCerrar();
+  };
+  return (
+    <div className="modal-overlay" onClick={onCerrar}>
+      <div className="modal" style={{ maxWidth: 400 }} onClick={x => x.stopPropagation()} role="dialog" aria-modal="true" aria-label="Precios del saco">
+        <div className="modal-header">
+          <span style={{ fontWeight: 700, fontSize: 17 }}>Precios del saco · {campana}</span>
+          <button className="modal-close" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
+        </div>
+        <form className="pat-lleva" onSubmit={x => { x.preventDefault(); guardar(); }}>
+          <small>Saco de 25 kg, con IVA. La que no sepas, déjala en blanco.</small>
+          {error && <div className="doc-aviso error" role="alert">{error}</div>}
+          <div className="pat-precios">
+            {nombres.map(n => (
+              <label key={n}><b>{n}</b>
+                <input className="form-input" inputMode="decimal" autoComplete="off" placeholder="–" value={v[n]} onChange={x => setV(y => ({ ...y, [n]: x.target.value }))} /><span>€</span>
+              </label>
+            ))}
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={ocupado}>Guardar</button>
+        </form>
       </div>
     </div>
   );

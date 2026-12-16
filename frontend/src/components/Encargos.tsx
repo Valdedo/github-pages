@@ -31,7 +31,7 @@ export function EncCabecera({ titulo, nuevo, onNuevo, busca, setBusca, placehold
   );
 }
 
-/** Dentro de Pedidos: «De clientes» | «Patatas de siembra» (esta, de momento, solo la ve Andrés). */
+/** Dentro de Pedidos: «De clientes» | «Patatas de siembra». */
 export function EncPestanas() {
   if (!verPatatas()) return null;
   return (

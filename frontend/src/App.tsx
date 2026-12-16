@@ -529,7 +529,7 @@ function FullShell() {
               <Route path="/reparaciones" element={<RepairsPage />} />
               <Route path="/reparaciones/:id" element={<RepairDetailPage />} />
               <Route path="/pedidos" element={<OrdersPage />} />
-              {/* Patatas de siembra (en pruebas, solo Andrés) */}
+              {/* Patatas de siembra (dentro de Pedidos) */}
               {verPatatas() && <Route path="/pedidos/patatas" element={<PatatasPage />} />}
               <Route path="/pedidos/:id" element={<OrderDetailPage />} />
               <Route path="/catalogo" element={<CatalogPage />} />

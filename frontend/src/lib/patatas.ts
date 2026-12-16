@@ -3,9 +3,9 @@ import type { PatataEncargo, PatataLinea } from '../types';
 
 /**
  * Patatas de siembra (16/12/2026, pedido por Andrés): apartado dentro de Pedidos (`/pedidos/patatas`).
- * «En pruebas», solo Andrés. Cuando lo apruebe: `PATATAS_PARA_TODOS = true`.
+ * Para toda la tienda desde ese mismo día.
  */
-export const PATATAS_PARA_TODOS = false;
+export const PATATAS_PARA_TODOS = true;
 export const verPatatas = () => PATATAS_PARA_TODOS || esEncargado();
 
 /**
@@ -14,13 +14,13 @@ export const verPatatas = () => PATATAS_PARA_TODOS || esEncargado();
  * Datos de cada una: «Guía de cultivo de la patata para fresco en Asturias» (SERIDA), tabla 2.
  */
 export const VARIEDADES: [string, string][] = [
-  ['Baraka', 'Tardía · para guisos'],
-  ['Monalisa', 'Muy temprana · para cocer'],
-  ['Jaerla', 'Muy temprana · para cocer'],
+  ['Baraka', 'Tardía · guisos'],
+  ['Monalisa', 'Muy temprana · cocer'],
+  ['Jaerla', 'Muy temprana · cocer'],
   ['Spunta', 'Temprana · para todo'],
-  ['Desirée', 'Media · roja, para freír'],
+  ['Desirée', 'Media · roja, freír'],
   ['Kennebec', 'Temprana · para todo'],
-  ['Agria', 'Media · para freír y guisos'],
+  ['Agria', 'Media · freír y guisos'],
 ];
 /** Otras que se cultivan en Asturias según la misma guía: se ofrecen en «Otra variedad». */
 export const OTRAS = ['Red Pontiac', 'Caesar', 'Frisia'];

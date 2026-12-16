@@ -73,3 +73,15 @@ button.pat-tr:focus-visible { outline: 2px solid var(--brand); outline-offset: -
   .pat-page .enc-caja .enc-ci { display: none; }
   .pat-page .enc-caja-t { font-size: 13px; }
 }
+
+/* Pantalla sin encargos y precios de la campaña */
+.pat-page .peg-vacio { padding: 34px 18px 32px; gap: 8px; }
+.pat-page .peg-vacio .peg-ilus { width: 168px; height: 154px; margin-bottom: 14px; }
+.pat-vacio-btn { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+.pat-vacio-btn .btn { min-height: 46px; justify-content: center; }
+@media (max-width: 480px) { .pat-vacio-btn { width: 100%; flex-direction: column; } }
+.pat-precios-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin-left: auto; }
+.pat-precios { display: flex; flex-direction: column; }
+.pat-precios label { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 15px; }
+.pat-precios b { flex: 1; min-width: 0; }
+.pat-precios .form-input { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }

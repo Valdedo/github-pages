@@ -97,7 +97,8 @@ Usuarios (poco técnicos — todo debe entenderse sin explicación):
 
 ## Novedades y tutorial
 - `components/Novedades.tsx`: aviso que sale una vez por dispositivo al abrir la app (clave `cfNovedadesVistas` = `VERSION`);
-  para avisar de cosas nuevas, cambiar `VERSION` y la lista `COSAS`. Última: `2026-11-19` (albaranes de compra nuevos para
+  para avisar de cosas nuevas, cambiar `VERSION` y la lista `COSAS`. Última: `2026-12-16` (patatas de siembra; el botón grande lleva allí
+  y el tutorial queda solo en el menú). Antes: `2026-11-19` (albaranes de compra nuevos para
   todos: subir varios, recibir mercancía, archivar o borrar varios). Antes: `2026-11-04` (entregar sin firma) y `2026-10-23` (tarifa de Inyectometal para todos;
   «Tarifas en la tableta» solo en el menú de la tableta). La anterior, `2026-10-19`: Pladur, Dinak, ladrillos, gas, morteros y
   piensos; familias en lista; «Para qué sirve»; tarifas en la tableta.
@@ -609,11 +610,11 @@ Informe completo en el proyecto de claude.ai (`claude/repaso-app-2026-10-15.md`)
   tarjeta «lo que toca ahora» con un botón grande y «volver un paso atrás», línea de tiempo con fechas (a la izquierda en el ordenador),
   datos para leer y «Editar» en ventana (todas las fechas de la reparación en «Fechas»). «Ya le avisé de otra forma» apunta el aviso sin WhatsApp.
 
-## Patatas de siembra (16/12/2026, «En pruebas», solo Andrés)
+## Patatas de siembra (16/12/2026; **para toda la tienda desde ese mismo día**)
 Todos los años los clientes encargan sacos por variedad; se pide todo junto al proveedor y se cobra cuando vienen a por ellas.
 Por eso va aparte de los pedidos normales (que son cliente a cliente): pestaña dentro de Pedidos (`EncPestanas`), ruta
-`/pedidos/patatas`, `pages/PatatasPage.tsx` + `patatas.css`, datos en `lib/patatas.ts` (`PATATAS_PARA_TODOS = false`; el servidor
-ya deja a admin y tienda). Para todos: poner la marca a `true` y un aviso en Novedades.
+`/pedidos/patatas`, `pages/PatatasPage.tsx` + `patatas.css`, datos en `lib/patatas.ts` (`PATATAS_PARA_TODOS = true`; en el servidor,
+admin y tienda; Melchor y Manolo no). Aviso en Novedades `2026-12-16`.
 - Servidor: `api/patatas.py`, tablas `patata_encargos`, `patata_lineas` (sacos, `llevado_at`, `cobrado`) y `patata_variedades`
   (por campaña: sacos ya pedidos al proveedor y precio del saco con IVA). Campaña = año de siembra; desde septiembre, la siguiente.
 - Arriba, sacos por variedad (encargados · pedidos · por pedir · por llevar), «Copiar la lista» y «Ya están pedidos»: lo que se encargue
@@ -623,6 +624,8 @@ ya deja a admin y tienda). Para todos: poner la marca a `true` y un aviso en Nov
 - Variedades: por los albaranes de siembra de Almacenes Blanco de ene.–mar. de 2024 (Baraka 58 sacos, Monalisa 11, Jaerla 8, Spunta 2,
   Desirée 2, Kennebec 1) más Agria; ciclo y uso, de la guía de la patata del SERIDA. Andrés: son esas; queda «Otra variedad» por si acaso.
   **Siempre sacos enteros de 25 kg** (ni kilos ni medios) y sin botón de WhatsApp (Andrés, 16/12/2026).
+- Pantalla vacía: `Vacio` con el dibujo `patatas` (saco con brote, en `Pegatinas.tsx`); la foto con cuadrado blanco no le gustaba.
+  «Precios» (`PreciosModal`): todos los precios del saco de una vez, también antes del primer encargo. Se recarga al volver a la pantalla.
 
 ## Probar en local
 - Backend: `DATABASE_URL=sqlite:///ruta/app.db uvicorn app.main:app --port 8000` (desde `backend/`).
