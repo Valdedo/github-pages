@@ -351,3 +351,17 @@ export interface Recepcion {
   etiquetar: number[];
   lineas: LineaRecepcion[];
 }
+
+// Patatas de siembra
+export interface PatataLinea { id: number; variedad: string; sacos: number; llevado_at: string | null; cobrado: boolean }
+export interface PatataEncargo {
+  id: number; campana: number; client_name: string; client_phone: string | null; notes: string | null;
+  created_at: string; lineas: PatataLinea[];
+}
+export interface PatataVariedad { nombre: string; pedidos: number; precio: number | null }
+export interface PatatasCampana {
+  campana: number; actual: number; campanas: number[]; variedades: PatataVariedad[]; encargos: PatataEncargo[];
+}
+export interface PatataEncargoIn {
+  client_name: string; client_phone?: string; notes?: string; lineas: { variedad: string; sacos: number }[];
+}

@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, NavLink, Link, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
+import { verPatatas } from './lib/patatas';
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   LayoutDashboard, FileText, Wrench, ShoppingCart,
@@ -51,6 +52,7 @@ const AnalyticsPage = porPartes(() => import('./pages/AnalyticsPage'), 'Analytic
 const RepairsPage = porPartes(() => import('./pages/RepairsPage'), 'RepairsPage');
 const RepairDetailPage = porPartes(() => import('./pages/RepairDetailPage'), 'RepairDetailPage');
 const OrdersPage = porPartes(() => import('./pages/OrdersPage'), 'OrdersPage');
+const PatatasPage = porPartes(() => import('./pages/PatatasPage'), 'PatatasPage');
 const OrderDetailPage = porPartes(() => import('./pages/OrderDetailPage'), 'OrderDetailPage');
 const CatalogPage = porPartes(() => import('./pages/CatalogPage'), 'CatalogPage');
 const PriceLookupPage = porPartes(() => import('./pages/PriceLookupPage'), 'PriceLookupPage');
@@ -527,6 +529,8 @@ function FullShell() {
               <Route path="/reparaciones" element={<RepairsPage />} />
               <Route path="/reparaciones/:id" element={<RepairDetailPage />} />
               <Route path="/pedidos" element={<OrdersPage />} />
+              {/* Patatas de siembra (en pruebas, solo Andrés) */}
+              {verPatatas() && <Route path="/pedidos/patatas" element={<PatatasPage />} />}
               <Route path="/pedidos/:id" element={<OrderDetailPage />} />
               <Route path="/catalogo" element={<CatalogPage />} />
               <Route path="/consulta" element={<PriceLookupPage />} />

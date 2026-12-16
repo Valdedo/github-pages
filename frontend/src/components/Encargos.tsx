@@ -5,6 +5,8 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, Plus, Search, X, type LucideIcon } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import { verPatatas } from '../lib/patatas';
 import '../pages/encargos.css';
 
 export function EncCabecera({ titulo, nuevo, onNuevo, busca, setBusca, placeholder }: {
@@ -29,6 +31,17 @@ export function EncCabecera({ titulo, nuevo, onNuevo, busca, setBusca, placehold
   );
 }
 
+/** Dentro de Pedidos: «De clientes» | «Patatas de siembra» (esta, de momento, solo la ve Andrés). */
+export function EncPestanas() {
+  if (!verPatatas()) return null;
+  return (
+    <nav className="enc-pest" aria-label="Tipo de pedido">
+      <NavLink to="/pedidos" end replace>De clientes</NavLink>
+      <NavLink to="/pedidos/patatas" replace>Patatas de siembra</NavLink>
+    </nav>
+  );
+}
+
 /**
  * Color de cada apartado (opción B elegida por Andrés, 6/11/2026): el mismo en Pedidos y Reparaciones, en la casilla,
  * la cabecera, la etiqueta de estado de la ficha y la línea de tiempo. Solo en el círculo del icono; el fondo, blanco.
@@ -49,7 +62,7 @@ export function EncResumen({ secciones }: { secciones: EncInfo[] }) {
           onClick={() => n > 0 && irA(id)} aria-disabled={n === 0} aria-label={`${corto}: ${n}`}>
           <span className="enc-ci" aria-hidden="true"><Icono size={16} /></span>
           <span className="enc-caja-t">{corto}</span>
-          <span className="enc-caja-n">{n}</span>
+          <span className="enc-caja-n">{String(n).replace('.', ',')}</span>
         </button>
       ))}
     </nav>

@@ -1,0 +1,75 @@
+/* Patatas de siembra (dic. 2026). Lo demás sale de encargos.css */
+.pat-camp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin: -4px 0 14px; font-size: 14px; color: var(--text-2); }
+.pat-camp label { display: inline-flex; align-items: center; gap: 8px; }
+.pat-camp select.form-input { width: auto; margin: 0; padding: 6px 30px 6px 10px; }
+
+.pat-tr { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 92px); align-items: center; gap: 8px; width: 100%; padding: 8px 16px; min-height: 52px;
+  border: 0; border-top: 1px solid var(--border); background: none; font: inherit; font-size: 16px; color: var(--text-1); text-align: right; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pat-tr > :first-child { text-align: left; min-width: 0; display: flex; flex-direction: column; }
+.pat-tr b { font-size: 15px; }
+.pat-tr small { font-size: 13px; color: var(--text-3); }
+button.pat-tr:hover { background: var(--surface-2); }
+button.pat-tr:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.pat-th { min-height: 0; border-top: 0; padding-block: 8px; font-size: 13px; color: var(--text-3); cursor: default; }
+.pat-tr .falta { font-weight: 700; color: var(--warning); }
+.pat-tr .bien { color: var(--brand); }
+.pat-tr .bien svg { vertical-align: middle; }
+.pat-pedir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--surface-2); }
+.pat-pedir > span { flex: 1 1 200px; font-size: 14px; font-weight: 600; }
+.pat-pedir .btn { min-height: 40px; }
+
+.pat-vars { display: flex; flex-direction: column; }
+.pat-var { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid var(--border); }
+.pat-var:first-child { border-top: 0; }
+.pat-var-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pat-var-t b { font-size: 15px; }
+.pat-var-t small { font-size: 12.5px; line-height: 1.3; color: var(--text-3); }
+.pat-var button { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-1);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pat-var button:disabled { opacity: .35; cursor: default; }
+.pat-var button:not(:disabled):hover { background: var(--brand-pale); }
+.pat-var input { width: 50px; height: 44px; flex-shrink: 0; border: 0; background: none; text-align: center; font: 600 20px var(--font); color: var(--text-1); padding: 0; border-radius: 8px; }
+.pat-var input::placeholder { color: var(--text-3); font-weight: 400; }
+.pat-var.si input { background: var(--brand-pale); color: var(--brand-dark, #1F5A3A); }
+.pat-otra { display: flex; flex-direction: column; gap: 10px; }
+.pat-otra-in { display: flex; gap: 8px; }
+.pat-ya { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 10px 12px; border-radius: var(--r); background: #FBF1DC; font-size: 14px; }
+.pat-ya.bien { background: var(--brand-pale); }
+.pat-ya > span { flex: 1 1 200px; }
+.pat-llamar { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; color: var(--brand); font-weight: 600; font-size: 15px; text-decoration: none; min-height: 36px; }
+.pat-borrar { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
+
+.pat-lleva { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.pat-lleva .form-input { margin: 0; }
+.pat-lleva .btn { justify-content: center; min-height: 44px; }
+.pat-lleva > small { color: var(--text-3); font-size: 13px; }
+.pat-lleva-l { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 16px; cursor: pointer; }
+.pat-lleva-l input { width: 22px; height: 22px; accent-color: var(--brand); flex-shrink: 0; }
+.pat-lleva-l b { flex: 1; min-width: 0; }
+.pat-lleva-e { min-width: 72px; text-align: right; }
+.pat-lleva-e:empty { display: none; }
+.pat-nota { margin: 0; padding: 10px 12px; border-radius: var(--r); background: var(--surface-2); font-size: 14px; white-space: pre-wrap; }
+.pat-total { display: flex; align-items: baseline; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border); }
+.pat-total b { font: 600 28px var(--font-display, 'Oswald', sans-serif); }
+
+/* Móvil: cuatro números no caben con el nombre; «Por llevar» ya se ve abajo, cliente a cliente */
+@media (max-width: 620px) {
+  .pat-tr { grid-template-columns: minmax(0, 1fr) repeat(3, 62px); padding-inline: 12px; gap: 6px; }
+  .pat-tr > :last-child { display: none; }
+  .pat-th { font-size: 12px; letter-spacing: -.01em; }
+  .pat-pedir { padding-inline: 12px; }
+  .pat-pedir .btn { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-width: 360px) {
+  .pat-tr { grid-template-columns: minmax(0, 1fr) repeat(3, 54px); }
+  .pat-th { font-size: 10.5px; }
+  .pat-var button { width: 40px; height: 40px; }
+  .pat-var input { width: 42px; }
+}
+
+.pat-page .enc-resumen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 620px) {
+  .pat-page .enc-caja { flex-direction: column-reverse; align-items: flex-start; gap: 4px; padding: 10px 12px; }
+  .pat-page .enc-caja .enc-ci { display: none; }
+  .pat-page .enc-caja-t { font-size: 13px; }
+}

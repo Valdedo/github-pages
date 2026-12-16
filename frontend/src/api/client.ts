@@ -1,7 +1,7 @@
 import axios, { AxiosError } from 'axios';
 import { getToken, withToken, cerrarSesion, type Rol } from '../auth';
 import type { Tarifa, TarifaResumen, FichaTarifa } from '../lib/tarifas';
-import type { Article, AppSettings, DocumentListItem, Document, Supplier, ProductInfo, PriceHistoryEntry, SupplierComparisonEntry, TopProduct, Repair, SupplierOrder, SupplierOrderListItem, SupplierOrderLine, DashboardStats, CatalogArticle, PriceAlert, ClientDeliveryNote, Recepcion } from '../types';
+import type { PatatasCampana, PatataEncargo, PatataEncargoIn, Article, AppSettings, DocumentListItem, Document, Supplier, ProductInfo, PriceHistoryEntry, SupplierComparisonEntry, TopProduct, Repair, SupplierOrder, SupplierOrderListItem, SupplierOrderLine, DashboardStats, CatalogArticle, PriceAlert, ClientDeliveryNote, Recepcion } from '../types';
 
 const BASE = import.meta.env.VITE_API_URL || '';
 
@@ -267,6 +267,16 @@ export const updateOrderLine = (orderId: number, lineId: number, data: Partial<S
   api.put<SupplierOrderLine>(`/api/orders/${orderId}/lines/${lineId}`, data);
 export const deleteOrderLine = (orderId: number, lineId: number) =>
   api.delete(`/api/orders/${orderId}/lines/${lineId}`);
+
+// Patatas de siembra
+export const getPatatas = (campana?: number) => api.get<PatatasCampana>(`/api/patatas${campana ? `?campana=${campana}` : ''}`);
+export const crearPatatas = (d: PatataEncargoIn) => api.post<PatataEncargo>('/api/patatas', d);
+export const cambiarPatatas = (id: number, d: PatataEncargoIn) => api.put<PatataEncargo>(`/api/patatas/${id}`, d);
+export const estadoPatatas = (id: number, lineas: { id: number; llevado: boolean; cobrado: boolean }[]) =>
+  api.put<PatataEncargo>(`/api/patatas/${id}/estado`, lineas);
+export const borrarPatatas = (id: number) => api.delete(`/api/patatas/${id}`);
+export const ponerVariedades = (campana: number, v: { nombre: string; pedidos?: number; precio?: number | null }[]) =>
+  api.put(`/api/patatas/variedades/${campana}`, v);
 
 // Firma de albaranes de venta
 export const listFirmas = () => api.get<ClientDeliveryNote[]>('/api/firmas');

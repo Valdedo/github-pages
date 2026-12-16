@@ -226,3 +226,9 @@
 .enc-fb-plegado { padding: 0 16px; }
 .enc-fb-plegado > summary { cursor: pointer; padding: 14px 0; font-size: 16px; font-weight: 700; color: var(--text-2); }
 .enc-fb-plegado[open] { padding-bottom: 16px; }
+
+/* «De clientes | Patatas de siembra» */
+.enc-pest { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 999px; background: var(--grey-200, #e4e4e4); max-width: 100%; }
+.enc-pest a { padding: 8px 16px; min-height: 40px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--text-2); text-decoration: none; white-space: nowrap; }
+.enc-pest a.active { background: var(--surface); color: var(--brand); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+@media (max-width: 480px) { .enc-pest { display: flex; } .enc-pest a { flex: 1; justify-content: center; padding: 8px 10px; } }

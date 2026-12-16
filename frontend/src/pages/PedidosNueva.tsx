@@ -6,7 +6,7 @@ import { listOrders, listSuppliers, createOrder, updateOrder, getOrder, updateOr
 import { useCfToast } from '../components/CfToast';
 import { ConnectionError } from '../components/ConnectionError';
 import { telWhatsApp, textoPedido } from '../components/AvisoCliente';
-import { CampoCliente, EncBloque, EncElegir, EncNota, EncCabecera, EncFila, EncGrupo, EncHechos, EncModal, EncResumen, EncSeccion, clientesConocidos, recortarGrupos, sugerir, type EncInfo } from '../components/Encargos';
+import { CampoCliente, EncBloque, EncElegir, EncNota, EncCabecera, EncPestanas, EncFila, EncGrupo, EncHechos, EncModal, EncResumen, EncSeccion, clientesConocidos, recortarGrupos, sugerir, type EncInfo } from '../components/Encargos';
 import { coincide } from '../lib/texto';
 import { mensajeError } from '../lib/descargas';
 import { cuando, diasDesde, hoyISO, leerLinea } from '../lib/encargosNuevo';
@@ -127,6 +127,7 @@ export function PedidosNueva() {
     <div className="page enc-page">
       {toast}
       {errorCarga && <ConnectionError message={errorCarga} onRetry={() => cargar()} />}
+      <EncPestanas />
       <EncCabecera titulo="Pedidos de clientes" nuevo="Nuevo pedido" onNuevo={() => setNuevo(true)}
         busca={busca} setBusca={setBusca} placeholder="Cliente o artículo" />
 
