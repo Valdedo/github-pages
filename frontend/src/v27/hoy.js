@@ -8,11 +8,11 @@ import { horario, EQUIPO } from './turnos.js';
 import { vencen } from './venc.js';
 const lista=a=>{const u=[...new Set(a)];return u.length>3?`${u.slice(0,2).join(', ')} y ${u.length-2} más`:u.join(', ')};
 export function cosas(){const c=cuentas(),o=[];const ret=S.encargos.filter(tarde);
-  if(ret.length)o.push({n:ret.length,c:'r',i:'reloj',t:ret.length===1?'Pedido con retraso':'Pedidos con retraso',d:'Llamar a '+lista(ret.map(x=>x.prov)),a:'encargos-espera'});
+  if(ret.length)o.push({n:ret.length,c:'r',i:'reloj',t:ret.length===1?'Pedido con retraso':'Pedidos con retraso',d:'Llamar a '+lista(ret.map(x=>x.prov)),a:'encargos-espera-todo'});
   const at=atrasados();if(at.length&&new Date().getDate()>=10)o.push({n:at.length,c:'r',i:'factura',t:'Sin facturar de otros meses',d:lista(at.map(x=>cli(x.cli).n)),a:'cierre'});
-  if(c.llegado)o.push({n:c.llegado,i:'wa',t:c.llegado===1?'Cliente por avisar':'Clientes por avisar',d:lista(S.encargos.filter(x=>x.est==='llegado').map(x=>cli(x.cli).n)),a:'encargos-llegado'});
+  if(c.llegado)o.push({n:c.llegado,i:'wa',t:c.llegado===1?'Cliente por avisar':'Clientes por avisar',d:lista(S.encargos.filter(x=>x.est==='llegado').map(x=>cli(x.cli).n)),a:'encargos-llegado-todo'});
   const cg=S.cargas.filter(x=>pend(x).length);if(cg.length)o.push({n:cg.length,i:'camion',t:cg.length===1?'Carga en curso':'Cargas en curso',d:lista(cg.flatMap(x=>pend(x).map(e=>cli(e.cli).n))),a:cg.length===1?'carga-'+cg[0].id:'cargas'});
-  if(c.pedir)o.push({n:c.pedir,i:'encargos',t:'Cosas por pedir',d:lista([...S.encargos.filter(x=>x.est==='pedir'),...S.faltas].map(x=>x.prov.replace(/^Sin.*/,'Sin decir a quién'))),a:'encargos-pedir'});
+  if(c.pedir)o.push({n:c.pedir,i:'encargos',t:'Cosas por pedir',d:lista([...S.encargos.filter(x=>x.est==='pedir'),...S.faltas].map(x=>x.prov.replace(/^Sin.*/,'Sin decir a quién'))),a:'encargos-pedir-todo'});
   if(esAdmin()){const v=vencen();if(v.V.length)o.push({n:v.V.length,i:'banco',t:`Se cargan ${eur(v.t)}`,d:`Hasta ${v.hasta}: ${lista(v.V.map(x=>x.p))}`,a:'vencimientos'})}
   const f=porFirmar();if(f.length)o.push({n:f.length,c:'p',i:'firma',t:f.length===1?'Albarán sin firmar':'Albaranes sin firmar',d:f[0].dia>=0?'Todos de hoy':`El más antiguo, de hace ${pl(-f[0].dia,'día')}`,a:'albaranes'});
   const sc=S.compras.filter(x=>x.drive==='sin_carpeta');if(sc.length)o.push({n:sc.length,c:'p',i:'carpeta',t:sc.length===1?'Compra sin carpeta en Drive':'Compras sin carpeta en Drive',d:lista(sc.map(x=>x.prov||'Sin proveedor')),...(sc.length===1?{on:()=>abreC(sc[0])}:{a:'compras'})});

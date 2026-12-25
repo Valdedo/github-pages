@@ -882,6 +882,9 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
 - **Diseño «Limpio»**: fondo blanco, letra Figtree, un solo verde (`#17794A`) para lo que se toca, filas como las de WhatsApp. El verde oscuro le
   cansaba y no quiere elegir él los colores. Turnos: un color por jornada, igual para todos. «¿Llega el dinero?», descartado. Las pegatinas,
   las sorpresas y las fiestas se quedan, también al firmar, entregar o mandar la copia.
+- **Encargos con pestañas arriba (25/12/2026, Andrés: las patatas estaban escondidas en un submenú)**: Todo | Pedidos | Reparaciones | Patatas
+  (`TabsEnc` en `encargos.js`), como las de Albaranes. En «Todo», si hay patatas por llevar, también una fila que lleva a ellas. Los botones de
+  debajo (Avisar, Pedir…) cuentan solo lo de la pestaña; desde Hoy (`encargos-llegado-todo`) se abre siempre en «Todo».
 - **Al firmar** no queda el albarán: sale «Firmado» con Imprimir, WhatsApp, Correo o «No quiere copia» y vuelve sola a la lista.
 - **Modo tableta** (`tableta.js`): se abre solo en las tabletas (`esTableta()`; «Abrir siempre en modo tableta» en Más, clave `cf27tab`).
   Tocar un artículo de cuadrícula lo suma a la cuenta; la cantidad se puede escribir (`cuantos`, también en el móvil) y ahí salen el palé o el

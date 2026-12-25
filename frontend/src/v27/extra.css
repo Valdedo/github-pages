@@ -93,3 +93,7 @@ html.v27 body{background:#fff;height:auto;min-height:100%;padding:0}
 .a27 .tb-l .logo{max-width:none;object-fit:contain}
 @media(max-width:599px){.a27 .tb-b[aria-label="Pantalla completa"]{display:none}}
 @media(max-width:360px){.a27 .cli-b span{white-space:normal!important}.a27 .ent .bts{flex-wrap:wrap}.a27 .ent .lin-c{gap:9px}.a27 .ent .lin-c>span:last-child{overflow-wrap:anywhere}.a27 .ent li .lapiz{width:34px}.a27 .cab.den h1{overflow-wrap:break-word}.a27 .cab.den .bt.b{padding:0 13px;font-size:15px}}
+/* Cuatro pestañas (Encargos): cada una de su ancho para que quepan en el móvil */
+.a27 .tabs.t4{justify-content:space-between;gap:4px}.a27 .tabs.t4 button{flex:none;gap:5px;padding:0 1px;white-space:nowrap}
+@media(max-width:359px){.a27 .tabs.t4 em{display:none}}
+@media(min-width:1000px){.a27 .tabs.t4{justify-content:flex-start;gap:0}.a27 .tabs.t4 button{padding:0 4px}}
