@@ -7,6 +7,7 @@ import { activarAvisos, desactivarAvisos, estadoAvisos, type EstadoAvisos } from
 import { hoyIso } from '../lib/turnos';
 import { setReparto } from '../reparto';
 import { abrirTutorial } from './Tutorial';
+import { version27 } from '../lib/version27';
 import { cambiarDiseno, disenoNuevo, puedeCambiarDiseno } from '../lib/diseno';
 import { MiCodigoModal } from './MiCodigoModal';
 import { CodigosModal } from './CodigosModal';
@@ -122,6 +123,9 @@ export function MenuCuenta({ className = '', lateral = false }: { className?: st
             {personal && <button onClick={() => setModal('mio')}><KeyRound size={18} /> Mi código</button>}
             {rol === 'admin' && <button onClick={() => setModal('codigos')}><Users size={18} /> Códigos de acceso</button>}
             {rol === 'admin' && <button onClick={() => ir('/ajustes')}><SlidersHorizontal size={18} /> Márgenes y precios<ChevronRight size={16} /></button>}
+            {version27.puede() && (
+              <button onClick={() => version27.poner(true)}><Palette size={18} /> Probar la versión 2027<small>solo la ves tú</small></button>
+            )}
             {puedeCambiarDiseno() && (
               <button onClick={() => cambiarDiseno(!disenoNuevo())}>
                 <Palette size={18} /> Diseño nuevo<small>{disenoNuevo() ? 'encendido · en pruebas' : 'apagado'}</small>

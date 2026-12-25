@@ -20,6 +20,7 @@ if (typeof window !== 'undefined') {
 /** Solo en la pantalla de inicio, sin tocar nada hace un rato, sin ventanas abiertas, sin escribir y sin nada por enviar. */
 function sePuedeRecargar() {
   if (!INICIOS.includes(window.location.pathname) || window.location.search) return false;
+  if (!['', '#hoy', '#tableta'].includes(window.location.hash)) return false; // versión 2027: todas sus pantallas están en «/»
   if (Date.now() - ultimoToque < QUIETO) return false;
   if (document.fullscreenElement) return false; // la tableta a pantalla completa: recargar la sacaría
   if (document.querySelector('.modal-overlay, .upload-overlay, [role="dialog"], .tuto')) return false;

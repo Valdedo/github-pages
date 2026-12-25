@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 
 from app.database import create_tables
-from app.api import documents, articles, export, settings, product_info, analytics, repairs, supplier_orders, dashboard, catalog, firmas, acceso, correo, turnos, push, drive, cargas, vencimientos, tarifas, compras, pda, patatas
+from app.api import documents, articles, export, settings, product_info, analytics, repairs, supplier_orders, dashboard, catalog, firmas, acceso, correo, turnos, push, drive, cargas, vencimientos, tarifas, compras, pda, patatas, version27
 
 logging.basicConfig(
     level=logging.INFO,
@@ -198,6 +198,7 @@ app.include_router(tarifas.router)
 app.include_router(compras.router)
 app.include_router(pda.router)
 app.include_router(patatas.router)
+app.include_router(version27.router)
 
 
 @app.get("/health")

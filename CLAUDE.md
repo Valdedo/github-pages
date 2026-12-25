@@ -865,6 +865,38 @@ código, para consultar precios y lo de compras.
   si el Android es anterior al 7.1 puede que ni abra la página (certificado de la web); si el lector no escribe en el cuadro, mirar
   en los ajustes del lector el modo «teclado» / «salida al foco».
 
+## Versión 2027 entera «En pruebas» (25/12/2026, **solo con el código de Andrés**)
+Andrés la aprobó en una prueba aparte y pidió: «actívame esta nueva versión, pero a mí solo de momento», con modo tableta y «el diseño
+nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos datos**: lo que él hace en ella lo ve el resto en la suya.
+- **Marca**: `frontend/src/lib/version27.ts` (`VERSION_27_PARA_TODOS = false`; `cfVersion27 = siempre` en el aparato → la de siempre).
+  Volver: Más → «Volver a la versión de siempre». Ponerla: en la de siempre, el círculo → «Probar la versión 2027». Si la nueva fallase,
+  la pantalla de error lleva «Abrir la versión de siempre». `AppShell` (`App.tsx`) la carga aparte (`lazy`): el resto no la descarga al abrir.
+- **Código**: `frontend/src/v27/`, en JavaScript con plantillas `htm` (`h.js` las pasa a React). `App27.js` marco y menú · `estado.js` datos
+  (`S`, `trae(...)`, `haz({ya, msg, api, des, toca})` = cambia en pantalla, guarda y ofrece «Deshacer») · `datos.js` pasa lo del servidor a
+  las pantallas · una por apartado: `hoy`, `precios`, `encargos` (pedidos + reparaciones + patatas + Apuntar), `albaranes` (venta, firma, copias,
+  clientes, cierre del mes), `cargas` (+ compras), `turnos`, `venc`, `mas`, `tableta`, `album` / `pegatinas` (motor y dibujos de `components/`).
+  Pantallas en la dirección `/#precio-…`; las direcciones de siempre (avisos, enlaces) llevan a la suya (`nueva()` en `App27.js`).
+- **Dos pantallas siguen siendo las de siempre, vestidas** con `v27/antes.css` (`.cf-antes`): recibir mercancía (`RecibirPage`) y márgenes
+  (`AjustesPage`), más `SubirVarios` y `EscanerCodigo`. Un cambio en ellas vale para las dos versiones. Los estilos nuevos van todos bajo `.a27`;
+  no usar allí nombres sueltos que ya use lo de siempre (`sube`, `hecho`…: chocaban).
+- **Diseño «Limpio»**: fondo blanco, letra Figtree, un solo verde (`#17794A`) para lo que se toca, filas como las de WhatsApp. El verde oscuro le
+  cansaba y no quiere elegir él los colores. Turnos: un color por jornada, igual para todos. «¿Llega el dinero?», descartado. Las pegatinas,
+  las sorpresas y las fiestas se quedan, también al firmar, entregar o mandar la copia.
+- **Al firmar** no queda el albarán: sale «Firmado» con Imprimir, WhatsApp, Correo o «No quiere copia» y vuelve sola a la lista.
+- **Modo tableta** (`tableta.js`): se abre solo en las tabletas (`esTableta()`; «Abrir siempre en modo tableta» en Más, clave `cf27tab`).
+  Tocar un artículo de cuadrícula lo suma a la cuenta; la cantidad se puede escribir (`cuantos`, también en el móvil) y ahí salen el palé o el
+  rollo entero (línea `id#n` de la cuenta). Tumbada, el precio a la derecha; de pie, sube desde abajo.
+- **Servidor**: `api/version27.py` (`/api/v27`, `solo_andres`): faltas de la tienda y recados (`notas_tienda`), papelera de 30 días (`papelera`),
+  teléfonos y correos, facturas de 14 meses y corregir un vencimiento mal leído (`venc_notas`; `importar` lo respeta). **Borrar un pedido, una
+  reparación o un encargo de patatas guarda copia en la papelera lo borre quien lo borre** (recuperar, de momento, solo Andrés).
+- Quitado en la nueva (dicho a Andrés, pantalla «Qué cambia»): Consultar precio, Catálogo, Etiquetas 100×50, Análisis, tutorial y el correo en Inicio.
+- **Para pasarla a todos falta**: las pantallas de Melchor y Manolo, repasar qué ve la tienda (vencimientos y códigos no), quitar `solo_andres`
+  y que los recados lleguen a otros (hoy solo se los apunta él mismo).
+- Probado en local a 320, 390, 860, 1366, 1920 px y tableta tumbada y de pie: firmar (también sin cobertura), copia, facturar, pedidos, reparaciones,
+  patatas, cargas, entregado sin firma, compras, precios, etiquetas, turnos (1.736 días comparados con el cuadrante del servidor) y
+  vencimientos; con los códigos de Patricia, la tienda, Melchor y Manolo sigue la de siempre. **Sin probar**: la tableta de firma Topaz, la impresora, el
+  iPhone y la tableta de la tienda.
+
 ## Pendiente (octubre 2026)
 - Ordenar a mano el camión de Melchor (`reparto_orden` existe, falta endpoint y botones).
 - Análisis: ordenar por importe gastado (falta `SUM` en `top-products`).

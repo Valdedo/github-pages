@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { CamionPegatina } from './Pegatinas';
+import { version27 } from '../lib/version27';
 
 /** ¿No se pudo descargar una parte de la app (sin cobertura o recién publicada una versión nueva)? */
 const esDeCarga = (e: unknown) => /dynamically imported module|Importing a module script failed|error loading dynamically|ChunkLoadError|Failed to fetch/i
@@ -45,6 +46,7 @@ export class ErrorPantalla extends Component<Props, State> {
             {sinRed ? 'Volver a probar' : 'Volver a cargar'}
           </button>
           <a className="btn btn-ghost btn-lg" href={this.props.inicio || '/'}>Ir al inicio</a>
+          {version27.puesta() && <button className="btn btn-ghost btn-lg" onClick={() => version27.poner(false)}>Abrir la versión de siempre</button>}
         </div>
       </div>
     );

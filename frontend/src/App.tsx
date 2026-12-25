@@ -29,6 +29,7 @@ import { esTableta } from './lib/dispositivo';
 import { getDashboardStats, getCorreo } from './api/client';
 import { comprasNueva } from './lib/comprasNueva';
 import { inicioNuevo } from './lib/inicioNuevo';
+import { version27 } from './lib/version27';
 import './pages/consulta.css';
 
 /** Carga por partes: cada apartado se descarga al abrirlo. Si tras una actualización
@@ -47,6 +48,7 @@ function porPartes<T extends Record<string, unknown>, K extends keyof T>(cargar:
     }
   });
 }
+const App27 = lazy(async () => ({ default: (await import('./v27/App27')).App27 }));
 const HomePage = porPartes(() => import('./pages/HomePage'), 'HomePage');
 const DocumentPage = porPartes(() => import('./pages/DocumentPage'), 'DocumentPage');
 const RecibirPage = porPartes(() => import('./pages/RecibirPage'), 'RecibirPage');
@@ -464,6 +466,21 @@ function AppShell() {
   // El código de la PDA solo vale para su pantalla (una página aparte, muy ligera)
   if (getRol() === 'pda') { window.location.replace('/pda/'); return null; }
   if (getRol() === 'consulta') return <><ConsultaShell /><AvisosGlobales /><NuevaVersion /></>;
+  // Versión 2027 (en pruebas: solo el código de Andrés). Recibir mercancía y márgenes son las pantallas de siempre, vestidas.
+  if (version27.puesta()) {
+    return <><ErrorPantalla><Suspense fallback={<div className="v27-abre"><img src="/brand/logo-pegatina.png" alt="Casa Fonso" /></div>}>
+      <App27 antes={(
+        <Suspense fallback={<Cargando />}>
+          <Routes>
+            <Route path="/documento/:id" element={<RecibirPage />} />
+            <Route path="/documento/:id/tabla" element={<DocumentPage />} />
+            <Route path="/ajustes" element={<AjustesPage />} />
+            <Route path="*" element={null} />
+          </Routes>
+        </Suspense>
+      )} />
+    </Suspense></ErrorPantalla><AvisosGlobales /><NuevaVersion /></>;
+  }
   // Mostrador (tableta junto al ordenador de ventas): a pantalla completa, sin el menú. Encargado y tienda (19/10/2026).
   if (location.pathname === '/mostrador' && (getRol() === 'admin' || getRol() === 'tienda')) {
     return <><ErrorPantalla><Suspense fallback={<Cargando />}><MostradorPage /></Suspense></ErrorPantalla><AvisosGlobales /><NuevaVersion /></>;

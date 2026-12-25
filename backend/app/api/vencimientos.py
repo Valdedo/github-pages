@@ -116,10 +116,18 @@ def importar(lote: Lote, x_clave: str = Header(default=""), db: Session = Depend
     if not hmac.compare_digest(x_clave.encode(), clave.encode()):
         raise HTTPException(401, "Clave incorrecta")
     n = 0
+    from app.models.version27 import VencNota
+    notas = {x.file_id: x for x in db.query(VencNota).all()}   # lo que Andrés ha corregido a mano manda
     for f in lote.facturas:
         if not f.file_id.strip():
             continue
         db.query(Vencimiento).filter(Vencimiento.file_id == f.file_id).delete()
+        nota = notas.get(f.file_id.strip())
+        if nota and nota.estado == "quita":
+            n += 1
+            continue
+        if nota and nota.fecha:
+            f.vencimientos = [Plazo(fecha=nota.fecha.isoformat(), importe=f.importe)]
         plazos = [p for p in f.vencimientos if _fecha(p.fecha)] or [Plazo()]
         plazos.sort(key=lambda p: p.fecha or "")
         for i, p in enumerate(plazos, 1):

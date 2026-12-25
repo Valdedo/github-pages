@@ -73,3 +73,4 @@ class ClientDeliveryNoteUpdate(BaseModel):
     codigo_cliente: Optional[str] = None
     cliente: Optional[str] = None
     obra: Optional[str] = None
+    nota: Optional[str] = None      # «No quiso copia» (versión 2027)

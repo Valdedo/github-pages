@@ -958,7 +958,7 @@ def bonita_medida(v: str) -> str:
     m = re.fullmatch(r"(\d?)(\d/\d)", v)
     if m and m.group(2) in FRACCIONES:
         return m.group(1) + FRACCIONES[m.group(2)]
-    return v.replace("X", "×").replace("x", "×")
+    return re.sub(r"(?<![A-Za-z])[xX]|[xX](?![A-Za-z])", "×", v)  # la x de «ext.» no es un «por»
 
 
 def _partes(desc: str) -> Optional[tuple]:

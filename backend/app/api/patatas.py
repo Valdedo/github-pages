@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import List, Optional
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, selectinload
 
@@ -163,7 +163,11 @@ def estado(eid: int, lineas: List[EstadoLinea], db: Session = Depends(get_db)):
 
 
 @router.delete("/{eid}")
-def borrar(eid: int, db: Session = Depends(get_db)):
-    db.delete(_buscar(db, eid))
+def borrar(eid: int, request: Request, db: Session = Depends(get_db)):
+    e = _buscar(db, eid)
+    from app.services import papelera_service
+    papelera_service.guardar(db, "patatas", e, ", ".join(f"{ln.sacos:g} de {ln.variedad}" for ln in e.lineas), e.client_name,
+                             getattr(request.state, "persona", None))
+    db.delete(e)
     db.commit()
     return {"ok": True}

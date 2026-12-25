@@ -6,7 +6,7 @@ import logging
 from datetime import date
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
@@ -225,10 +225,13 @@ def update_order(order_id: int, update: SupplierOrderUpdate, db: Session = Depen
 
 
 @router.delete("/{order_id}")
-def delete_order(order_id: int, db: Session = Depends(get_db)):
+def delete_order(order_id: int, request: Request, db: Session = Depends(get_db)):
     order = db.query(SupplierOrder).filter(SupplierOrder.id == order_id).first()
     if not order:
         raise HTTPException(404, "Pedido no encontrado")
+    from app.services import papelera_service
+    papelera_service.guardar(db, "pedido", order, _resumen(order.lines) or order.reference or "Pedido", order.client_name,
+                             getattr(request.state, "persona", None))
     db.delete(order)
     db.commit()
     return {"ok": True}

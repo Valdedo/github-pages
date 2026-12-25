@@ -5,7 +5,7 @@ Track tools sent for repair / service.
 import logging
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -130,10 +130,12 @@ def update_repair(repair_id: int, update: RepairUpdate, db: Session = Depends(ge
 
 
 @router.delete("/{repair_id}")
-def delete_repair(repair_id: int, db: Session = Depends(get_db)):
+def delete_repair(repair_id: int, request: Request, db: Session = Depends(get_db)):
     repair = db.query(Repair).filter(Repair.id == repair_id).first()
     if not repair:
         raise HTTPException(404, "Reparación no encontrada")
+    from app.services import papelera_service
+    papelera_service.guardar(db, "reparacion", repair, repair.tool_description, repair.client_name, getattr(request.state, "persona", None))
     db.delete(repair)
     db.commit()
     return {"ok": True}
