@@ -1,0 +1,89 @@
+/* Inicio nuevo «En pruebas» (dic. 2026): una lista con lo que hay que hacer. Clases `ih-*`. */
+.ih { max-width: 1180px; display: flex; flex-direction: column; gap: 20px; }
+.ih-marca { display: none; }
+.ih-cab { display: flex; align-items: flex-end; gap: 16px 28px; flex-wrap: wrap; }
+.ih-cab > div { flex: 1 1 340px; min-width: 0; }
+.ih-turno::before { content: '·'; margin: 0 .4em; }
+.ih-cab p { margin: 0 0 4px; font-size: 15px; font-weight: 500; color: var(--text-2); }
+.ih-cab h1 { margin: 0; overflow-wrap: break-word; }
+.ih-buscar {
+  flex: 0 1 420px; min-width: 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 7px 0 18px;
+  background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 999px; color: var(--text-3);
+}
+.ih-buscar:focus-within { border-color: var(--cf-verde); box-shadow: 0 0 0 3px rgb(47 174 102 / .18); }
+.ih-buscar svg { flex-shrink: 0; }
+.ih-buscar input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: 500 16px var(--font); color: var(--text-1); }
+.ih-buscar .btn { min-height: 40px; }
+.ih-buscar .btn svg { display: none; }
+
+.ih-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.ih-lista { background: var(--surface); border-radius: var(--card-radius); overflow: hidden; }
+.ih-lista ul { list-style: none; margin: 0; padding: 0; }
+.ih-lista li + li { border-top: 1px solid var(--border); }
+.ih-fila { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 12px 18px; color: inherit; text-decoration: none; transition: background .15s; }
+.ih-fila:hover { background: var(--surface-2); }
+.ih-fila:focus-visible { outline-offset: -3px; }
+.ih-ico, .ih-peg { width: 46px; height: 46px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.ih-ico { border-radius: 14px; background: var(--brand-light); color: var(--cf-bosque-2); }
+.ih-ico.ambar { background: #FDF0D5; color: #7A4700; }
+.ih-ico.rojo { background: #FDE2E1; color: #A32020; }
+.ih-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ih-txt b { font-size: 16.5px; font-weight: 700; line-height: 1.25; }
+.ih-txt small { font-size: 14px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ih-fila.urge .ih-txt small { color: #A32020; font-weight: 600; }
+.ih-boton { flex: none; min-width: 96px; padding: 9px 16px; border: 1.5px solid var(--cf-bosque); border-radius: 999px; font-size: 14.5px; font-weight: 700; text-align: center; color: var(--cf-bosque); }
+.ih-fila:hover .ih-boton { background: var(--cf-bosque); color: #fff; }
+.ih-flecha { display: none; flex: none; color: var(--text-3); }
+.ih-mas { width: 100%; height: 52px; border: 0; border-top: 1px solid var(--border); background: none; font: 700 15px var(--font); color: var(--cf-bosque); cursor: pointer; }
+.ih-mas:hover { background: var(--surface-2); }
+.ih-nada { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 44px 20px; text-align: center; color: var(--text-2); }
+.ih-nada b { margin-top: 10px; font-size: 18px; color: var(--text-1); }
+.ih-esperando { display: grid; gap: 14px; padding: 18px; }
+.ih-esperando .skeleton { height: 48px; border-radius: 14px; }
+
+.ih-lado { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ih-apuntar, .ih-equipo { background: var(--surface); border-radius: var(--card-radius); padding: 8px; }
+.ih-apuntar { display: flex; flex-direction: column; }
+.ih-apuntar > a, .ih-apuntar > button {
+  display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 6px 12px; border: 0; border-radius: 14px; background: none;
+  font: 700 15.5px var(--font); color: var(--text-1); text-align: left; text-decoration: none; cursor: pointer;
+}
+.ih-apuntar > *:hover { background: var(--surface-2); }
+.ih-apuntar i { font-style: normal; }
+.ih-equipo { display: block; padding: 16px 18px 10px; color: inherit; text-decoration: none; }
+.ih-equipo h2 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; font: 700 15px var(--font); color: var(--text-2); }
+.ih-equipo > span { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14.5px; }
+.ih-equipo small { font-size: 13.5px; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+.ih-equipo .libre { color: var(--text-3); }
+.ih-prueba { margin: 0; font-size: 13.5px; color: var(--text-3); }
+.ih-prueba button { border: 0; padding: 6px 2px; background: none; font: inherit; font-weight: 700; color: var(--cf-bosque); text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 1020px) { .ih-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 769px) and (max-width: 1020px) {
+  .ih-apuntar { flex-direction: row; } .ih-apuntar > * { flex: 1; }
+}
+@media (max-width: 768px) {
+  .page.ih { gap: 16px; padding-top: 10px; }
+  .ih-marca { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+  .ih-cab { gap: 14px; }
+  .ih-cab > div, .ih-buscar { flex: 1 1 100%; }
+  .ih-turno { display: block; }
+  .ih-turno::before { content: none; }
+  .ih-buscar .btn { width: 42px; height: 42px; min-height: 0; padding: 0; flex: none; }
+  .ih-buscar .btn span { display: none; }
+  .ih-buscar .btn svg { display: block; }
+  .ih-cab p { margin-bottom: 6px; line-height: 1.4; }
+  .ih-cols { gap: 16px; }
+  .ih-fila { padding: 12px 12px 12px 14px; gap: 12px; }
+  .ih-boton { display: none; }  /* en el móvil toda la fila es el botón */
+  .ih-flecha { display: block; }
+  .ih-txt b { font-size: 16px; }
+  .ih-txt small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+  /* Apuntar algo nuevo: tres botones a la vista, entre el buscador y la lista */
+  .ih-lado { display: contents; }
+  .ih-apuntar { order: -1; flex-direction: row; gap: 8px; padding: 0; background: none; }
+  .ih-apuntar > a, .ih-apuntar > button {
+    flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 4px; min-height: 92px; padding: 8px 4px;
+    background: var(--surface); border-radius: 18px; font-size: 13px; line-height: 1.2; text-align: center;
+  }
+}

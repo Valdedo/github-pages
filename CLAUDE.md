@@ -574,6 +574,28 @@ Informe completo en el proyecto de claude.ai (`claude/repaso-app-2026-10-15.md`)
 ## Para todos (13/11/2026, decisión de Andrés)
 - Pasados a toda la tienda: diseño nuevo (`DISENO_NUEVO_PARA_TODOS = true`, ya sin interruptor en el círculo), albaranes de venta nuevos (`VENTAS_NUEVA_PARA_TODOS = true`) y Pedidos/Reparaciones nuevos (`ENCARGOS_NUEVO_PARA_TODOS = true`). Vencimientos sigue solo para Andrés. Pendiente: borrar las pantallas viejas (auditoría I6).
 
+## Números del menú (25/12/2026, Andrés: «con una orden de carga no sale el +1, y otros salen mal»)
+- Los cuenta el servidor: `menu` en `GET /api/dashboard/stats` (`ventas`, `cargas`, `pedidos`, `reparaciones`). **Cuentan lo que le toca
+  hacer a la tienda, no todo lo abierto**: ventas = por firmar; cargas = en curso (lo mismo que la pestaña «En curso»); pedidos = avisar al
+  cliente + por pedir; reparaciones = avisar + por llevar al taller (los apartados naranja y azul). Lo que espera al proveedor o está en el
+  taller no cuenta. Albaranes de compra, sin número a propósito (pueden estar semanas por colocar y sería un número fijo).
+- Se ponen al día al guardar cualquier cosa (`cf-datos-cambiados`, lo lanza el interceptor de `api/client.ts` en todo lo que no es GET),
+  al volver a la pestaña y cada minuto si se ve (antes, solo cada minuto).
+- Dónde sale: `.bottom-badge` (móvil) y `.sidebar-badge` (menú estrecho) van en la esquina del icono, sin taparlo; hasta 99+ en todas partes.
+- Pruebas: `backend/tests/test_menu.py`.
+- De paso: el «Pedidos sin completar» de Inicio no contaba los ya pedidos; el menú cabe en 1366×768; la búsqueda de Tarifas va en la
+  dirección (`?q=`, `useBusqueda`) y ya no se borra al volver de una ficha.
+
+## Inicio nuevo «En pruebas» (25/12/2026, solo Andrés; parte de la actualización de 2027)
+Dirección **A · Tablón** que Andrés eligió el 16/11/2026 (lienzo «Rediseño Casa Fonso · tres direcciones»), dentro de la app y con la letra de
+la marca. `lib/inicioNuevo.ts` (`INICIO_NUEVO_PARA_TODOS = false`; al pie, «Volver al de siempre» / «Probarlo», clave `cfInicio`),
+`pages/InicioNuevo.tsx` + `inicio-nuevo.css` (`ih-*`), datos en `GET /api/dashboard/hoy` (una sola petición; ya no baja la lista entera de albaranes).
+- «Hoy hay N cosas pendientes»: una fila por cosa, con qué hacer, de quién y un botón (en el móvil, la fila entera). Con uno solo se abre
+  directo su ficha. En rojo y arriba solo lo que corre: **pedidos con retraso** (nuevo: pasada la fecha en que tenían que llegar) y, desde el día 10,
+  lo de otros meses sin facturar. 6 filas y «Ver N más».
+- Buscador de precios arriba → `/tarifas?q=`. Botones de apuntar (albarán para firmar, pedido, reparación) y quién está hoy.
+- Plan de la actualización: `claude/actualizacion-2027.md` en el proyecto de claude.ai.
+
 ## Publicar
 - Railway despliega desde la rama **`claude/invoice-ocr-processing-app-1LgBH`**.
   Publicar = `git push origin HEAD:claude/invoice-ocr-processing-app-1LgBH`.
@@ -846,7 +868,7 @@ código, para consultar precios y lo de compras.
 ## Pendiente (octubre 2026)
 - Ordenar a mano el camión de Melchor (`reparto_orden` existe, falta endpoint y botones).
 - Análisis: ordenar por importe gastado (falta `SUM` en `top-products`).
-- Festivo nacional de agosto 2027 marcado «por confirmar» en `turnos_service.py` (revisar con el BOE).
+- Festivos de 2028: cargarlos en `turnos_service.FESTIVOS` cuando salgan el BOE y el BOPA (otoño de 2027).
 - Probar la lectura de materiales con albaranes reales de TreyFACT (en local solo con PDFs de imitación).
 - Siguiente paso pensado: carpeta vigilada en el PC de la tienda que sube sola los PDF que se guardan desde TreyFACT;
   más adelante, leer (solo leer) la base de datos de TreyFACT.

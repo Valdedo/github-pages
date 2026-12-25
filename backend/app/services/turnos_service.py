@@ -77,15 +77,15 @@ FESTIVOS = {
         ("2026-12-25", "Navidad"),
     ],
     # 2027: locales según la resolución del BOPA de 10/06/2026; Día de Asturias según el
-    # Decreto 7/2026. El resto, fechas fijas y Semana Santa (Pascua: 28/03/2027). El BOE de
-    # 2027 aún no había salido: la Asunción cae en domingo y se pone el lunes 16 (por confirmar).
+    # Decreto 7/2026. El resto, del BOE (Resolución de 8/10/2026): la
+    # Asunción cae en domingo y en Asturias pasa al lunes 16 (confirmado el 25/12/2026).
     2027: [
         ("2027-01-01", "Año Nuevo"), ("2027-01-06", "Reyes"),
         ("2027-02-09", "Martes de Carnaval (local Boal)"),
         ("2027-03-25", "Jueves Santo"), ("2027-03-26", "Viernes Santo"),
         ("2027-05-01", "Fiesta del Trabajo"),
         ("2027-07-26", "Santiago (local Boal) · Santa Ana (local Villayón)"),
-        ("2027-08-16", "La Asunción (trasladado, por confirmar)"), ("2027-09-08", "Día de Asturias"),
+        ("2027-08-16", "La Asunción (trasladado)"), ("2027-09-08", "Día de Asturias"),
         ("2027-09-09", "Santa María de Oneta (local Villayón)"),
         ("2027-10-12", "Fiesta Nacional"), ("2027-11-01", "Todos los Santos"),
         ("2027-12-06", "Constitución"), ("2027-12-08", "Inmaculada"),

@@ -90,7 +90,7 @@ html.dz .consulta-vacio { text-align: left; }
 
 /* Accesos de Inicio: dibujo y debajo el rótulo en letra normal (antes iba dentro del dibujo y no se leía) */
 html.dz .dz-acceso {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; /* el dibujo sobresale: con menos, la lupa pisa el rótulo */
   text-decoration: none; color: var(--text-1);
 }
 html.dz .dz-acceso svg { width: 100%; max-width: 120px; }

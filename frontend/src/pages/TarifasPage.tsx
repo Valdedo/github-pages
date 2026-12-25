@@ -120,6 +120,18 @@ function Cabecera({ migas = [], titulo, sub, pegatinaSrc, acciones, pruebas }: {
   );
 }
 
+/** Lo que se busca va en la dirección (`?q=`): al volver de una ficha la búsqueda sigue ahí (antes se borraba y había
+ *  que escribirla otra vez) y desde Inicio se puede entrar ya buscando. */
+function useBusqueda(): [string, (v: string) => void] {
+  const [sp, setSp] = useSearchParams();
+  const [q, setQ] = useState(() => sp.get('q') ?? '');
+  const poner = (v: string) => {
+    setQ(v);
+    setSp(p => { const n = new URLSearchParams(p); if (v.trim()) n.set('q', v); else n.delete('q'); return n; }, { replace: true });
+  };
+  return [q, poner];
+}
+
 function Buscador({ q, setQ, placeholder, onEnter, autoFocus }: {
   q: string; setQ: (v: string) => void; placeholder: string; onEnter?: () => void; autoFocus?: boolean;
 }) {
@@ -271,7 +283,7 @@ export function TarifasPage() {
   const navigate = useNavigate();
   const [lista, setLista] = useState<TarifaResumen[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useBusqueda();
   const [todas, setTodas] = useState<Tarifa[]>([]);
   const cargar = useCallback(() => {
     getTarifas().then(r => { setLista(r.data); setError(null); }).catch(e => setError(describeApiError(e)));
@@ -336,7 +348,7 @@ export function TarifaProveedorPage() {
   const { prov = '' } = useParams();
   const navigate = useNavigate();
   const { t, setT, error, cargando, cargar } = useTarifa(prov);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useBusqueda();
   const [refrescando, setRefrescando] = useState(false);
   const { toast, show } = useCfToast();
   const res = useMemo(() => t && q.trim() ? buscar([t], q) : [], [t, q]);

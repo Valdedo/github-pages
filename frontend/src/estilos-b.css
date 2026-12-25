@@ -15,7 +15,7 @@
 
 /* ── Cajón «Más»: avisos en los apartados ─────────────────────── */
 .more-drawer-item .bn-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; }
-.more-drawer-item .bottom-badge { position: absolute; top: -4px; right: 2px; }
+.more-drawer-item .bottom-badge { top: -9px; left: calc(50% + 8px); }
 
 /* ── Detalle de firma ─────────────────────────────────────────── */
 .firma-cabecera { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }

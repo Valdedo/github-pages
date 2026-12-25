@@ -24,6 +24,10 @@ api.interceptors.response.use(r => {
     ultimoAvisoCache = Date.now();
     window.dispatchEvent(new Event('cf-desde-cache'));
   }
+  // Se ha guardado algo (firmar, enviar una carga, avisar…): los números del menú se ponen al día sin esperar
+  if ((r.config.method || 'get').toLowerCase() !== 'get' && !/\/api\/(acceso|push)/.test(r.config.url || '')) {
+    window.dispatchEvent(new Event('cf-datos-cambiados'));
+  }
   return r;
 }, (err: AxiosError) => {
   if (err.response?.status === 401 && !String(err.config?.url || '').includes('/api/acceso')) {
@@ -238,6 +242,14 @@ export const decodeBarcodeImage = (file: File) => {
 
 // Dashboard
 export const getDashboardStats = () => api.get<DashboardStats>('/api/dashboard/stats');
+/** Lo que hay que hacer hoy (Inicio nuevo): cuántos, de quién y, si es uno solo, su id para abrirlo. */
+export interface HoyGrupo { n: number; id: number | null; quien: string[]; que?: string | null }
+export interface HoyResumen {
+  avisar_pedidos: HoyGrupo; avisar_reparaciones: HoyGrupo; retrasados: HoyGrupo & { dias: number };
+  por_pedir: HoyGrupo; por_llevar: HoyGrupo; cargas: HoyGrupo & { por_cargar: number };
+  compras: HoyGrupo & { con_error: number }; sin_carpeta: HoyGrupo; por_firmar: number;
+}
+export const getHoy = () => api.get<HoyResumen>('/api/dashboard/hoy');
 
 // Repairs
 export const listRepairs = (status?: string) =>

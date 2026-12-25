@@ -128,7 +128,12 @@ textarea.form-input { min-height: 90px; }
   font-size: 13px; min-width: 26px; height: 24px; padding: 0 8px;
 }
 .sidebar-item.active .sidebar-badge { background: var(--cf-verde); color: #0B2A1A; }
-.sidebar.sidebar-collapsed .sidebar-badge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px; }
+/* Menú estrecho: el número en la esquina del icono, sin taparlo (antes salía encima y no se veía el icono) */
+.sidebar.sidebar-collapsed .sidebar-badge {
+  position: absolute; top: -9px; left: 12px; margin: 0; min-width: 18px; height: 18px; font-size: 10.5px; padding: 0 5px;
+  background: var(--cf-bosque); color: #fff; box-shadow: 0 0 0 2px var(--surface);
+}
+.sidebar.sidebar-collapsed .sidebar-item.active .sidebar-badge { background: var(--cf-verde); color: #0B2A1A; box-shadow: 0 0 0 2px var(--cf-bosque); }
 .sidebar-collapse-btn { width: 36px; height: 36px; border-radius: 999px; }
 .sidebar-1950 {
   margin: 8px 12px 14px; padding: 16px; border-radius: 18px;
@@ -211,7 +216,11 @@ textarea.form-input { min-height: 90px; }
   .bottom-nav-item.active { color: var(--cf-bosque); }
   .bn-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 58px; height: 32px; border-radius: 999px; transition: background .2s; }
   .bottom-nav-item.active .bn-icon { background: var(--brand-light); }
-  .bottom-badge { background: var(--danger); font-size: 10px; min-width: 18px; height: 18px; }
+  /* El número va pegado a la esquina del icono (que está centrado en su hueco), no al borde del hueco */
+  .bottom-badge {
+    background: var(--danger); font-size: 10.5px; min-width: 18px; height: 18px; padding: 0 5px;
+    top: -4px; right: auto; left: calc(50% + 4px); box-shadow: 0 0 0 2px var(--surface);
+  }
   .cf-toast { bottom: 86px; }
   .firma-selbar { bottom: 86px; }
 }
@@ -749,13 +758,13 @@ button.tc:hover .tc-lapiz { opacity: 1; }
 .sidebar-nav-grupo { padding-top: 2px; padding-bottom: 2px; overflow: visible; }
 .sidebar-nav-grupo:last-of-type { flex: 1; }
 .sidebar-nav-grupo .sidebar-section-label { padding: 10px 12px 4px; }
-.sidebar-collapsed .sidebar-nav-grupo { border-top: 1px solid var(--border); margin: 4px 10px 0; padding-top: 6px; }
-.more-drawer-grupo { font-size: 12px; font-weight: 700; color: var(--text-3); margin: 12px 0 8px; }
-.more-drawer-grupo:first-child { margin-top: 0; }
+.sidebar-collapsed .sidebar-nav-grupo { border-top: 1px solid var(--border); margin: 4px 10px 0; padding: 6px 2px 2px; } /* los mismos 12 px de aire que Inicio: si no, el recuadro del abierto salía estrecho */
+.more-drawer-grupo { font-size: 12px; font-weight: 700; color: var(--text-3); margin: 10px 0 5px; }
+.more-drawer-title + div > .more-drawer-grupo { margin-top: 0; }
 @media (max-width: 768px) {
   .more-drawer { max-height: 85vh; overflow-y: auto; }
   .more-drawer-grid { grid-template-columns: repeat(3, 1fr) !important; }
-  .more-drawer-item { font-size: 12.5px !important; min-height: 78px; }
+  .more-drawer-item { font-size: 12.5px !important; min-height: 76px; padding: 9px 8px; }
 }
 .sidebar-item { padding: 10px 14px; }
 

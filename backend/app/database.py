@@ -237,6 +237,14 @@ def _run_migrations():
             except Exception:
                 conn.rollback()
 
+        # 25/12/2026: el BOE confirmó el festivo del 16/08/2027 en Asturias (se cargó como «por confirmar»)
+        try:
+            conn.execute(sa.text("UPDATE turnos_festivos SET nombre = 'La Asunción (trasladado)' "
+                                 "WHERE fecha = '2027-08-16' AND nombre LIKE '%por confirmar%'"))
+            conn.commit()
+        except Exception:
+            conn.rollback()
+
         if una_vez("articles", "codigo_v2"):
             try:
                 conn.execute(sa.text(

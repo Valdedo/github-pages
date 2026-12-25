@@ -283,9 +283,11 @@ export interface SupplierOrderListItem {
 }
 
 export interface DashboardStats {
+  /** Los números del menú: lo que le toca hacer a la tienda en cada apartado. */
+  menu?: { ventas: number; cargas: number; pedidos: number; reparaciones: number };
   documents: { total: number; processing: number };
-  repairs: { recibida: number; en_taller: number; reparada: number; entregada: number; pending: number };
-  orders: { pendiente: number; parcial: number; recibido: number; pending: number };
+  repairs: { recibida: number; en_taller: number; reparada: number; entregada: number; por_avisar?: number; pending: number };
+  orders: { pendiente: number; pedido?: number; parcial: number; recibido: number; por_avisar?: number; pending: number };
   recent_documents: Array<{ id: number; original_filename: string; status: string; supplier_name?: string; created_at: string }>;
 }
 

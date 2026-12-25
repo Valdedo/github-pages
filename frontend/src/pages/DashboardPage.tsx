@@ -15,6 +15,7 @@ import { Ilustracion, AccesoPegatina } from '../components/Pegatinas';
 import { useIsMobile } from '../hooks';
 import type { ClientDeliveryNote, DashboardStats, DocumentListItem } from '../types';
 import { euros } from '../lib/texto';
+import { cambiarInicio, puedeCambiarInicio } from '../lib/inicioNuevo';
 
 const EMPTY_STATS: DashboardStats = {
   documents: { total: 0, processing: 0 },
@@ -201,7 +202,9 @@ export function DashboardPage() {
               <Ilustracion dibujo="cajaOk" tam={64} />
               <div>
                 <b>{s.orders.recibido === 1 ? 'Ha llegado un pedido' : `Han llegado ${s.orders.recibido} pedidos`}</b>
-                <small>Ya está en la tienda: falta avisar o entregar al cliente.</small>
+                <small>{(s.orders.por_avisar ?? 0) > 0
+                  ? (s.orders.recibido === 1 ? 'Falta avisar al cliente.' : `Falta avisar a ${s.orders.por_avisar === 1 ? 'un cliente' : `${s.orders.por_avisar} clientes`}.`)
+                  : (s.orders.recibido === 1 ? 'El cliente ya está avisado: falta que lo recoja.' : 'Los clientes ya están avisados: falta que los recojan.')}</small>
                 <span className="enl">Ver pedidos ›</span>
               </div>
             </Link>
@@ -211,7 +214,9 @@ export function DashboardPage() {
               <Ilustracion dibujo="llave" tam={64} />
               <div>
                 <b>{s.repairs.reparada === 1 ? 'Hay una reparación lista' : `Hay ${s.repairs.reparada} reparaciones listas`}</b>
-                <small>Avisa al cliente para que pase a recogerla.</small>
+                <small>{(s.repairs.por_avisar ?? 0) > 0
+                  ? (s.repairs.reparada === 1 ? 'Falta avisar al cliente para que pase a recogerla.' : `Falta avisar a ${s.repairs.por_avisar === 1 ? 'un cliente' : `${s.repairs.por_avisar} clientes`}.`)
+                  : (s.repairs.reparada === 1 ? 'El cliente ya está avisado: falta que la recoja.' : 'Los clientes ya están avisados: falta que las recojan.')}</small>
                 <span className="enl">Ver reparaciones ›</span>
               </div>
             </Link>
@@ -227,7 +232,8 @@ export function DashboardPage() {
         <Tile to="/cargas" titulo="Cargas en curso" valor={enCurso.length}
           detalle={enCurso.length === 0 ? 'Nada por cargar' : [porCargar ? `${porCargar} por cargar` : '', enMovil ? `${enMovil} en el móvil de Melchor` : ''].filter(Boolean).join(' · ') || 'Cargadas, falta entregar'} />
         {s.orders.pending > 0 && (
-          <Tile to="/pedidos" titulo="Pedidos sin completar" valor={s.orders.pending} detalle="Esperando al proveedor" />
+          <Tile to="/pedidos" titulo="Pedidos sin completar" valor={s.orders.pending}
+            detalle={[s.orders.pendiente ? `${s.orders.pendiente} por pedir` : '', s.orders.pending > s.orders.pendiente ? `${s.orders.pending - s.orders.pendiente} esperando al proveedor` : ''].filter(Boolean).join(' · ')} />
         )}
       </section>
       <EnLaTienda />
@@ -299,6 +305,11 @@ export function DashboardPage() {
         </section>
       </div>
 
+      {puedeCambiarInicio() && (
+        <p style={{ fontSize: 13.5, color: 'var(--text-3)' }}>
+          Hay un Inicio nuevo en pruebas (solo lo ves tú). <button className="turnos-link" onClick={() => cambiarInicio(true)}>Probarlo</button>
+        </p>
+      )}
     </div>
   );
 }

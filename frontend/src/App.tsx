@@ -8,6 +8,7 @@ import {
 
 // Siempre a mano (también sin cobertura en el reparto): Inicio, firmas y reparto
 import { DashboardPage } from './pages/DashboardPage';
+import { InicioNuevo } from './pages/InicioNuevo';
 import { FirmasPage } from './pages/FirmasPage';
 import { FirmaDetailPage } from './pages/FirmaDetailPage';
 import { RepartoPage } from './pages/RepartoPage';
@@ -25,8 +26,9 @@ import { arrancarCola } from './lib/offline';
 import { arrancarColaCargas } from './lib/offlineCargas';
 import { getRol } from './auth';
 import { esTableta } from './lib/dispositivo';
-import { getDashboardStats, getFirmasStats, getCorreo } from './api/client';
+import { getDashboardStats, getCorreo } from './api/client';
 import { comprasNueva } from './lib/comprasNueva';
+import { inicioNuevo } from './lib/inicioNuevo';
 import './pages/consulta.css';
 
 /** Carga por partes: cada apartado se descarga al abrirlo. Si tras una actualización
@@ -74,6 +76,7 @@ const ConsultaInicio = porPartes(() => import('./pages/ConsultaInicio'), 'Consul
 const Cargando = () => <div className="cf-suspense" role="status" aria-live="polite">Cargando…</div>;
 
 interface NavBadge {
+  cargas: number;
   repairs: number;
   orders: number;
   firmas: number;
@@ -85,7 +88,7 @@ type NavItem = { to: string; label: string; short?: string; icon: typeof FileTex
 const navGroups: { titulo: string; items: NavItem[] }[] = [
   { titulo: 'Clientes', items: [
     { to: '/firmas', label: 'Albaranes de venta', short: 'Ventas', icon: PenLine, badge: 'firmas' },
-    { to: '/cargas', label: 'Órdenes de carga', short: 'Cargas', icon: ClipboardCheck },
+    { to: '/cargas', label: 'Órdenes de carga', short: 'Cargas', icon: ClipboardCheck, badge: 'cargas' },
     { to: '/pedidos', label: 'Pedidos', icon: ShoppingCart, badge: 'orders' },
     { to: '/reparaciones', label: 'Reparaciones', icon: Wrench, badge: 'repairs' },
   ] },
@@ -138,6 +141,7 @@ function SidebarNavGroup({ items, badges, collapsed }: {
             className={({ isActive }) => `sidebar-item${isActive ? ' active' : ''}`}
             data-tour={`nav-${to.slice(1) || 'inicio'}`}
             title={collapsed ? label : undefined}
+            aria-label={count > 0 ? `${label} (${count})` : undefined}
           >
             <span className="sidebar-item-icon">
               <Icon size={20} />
@@ -312,7 +316,7 @@ function BottomNav({ badges }: { badges: NavBadge }) {
                   <NavLink key={to} to={to} className={({ isActive }) => `more-drawer-item${isActive ? ' active' : ''}`}>
                     <span className="bn-icon">
                       <Icon size={26} />
-                      {count > 0 && <span className="bottom-badge">{cuenta(count, 9)}</span>}
+                      {count > 0 && <span className="bottom-badge">{cuenta(count)}</span>}
                     </span>
                     <span>{label}</span>
                   </NavLink>
@@ -338,7 +342,7 @@ function BottomNav({ badges }: { badges: NavBadge }) {
             >
               <span className="bn-icon">
                 <Icon size={22} />
-                {count > 0 && <span className="bottom-badge">{cuenta(count, 9)}</span>}
+                {count > 0 && <span className="bottom-badge">{cuenta(count)}</span>}
               </span>
               <span>{short ?? label}</span>
             </NavLink>
@@ -354,7 +358,7 @@ function BottomNav({ badges }: { badges: NavBadge }) {
         >
           <span className="bn-icon">
             <MoreHorizontal size={22} />
-            {enCajon > 0 && !drawerOpen && <span className="bottom-badge">{cuenta(enCajon, 9)}</span>}
+            {enCajon > 0 && !drawerOpen && <span className="bottom-badge">{cuenta(enCajon)}</span>}
           </span>
           <span>Más</span>
         </button>
@@ -471,7 +475,7 @@ function AppShell() {
 function FullShell() {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1200);
-  const [badges, setBadges] = useState<NavBadge>({ repairs: 0, orders: 0, firmas: 0, correo: 0 });
+  const [badges, setBadges] = useState<NavBadge>({ cargas: 0, repairs: 0, orders: 0, firmas: 0, correo: 0 });
   // Móvil: animación del camión al abrir la app en Inicio
   const [arranque, setArranque] = useState(() => window.innerWidth <= 768 && debeArrancar(window.location.pathname, '/'));
   const [novedades, setNovedades] = useState(hayNovedades);
@@ -482,23 +486,31 @@ function FullShell() {
     return () => window.removeEventListener('cf-tutorial', abrir);
   }, []);
 
-  // Load badge counts (pending repairs + pending orders)
+  // Los números del menú. Los cuenta el servidor (`menu` en /api/dashboard/stats) y son los mismos que se ven al
+  // entrar en cada apartado. Se ponen al día al momento cuando se guarda algo, al volver a la pestaña y cada minuto.
   useEffect(() => {
-    const load = () => {
-      getDashboardStats().then(({ data }) => {
-        setBadges(b => ({
-          ...b,
-          repairs: data.repairs.pending,
-          orders: data.orders.pending,
-        }));
+    let espera = 0;
+    const contar = () => {
+      getDashboardStats().then(({ data: { menu: m } }) => {
+        if (m) setBadges(b => ({ ...b, firmas: m.ventas, cargas: m.cargas, orders: m.pedidos, repairs: m.reparaciones }));
       }).catch(() => {});
-      getFirmasStats().then(({ data }) => setBadges(b => ({ ...b, firmas: data.pendiente }))).catch(() => {});
-      // Correos sin leer (en Inicio): para que se vean desde cualquier pantalla
+    };
+    // Correos sin leer (en Inicio): para que se vean desde cualquier pantalla
+    const correo = () => {
       getCorreo().then(({ data }) => setBadges(b => ({ ...b, correo: data.configurado ? data.sin_leer.length : 0 }))).catch(() => {});
     };
-    load();
-    const interval = setInterval(load, 60000); // refresh every minute
-    return () => clearInterval(interval);
+    const todo = () => { if (!document.hidden) { contar(); correo(); } };
+    const pronto = () => { window.clearTimeout(espera); espera = window.setTimeout(contar, 400); }; // varios cambios seguidos, una sola cuenta
+    const volver = () => { if (!document.hidden) contar(); };
+    todo();
+    const interval = setInterval(todo, 60000);
+    window.addEventListener('cf-datos-cambiados', pronto);
+    document.addEventListener('visibilitychange', volver);
+    return () => {
+      clearInterval(interval); window.clearTimeout(espera);
+      window.removeEventListener('cf-datos-cambiados', pronto);
+      document.removeEventListener('visibilitychange', volver);
+    };
   }, []);
 
   // En la pestaña del navegador (ordenadores de la tienda) se ve lo que hay por firmar sin abrir la app
@@ -519,7 +531,7 @@ function FullShell() {
           <ErrorPantalla ruta={location.pathname}>
           <Suspense fallback={<Cargando />}>
             <Routes>
-              <Route path="/" element={<DashboardPage />} />
+              <Route path="/" element={inicioNuevo() ? <InicioNuevo /> : <DashboardPage />} />
               <Route path="/albaranes" element={<HomePage />} />
               {/* «Recibir mercancía» (en pruebas, solo Andrés): la tabla de siempre queda en /tabla */}
               <Route path="/documento/:id" element={comprasNueva() ? <RecibirPage /> : <DocumentPage />} />
