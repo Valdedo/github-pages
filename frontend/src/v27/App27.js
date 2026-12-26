@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { html, S, U, useEffect, useState, ruta, ir, cambia, cierra, quitaAviso, finMomento, Ico, Logo, Av, Cab, yo, trae } from './nucleo.js';
 import { haceDe, verTramo } from './estado.js';
 import { Precios, Tarifa, Familia, PrecioPag, Etiquetas, Bolsa, Camara, cargarPrecios, idDe } from './precios.js';
-import { Encargos, Encargo, Patatas, Apuntar, cuentas } from './encargos.js';
+import { Encargos, Encargo, Patatas, Faltas, Apuntar, cuentas } from './encargos.js';
 import { Albaranes, Albaran, Firma, Firmado, Clientes, Cliente, Cierre, porFirmar } from './albaranes.js';
 import { Cargas, Carga, Compras, enCurso } from './cargas.js';
 import { Vencimientos } from './venc.js';
@@ -19,9 +19,10 @@ import { getDashboardStats } from '../api/client';
 import './v27.css';
 import './extra.css';
 import './antes.css';
+import './noche.css';
 
-const P = { hoy: Hoy, precios: Precios, tarifa: Tarifa, familia: Familia, precio: PrecioPag, etiquetas: Etiquetas, encargos: Encargos, encargo: Encargo, patatas: Patatas, apuntar: Apuntar, albaranes: Albaranes, albaran: Albaran, firma: Firma, firmado: Firmado, clientes: Clientes, cliente: Cliente, cierre: Cierre, cargas: Cargas, carga: Carga, compras: Compras, turnos: Turnos, vencimientos: Vencimientos, mas: Mas, papelera: Papelera, codigos: Codigos, cambios: Cambios, album: Album, tableta: Tableta };
-const DE = { hoy: 'hoy', precios: 'precios', tarifa: 'precios', familia: 'precios', precio: 'precios', encargos: 'encargos', encargo: 'encargos', patatas: 'encargos', apuntar: 'encargos', albaranes: 'albaranes', albaran: 'albaranes', cierre: 'albaranes', compras: 'albaranes', documento: 'albaranes', cargas: 'cargas', carga: 'cargas', turnos: 'turnos' };
+const P = { hoy: Hoy, precios: Precios, tarifa: Tarifa, familia: Familia, precio: PrecioPag, etiquetas: Etiquetas, encargos: Encargos, encargo: Encargo, patatas: Patatas, faltas: Faltas, apuntar: Apuntar, albaranes: Albaranes, albaran: Albaran, firma: Firma, firmado: Firmado, clientes: Clientes, cliente: Cliente, cierre: Cierre, cargas: Cargas, carga: Carga, compras: Compras, turnos: Turnos, vencimientos: Vencimientos, mas: Mas, papelera: Papelera, codigos: Codigos, cambios: Cambios, album: Album, tableta: Tableta };
+const DE = { hoy: 'hoy', precios: 'precios', tarifa: 'precios', familia: 'precios', precio: 'precios', encargos: 'encargos', encargo: 'encargos', patatas: 'encargos', faltas: 'encargos', apuntar: 'encargos', albaranes: 'albaranes', albaran: 'albaranes', cierre: 'albaranes', compras: 'albaranes', documento: 'albaranes', cargas: 'cargas', carga: 'cargas', turnos: 'turnos' };
 const LLENA = ['firma', 'firmado', 'tableta'];
 const ANTES = [[/^\/documento\/\d+/, 'documento', 'Recibir mercancía', 'Compras', 'compras'], [/^\/ajustes$/, 'ajustes', 'Márgenes y precios', 'Más', 'mas']];
 
@@ -62,7 +63,13 @@ export function App27({ antes }) {
   const loc = useLocation(), [, pinta] = useState(0), va = nueva(loc), vieja = ANTES.find(a => a[0].test(loc.pathname));
   const r = vieja ? vieja[1] + loc.pathname : loc.hash.slice(1) || inicio();
   usaDatos();
-  useEffect(() => { U.pinta = () => pinta(n => n + 1); document.documentElement.classList.add('v27'); alAbrir(); U.pinta(); return () => { document.documentElement.classList.remove('v27'); U.pinta = () => {}; }; }, []);
+  /* La barra del móvil, del color del fondo: en claro y en oscuro */
+  useEffect(() => {
+    const m = document.querySelector('meta[name=theme-color]'), q = matchMedia('(prefers-color-scheme: dark)'), antes = m?.content;
+    const pon = () => { if (m) m.content = q.matches ? '#111312' : '#ffffff'; };
+    pon(); q.addEventListener?.('change', pon); return () => { q.removeEventListener?.('change', pon); if (m) m.content = antes; };
+  }, []);
+  useEffect(() => { U.pinta = () => pinta(n => n + 1); document.documentElement.classList.add('v27'); document.documentElement.classList.remove('v27-carga'); alAbrir(); U.pinta(); return () => { document.documentElement.classList.remove('v27'); U.pinta = () => {}; }; }, []);
   useEffect(() => { if (va) cambia(va + (va === 'precios' && loc.search ? '' : '')); }, [va]);
   /* Al volver atrás, la lista queda donde estaba */
   useEffect(() => {

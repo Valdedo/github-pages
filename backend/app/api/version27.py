@@ -47,7 +47,10 @@ class NotaIn(BaseModel):
 
 
 class NotaCambio(BaseModel):
-    hecho: bool
+    """Marcarla como hecha (o deshacerlo), o corregir qué es y a quién se le pide."""
+    hecho: Optional[bool] = None
+    texto: Optional[str] = Field(default=None, min_length=1, max_length=300)
+    proveedor: Optional[str] = Field(default=None, max_length=200)
 
 
 def _nota(n: NotaTienda) -> dict:
@@ -75,7 +78,12 @@ def cambiar_nota(nid: int, d: NotaCambio, db: Session = Depends(get_db)):
     n = db.get(NotaTienda, nid)
     if not n:
         raise HTTPException(404, "Eso ya no está apuntado")
-    n.hecho_at = datetime.utcnow() if d.hecho else None
+    if d.hecho is not None:
+        n.hecho_at = datetime.utcnow() if d.hecho else None
+    if d.texto and d.texto.strip():
+        n.texto = d.texto.strip()
+    if d.proveedor is not None:
+        n.proveedor = d.proveedor.strip() or None
     db.commit()
     return _nota(n)
 

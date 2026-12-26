@@ -22,9 +22,13 @@
       /* Logo pegatina mientras carga: mismo sitio y tamaño que al empezar la animación del camión */
       .cf-cargando-logo { position: fixed; left: 50%; top: 50%; width: calc(min(100vw, 480px) * 220 / 393); height: auto;
         transform: translate(-50%, calc(-50% - min(100vw, 480px) * 70.4 / 393)); pointer-events: none; user-select: none; }
+      /* La versión 2027 se abre ya en blanco o en oscuro, según esté el móvil (src/v27/noche.css) */
+      html.v27-carga body { background: #fff; }
+      @media screen and (prefers-color-scheme: dark) { html.v27-carga, html.v27-carga body { background: #111312; } }
     </style>
       <!-- La PDA del almacén es otra página (public/pda/): si se escribe sin la barra final, se lleva allí -->
-    <script>if (location.pathname === '/pda') { location.replace('/pda/'); }</script>
+    <script>if (location.pathname === '/pda') { location.replace('/pda/'); }
+      try { if (localStorage.cfToken && localStorage.cfRol === 'admin' && localStorage.cfVersion27 !== 'siempre') document.documentElement.classList.add('v27-carga'); } catch (e) { /* nada */ }</script>
   </head>
   <body>
     <div id="root"><img class="cf-cargando-logo" src="/brand/logo-pegatina.png" alt="Casa Fonso" /></div>

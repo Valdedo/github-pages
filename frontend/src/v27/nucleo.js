@@ -28,7 +28,7 @@ export const fuera=url=>{const w=window.open(url,'_blank');if(!w)location.href=u
 
 /* ── Quién es quién ── */
 /* c = su color, cl = el mismo muy claro. Son los colores que cada uno tiene ya en los turnos */
-export const GENTE={andres:{n:'Andrés',rol:'admin',c:'#23935A',cl:'#E5F3EA',o:'#17593A'},patricia:{n:'Patricia',rol:'tienda',c:'#C75089',cl:'#FAEAF2',o:'#8E2F5D'},oscar:{n:'Oscar',rol:'tienda',c:'#DE8D28',cl:'#FCF1E1',o:'#8A5210'},melchor:{n:'Melchor',rol:'reparto',c:'#3C7FCB',cl:'#E8F0FA',o:'#23508A'},manolo:{n:'Manolo',rol:'consulta',c:'#7B857E',cl:'#ECEEEA',o:'#454C47'}};
+export const GENTE={andres:{n:'Andrés',rol:'admin',c:'#23935A',cl:'var(--a1)',o:'var(--a1o)'},patricia:{n:'Patricia',rol:'tienda',c:'#C75089',cl:'var(--a4)',o:'var(--a4o)'},oscar:{n:'Oscar',rol:'tienda',c:'#DE8D28',cl:'var(--a3)',o:'var(--a3o)'},melchor:{n:'Melchor',rol:'reparto',c:'#3C7FCB',cl:'var(--a2)',o:'var(--a2o)'},manolo:{n:'Manolo',rol:'consulta',c:'#7B857E',cl:'var(--a5)',o:'var(--a5o)'}};
 export const yo=()=>GENTE[S.quien]||GENTE.andres;
 export const nomDe=k=>GENTE[k]?.n||(k==='tienda'?'La tienda':'alguien');
 export const esAdmin=()=>getRol()==='admin';
@@ -53,12 +53,13 @@ export const casa=(txt,q)=>{const t=llano(txt);return llano(q).split(/\s+/).filt
 
 /* ── Iconos y marca ── */
 export const Ico=({n,t=22,g=1.9})=>html`<svg width=${t} height=${t} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${g} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" dangerouslySetInnerHTML=${{__html:I[n]||''}}></svg>`;
-export const Logo=()=>html`<img class="logo" src="/v27/logo-claro.png" alt="Casa Fonso, materiales de construcción"/>`;
+export const Logo=()=>html`<picture><source media="(prefers-color-scheme:dark)" srcset="/brand/logo-horizontal-blanco.png"/><img class="logo" src="/v27/logo-claro.png" alt="Casa Fonso, materiales de construcción"/></picture>`;
 export const Tejado=({w=56,b='#1F5A3A'})=>html`<svg width=${w} height=${Math.round(w*160/208)||'100%'} viewBox="0 0 208 160" aria-hidden="true"><path d="M103 0 132 28 0 160V103Z" fill="#2BAD70"/><path d="M136 33 208 104V159L109 60Z" style=${`fill:${b}`}/></svg>`;
 
 /* ── Piezas ── */
 /* Círculo con las iniciales de quien sea, como en la agenda del móvil */
-const TINTE=[['#E5F3EA','#17593A'],['#E8EEF6','#2C4A70'],['#F6EDDF','#6E4C18'],['#F2EAF3','#603B66'],['#ECEEEA','#454C47']];
+/* Colores en `v27.css` (claro) y `noche.css` (oscuro) */
+const TINTE=[1,2,3,4,5].map(i=>[`var(--a${i})`,`var(--a${i}o)`]);
 export const inic=n=>{n=n||'?';const p=n.replace(/[^\p{L}\s]/gu,'').split(/\s+/).filter(w=>!/^(SL|SA|SLU|SC|CB|SCOOP|SLL)$/i.test(w)&&(w.length>2||/^[A-ZÁÉÍÓÚÑ]/.test(w)&&!['El','La'].includes(w)));return((p[0]||'?')[0]+(p.length>1?p.at(-1)[0]:'')).toUpperCase()};
 export const Av=({n})=>{const g=Object.values(GENTE).find(x=>x.n===n);const c=g?[g.cl,g.o]:TINTE[[...(n||'?')].reduce((a,x,i)=>a+x.charCodeAt(0)*(i+2),0)%TINTE.length];return html`<span class="av" style=${`background:${c[0]};color:${c[1]}`} aria-hidden="true">${inic(n)}</span>`};
 export const Precio=({v})=>eur(v);

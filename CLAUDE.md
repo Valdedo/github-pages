@@ -885,6 +885,15 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
 - **Encargos con pestañas arriba (25/12/2026, Andrés: las patatas estaban escondidas en un submenú)**: Todo | Pedidos | Reparaciones | Patatas
   (`TabsEnc` en `encargos.js`), como las de Albaranes. En «Todo», si hay patatas por llevar, también una fila que lleva a ellas. Los botones de
   debajo (Avisar, Pedir…) cuentan solo lo de la pestaña; desde Hoy (`encargos-llegado-todo`) se abre siempre en «Todo».
+- **Faltas (26/12/2026, Andrés: «las cosas que faltan en la tienda, ¿en qué sección están?»)**: pestaña propia en Encargos (Todo | Pedidos | Reparaciones |
+  Patatas | Faltas; `Faltas` en `encargos.js`, `/#faltas`), por proveedor, con «Copiar», «Ya está pedido», quitar y tocar una para cambiarla o decir a
+  quién se pide (`PUT /api/v27/notas/{id}` con `texto` / `proveedor`). Antes solo salían mezcladas en «Por pedir»; ahí siguen, en «Todo». Fila propia en Hoy;
+  las filas de Hoy de pedir y de taller abren su pestaña con el mismo número (`encargos-pedir-pedido`). En el móvil las pestañas van sin número: no caben.
+- **Modo oscuro (26/12/2026)**: se pone solo con el del móvil, la tableta o el ordenador (`prefers-color-scheme`), sin botón. Los colores son variables: los claros
+  en `.a27` de `v27.css`, los oscuros en `noche.css` (gris grafito, no verde). **No poner colores fijos en las pantallas nuevas**: `--s`/`--s2`/`--s3` fondo y tarjetas, `--e`
+  lo que va encima, `--t`/`--g` letra, `--v` verde para letra e iconos y `--vf` para rellenar (letra blanca encima), `--r`/`--rf` el rojo. En `.cf-antes` el rojo es
+  `--rojo` (allí `--r` es el redondeo). Papel y fotos (etiqueta, albarán, hueco de la firma, fotos de producto) siguen claros. `index.html` pone el fondo antes de
+  cargar (`v27-carga`) y `App27.js` el color de la barra del móvil. La versión de siempre no tiene modo oscuro y no cambia.
 - **Al firmar** no queda el albarán: sale «Firmado» con Imprimir, WhatsApp, Correo o «No quiere copia» y vuelve sola a la lista.
 - **Modo tableta** (`tableta.js`): se abre solo en las tabletas (`esTableta()`; «Abrir siempre en modo tableta» en Más, clave `cf27tab`).
   Tocar un artículo de cuadrícula lo suma a la cuenta; la cantidad se puede escribir (`cuantos`, también en el móvil) y ahí salen el palé o el

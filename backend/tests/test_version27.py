@@ -19,6 +19,10 @@ def test_faltas_y_recados(client):
     assert client.get("/api/v27/notas").json() == []
     client.put(f"/api/v27/notas/{n['id']}", json={"hecho": False})
     assert len(client.get("/api/v27/notas").json()) == 1
+    # Corregirla no la da por hecha, y se le puede quitar el proveedor
+    d = client.put(f"/api/v27/notas/{n['id']}", json={"texto": " Silicona blanca ", "proveedor": ""}).json()
+    assert d["texto"] == "Silicona blanca" and d["proveedor"] is None
+    assert len(client.get("/api/v27/notas").json()) == 1
 
 
 def test_papelera_pedido_vuelve_igual(client):

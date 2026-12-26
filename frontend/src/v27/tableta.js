@@ -1,7 +1,7 @@
 // Modo tableta: junto al ordenador de ventas. A la izquierda se busca o se navega por las tarifas; a la derecha, el precio
 // en grande y la cuenta del cliente. Todo se toca con el dedo. El coste, tapado (el cliente ve la pantalla).
 import { html, S, U, pon, ir, cambia, volver, cierra, Ico, Logo, Seccion, Largo, Girando, eur, useState, useEffect, pl } from './nucleo.js';
-import { DB, TAB, TARIFAS, Buscador, ResPrecios, Lista, NoEsta, Art, Foto, Uso, Escalas, nomTar, precioTxt, porUd, detalle, eur3, suma, enCuenta, cuantos, nCuenta, entero, verCuenta, total, lineas, faltaHoja, etiquetaHoja, costeHoja } from './precios.js';
+import { DB, TAB, TARIFAS, Buscador, ResPrecios, Lista, NoEsta, Art, Foto, Uso, Escalas, nomTar, precioTxt, porUd, detalle, eur3, suma, enCuenta, cuantos, nCuenta, entero, verCuenta, total, lineas, faltaHoja, yaFalta, PROV, etiquetaHoja, costeHoja } from './precios.js';
 
 /* La pantalla no se apaga mientras se usa (donde el navegador deja) */
 const despierta = () => { let l = null; const pide = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then(x => { l = x; }).catch(() => {}); }; pide(); document.addEventListener('visibilitychange', pide); return () => { document.removeEventListener('visibilitychange', pide); l?.release().catch(() => {}); }; };
@@ -47,6 +47,6 @@ function Lado({ x, quita }) {
     ${v == null ? html`<p class="tb-de">Sin precio de venta.</p>` : html`<div class="tb-p"><b>${x.a && html`<i>≈</i>`}${v < 1 && Math.round(v * 1000) % 10 ? html`0<sup>,${String(Math.round(v * 1000)).padStart(3, '0')} €</sup>` : html`${Number(e).toLocaleString('es-ES')}<sup>,${c} €</sup>`}</b><span>${porUd(x)}, con IVA</span></div>
     <dl class="tb-dt">${x.s != null && html`<div><dt>Sin IVA</dt><dd>${eur3(x.s)}</dd></div>`}${x.c && html`<div><dt>Código</dt><dd>${x.c}</dd></div>`}</dl>
     ${n ? html`<div class="tb-n"><button aria-label="Quitar uno" onClick=${() => suma(x.id, -1)}>−</button><button class="nn" aria-label="Escribir cuántos" onClick=${() => cuantos(x.id)}>${nCuenta(n)}</button><button aria-label="Añadir uno" onClick=${() => uno(x)}>+</button><span>${eur(n * v)}</span></div>` : html`<div class="bts"><button class="bt f g" onClick=${() => uno(x)}>Sumar a la cuenta</button><button class="bt g" onClick=${() => cuantos(x.id)}>Varios</button></div>`}`}
-    <div class="accs">${x.co && html`<button onClick=${() => costeHoja(x)}><${Ico} n="ojo"/>Coste</button>`}<button onClick=${() => faltaHoja(entero(x), '')}><${Ico} n="falta"/>Se acaba</button>${v != null && html`<button onClick=${() => etiquetaHoja(x)}><${Ico} n="imp"/>Etiqueta</button>`}</div>
+    <div class="accs">${x.co && html`<button onClick=${() => costeHoja(x)}><${Ico} n="ojo"/>Coste</button>`}<button disabled=${yaFalta(entero(x))} onClick=${() => faltaHoja(entero(x), PROV[x.t] || '')}><${Ico} n="falta"/>${yaFalta(entero(x)) ? 'Ya en Faltas' : 'Se acaba'}</button>${v != null && html`<button onClick=${() => etiquetaHoja(x)}><${Ico} n="imp"/>Etiqueta</button>`}</div>
     <${Escalas} x=${x}/><${Uso} x=${x}/></aside>`;
 }

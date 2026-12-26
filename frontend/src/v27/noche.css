@@ -1,0 +1,46 @@
+/* Modo oscuro: se pone solo cuando el móvil, la tableta o el ordenador están en oscuro (Andrés, 26/12/2026).
+   Gris grafito, no verde. Aquí solo cambian los colores de `v27.css`; las formas son las mismas.
+   Lo que es papel (etiquetas, albaranes, el hueco de la firma) y las fotos de los productos siguen sobre claro. */
+@media screen and (prefers-color-scheme:dark){
+html.v27,html.v27 body{background:#111312;color-scheme:dark}
+.a27{color-scheme:dark;--s:#111312;--s2:#1D201E;--s3:#2A2E2B;--s4:#343936;--raya:#2A2E2B;--raya2:#343936;--t:#F1F3F1;--g:#A3ACA6;--g2:#7E8781;--g3:#A3ACA6;--l2:#474D49;--l3:#59605B;
+ --v:#5BC98D;--v2:#8FE0B2;--p:#1B3627;--pf:#214530;--vf:#1C7F4F;--vfh:#22925C;
+ --r:#FF8478;--rojo:#FF8478;--rp:#3A201D;--rpf:#4A2723;--rpo:#FFB4AB;--rf:#C9392E;--rfh:#DA4A3F;
+ --e:#2F3431;--lat:#161917;--velo:rgba(0,0,0,.62);--neg:#343A36;
+ --amb:#F0CD6A;--ambf:#3A3114;--avi:#EFB75C;--avf:#362B12;--avo:#F4DDA6;--avp:#473816;
+ --k0:#3B5A49;--k1:#1D3829;--k2:#25593E;--k3:#2F8056;--k4:#7FD9A6;--kt:#0D2418;
+ --a1:#1B3A29;--a1o:#93DDB4;--a2:#1F2F42;--a2o:#A9C8EE;--a3:#3B2E19;--a3o:#EBC78A;--a4:#382439;--a4o:#E4B4E6;--a5:#2C302D;--a5o:#C3CAC4;
+ --im:#EDF0EC;--im2:#fff}
+/* Las ventanas y lo que flota, un punto más claro que el fondo */
+.a27 .hoja{--s:#1A1D1B;--s2:#262A27;--s3:#323733;--raya:#303531;--e:#383E3A;box-shadow:0 0 0 1px #2B302C}
+.a27 .tb-d{--s:#171A18;--s2:#242825;--e:#383E3A}
+.a27 .seg .on{box-shadow:none;background:#454C47}
+.a27 .ent{background:#1D201E;box-shadow:none;--s2:#2F3431;--s3:#3A403C}
+.a27 .bolsa,.a27 .aviso{box-shadow:0 8px 24px rgba(0,0,0,.45)}.a27 .aviso.mal{background:#7E211B}
+.a27 .barra-m{box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+.a27 .tb-c.hay i{background:#fff;color:#0F5F39}
+/* Turnos: los mismos colores, con el fondo apagado y la letra clara */
+.a27 .j-jornada{--c:#43B47C;--m:#2B7A52;--cl:#1A3527;--o:#93DDB4}
+.a27 .j-entrada{--c:#4F98E8;--m:#2C639F;--cl:#1B2E45;--o:#A6CCF7}
+.a27 .j-salida{--c:#F0854A;--m:#A4552B;--cl:#40281A;--o:#FBBE98}
+.a27 .j-sabado{--c:#B06BD6;--m:#74448F;--cl:#34223F;--o:#DDB6F0}
+.a27 .j-media{--c:#2FB3B3;--m:#1F7475;--cl:#173536;--o:#8EDFDF}
+.a27 .j-vacaciones{--c:#E06BA8;--m:#96436D;--cl:#40212F;--o:#F7B3D3}
+.a27 .j-festivo{--c:#E0B12A;--m:#8A6D1C;--cl:#3A3114;--o:#F2D67A}
+.a27 .leye i{background:var(--m);box-shadow:none}
+.a27 .arr button{color:#fff;background:rgba(0,0,0,.38);border-radius:22px}
+/* Papel y fotos: claros, con su letra oscura */
+.a27 .etq,.a27 .papel,.a27 .papel-i.ya,.a27 .firma-c{color-scheme:light;--s:#fff;--s2:#F4F6F3;--s3:#E9EDE8;--raya:#E7EBE6;--raya2:#DFE5DF;--l2:#C6CFC7;--t:#101512;--g:#5F6A62;--g2:#8B958E;--g3:#6B756E;--v:#17794A;--v2:#0F5F39;--e:#fff;color:#101512}
+.a27 .art .im,.a27 .prod .im,.a27 .tipos .im,.a27 .pf,.a27 .tb-tar .im,.a27 .tb-a .im,.a27 .tb-f{color:#5F6A62}
+.a27 .tb-tar button:active .im,.a27 .tb-a:active .im,.a27 .tb-f:active{background:#DCE1DB}
+/* Las pantallas de siempre (recibir mercancía, márgenes, subir, lector) */
+.a27 .cf-antes{color-scheme:dark}
+.a27 .cf-antes .modal,.a27 .cf-antes .esc-caja{--s:#1A1D1B;--s2:#262A27;--s3:#323733;--e:#383E3A;--surface:#1A1D1B;--surface-2:#262A27;--bg:#1A1D1B;background:#1A1D1B;color:var(--t)}
+.a27 .cf-antes .rc-art.nuevo{border-left-color:transparent}
+.a27 .cf-antes .rc-cuenta.mal,.a27 .cf-antes .doc-aviso.error,.a27 .cf-antes .form-error,.a27 .cf-antes .sv-mal{background:var(--rp);color:var(--rpo)}
+.a27 .cf-antes .doc-aviso.subidas,.a27 .cf-antes .ley.tarda{background:var(--avf);color:var(--avo)}.a27 .cf-antes .doc-aviso li{background:rgba(255,255,255,.07)}
+.a27 .cf-antes .rc-hist-otro{color:var(--avi)}
+.a27 .cf-antes .rc-folio{background:var(--s2);box-shadow:none}.a27 .cf-antes .rc-folio button{background:var(--e);color:var(--t)}.a27 .cf-antes .rc-folio button[aria-checked="true"]{background:var(--vf);color:#fff}
+.a27 .cf-antes .esc-aviso-btn{background:#fff;color:#101512}
+html.v27 .nueva-version{background:#343A36}
+}
