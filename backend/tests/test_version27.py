@@ -25,6 +25,19 @@ def test_faltas_y_recados(client):
     assert len(client.get("/api/v27/notas").json()) == 1
 
 
+def test_album_de_pegatinas(client):
+    assert client.get("/api/v27/album").json() == []
+    a = client.post("/api/v27/album", json={"clave": "m-firmado", "suma": 1}).json()
+    assert a["veces"] == 1 and a["abierta"] is False
+    assert client.post("/api/v27/album", json={"clave": "m-firmado", "suma": 1}).json()["veces"] == 2
+    assert client.post("/api/v27/album", json={"clave": "m-firmado", "abierta": True}).json() == {**a, "veces": 2, "abierta": True}
+    # Lo que ya llevaba el aparato no resta, y abrir no se deshace
+    assert client.post("/api/v27/album", json={"clave": "m-firmado", "veces": 1}).json()["veces"] == 2
+    assert client.post("/api/v27/album", json={"clave": "gato", "veces": 3, "abierta": True}).json()["veces"] == 3
+    assert [x["clave"] for x in client.get("/api/v27/album").json()] == ["m-firmado", "gato"]
+    assert client.post("/api/v27/album", json={"clave": "../x"}).status_code == 422
+
+
 def test_papelera_pedido_vuelve_igual(client):
     o = client.post("/api/orders", json={"client_name": "Pepe", "client_phone": "600000001", "supplier_name": "Cofan", "order_date": "2026-12-20",
                                          "expected_date": "2026-12-30", "status": "pedido",
@@ -108,7 +121,7 @@ def test_solo_andres(client, monkeypatch):
     monkeypatch.setattr(acc, "config", lambda: {"x": 1})
     for rol, bien in (("tienda", 403), ("admin", 200)):
         monkeypatch.setattr(acc, "sesion", lambda t, rol=rol: {"rol": rol, "persona": rol})
-        for r in ("notas", "papelera", "contactos", "vencimientos"):
+        for r in ("notas", "papelera", "contactos", "vencimientos", "album"):
             assert client.get(f"/api/v27/{r}").status_code == bien, (rol, r)
     for rol in ("reparto", "consulta", "pda"):
         monkeypatch.setattr(acc, "sesion", lambda t, rol=rol: {"rol": rol, "persona": rol})

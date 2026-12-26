@@ -3,7 +3,7 @@ correcciones de Andrés a las facturas de «Vencimientos». Ver `api/version27.p
 from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import Date, DateTime, Integer, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -34,6 +34,19 @@ class Borrado(Base):
     quien: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     datos: Mapped[str] = mapped_column(Text)                              # la fila entera en JSON, con sus líneas
     borrado_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class PegatinaAlbum(Base):
+    """El álbum de pegatinas de cada persona: cuándo le salió cada una, cuántas veces y si ya abrió el sobre."""
+    __tablename__ = "album_pegatinas"
+    __table_args__ = (UniqueConstraint("persona", "clave"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    persona: Mapped[str] = mapped_column(String(20), index=True)
+    clave: Mapped[str] = mapped_column(String(30))
+    veces: Mapped[int] = mapped_column(Integer, default=1)
+    abierta: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
 class VencNota(Base):

@@ -1,6 +1,6 @@
 // Albaranes de venta: firmar, dar la copia, facturar. Después de firmar NO se queda el albarán en pantalla.
 import { Escena, tocaOro } from './pegatinas.js';
-import { pega } from './album.js';
+import { pega, facturo } from './album.js';
 import { html, S, U, pon, haz, trae, avisa, hoja, cierra, pregunta, fijaHoja, ir, volver, cambia, ruta, fuera, api, Ico, Cab, Enc, Fila, Seccion, Largo, Vacio, Girando, useState, useRef, useEffect, cli, pl, ud, fCorta, fecha, mes, hace, casa, tel, eur, yo, copiar, waUrl, imprime } from './nucleo.js';
 import { FilaEnc } from './encargos.js';
 import { agruparObras } from '../lib/obras';
@@ -17,7 +17,7 @@ export const atrasados=()=>porFacturar().filter(deOtroMes);
 const COPIA={papel:'Copia en papel',whatsapp:'Copia por WhatsApp',correo:'Copia por correo',no:'No quiso copia'};
 const ob=x=>x.obra?` · ${x.obra}`:'';
 const marca=(L,m,msg,des,ya)=>haz({msg,ya:()=>L.forEach(ya),api:()=>api.marcarFirmas(L.map(x=>x.nid),m),des:()=>api.marcarFirmas(L.map(x=>x.nid),des),toca:TV});
-const factura=(L,msg)=>marca(L,{facturado:true},msg,{facturado:false},x=>{x.facturado=true});
+const factura=(L,msg)=>(facturo(),marca(L,{facturado:true},msg,{facturado:false},x=>{x.facturado=true}));
 const daCopias=(L,msg='Copias marcadas')=>marca(L,{copia:true},msg,{copia:false},x=>{x.copia='papel'});
 export const TabsAlb=({k})=>html`<div class="tabs">${[['albaranes','De venta',porFirmar().length],['compras','De compra',S.compras.filter(c=>c.est==='colocar').length],['cargas','Cargas',S.cargas.filter(c=>c.ent.some(e=>!e.hecho)).length]].map(([r,t,n])=>html`<button class=${k===r?'on':''} onClick=${()=>cambia(r)}>${t}${n>0&&html`<em>${n}</em>`}</button>`)}</div>`;
 const guardada=x=>firmaGuardada(x.nid);

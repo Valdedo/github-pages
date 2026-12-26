@@ -10,9 +10,9 @@ import { Cargas, Carga, Compras, enCurso } from './cargas.js';
 import { Vencimientos } from './venc.js';
 import { Mas, Papelera, Codigos, Cambios, siempreTab } from './mas.js';
 import { Turnos, horario, tramo } from './turnos.js';
-import { Hoy } from './hoy.js';
+import { Hoy, cosas } from './hoy.js';
 import { Tableta } from './tableta.js';
-import { Album, alAbrir, logoTocado } from './album.js';
+import { Album, alAbrir, logoTocado, repasa, deshizo, AvisoSobre } from './album.js';
 import { PegAviso, Escena, Filtros } from './pegatinas.js';
 import { esTableta } from '../lib/dispositivo';
 import { getDashboardStats } from '../api/client';
@@ -87,6 +87,7 @@ export function App27({ antes }) {
     addEventListener('keydown', k); addEventListener('click', c); return () => { removeEventListener('keydown', k); removeEventListener('click', c); };
   }, []);
   useEffect(() => { document.querySelectorAll('.a27 .pes .on').forEach(e => { const p = e.parentNode; p.scrollLeft = e.offsetLeft - p.offsetLeft - 20; }); });
+  useEffect(() => { repasa(cosas); });
   const M = menu(), pf = porFirmar().length; useEffect(() => { document.title = pf > 0 ? `(${pf}) Casa Fonso` : 'Casa Fonso'; }, [pf]);
   let [s, ...q] = r.split('-'); if (vieja) s = vieja[1]; else if (!P[s]) { s = 'hoy'; q = []; }
   const Pag = P[s], on = DE[s] || 'mas', onM = on === 'cargas' ? 'albaranes' : on === 'turnos' ? 'mas' : on, llena = LLENA.includes(s);
@@ -96,6 +97,7 @@ export function App27({ antes }) {
    ${!llena && html`${(s === 'hoy' || DE[s] === 'precios') && html`<${Bolsa}/>`}<nav class="nav" aria-label="Apartados">${M.filter(m => !m[4]).map(([k, i, n, c]) => html`<a href=${'/#' + k} class=${onM === k ? 'on' : ''} onClick=${go(k)}><${Ico} n=${i} t=${24}/>${n}${c > 0 && html`<i>${c > 99 ? '99+' : c}</i>`}</a>`)}</nav>`}
    ${U.hoja && html`<div class="velo" onClick=${e => { if (e.target === e.currentTarget) cierra(); }}><div class=${'hoja' + (U.hoja.ancha ? ' ancha' : '')} role="dialog" tabindex="-1" ref=${e => { if (e && !e.dataset.f) { e.dataset.f = 1; e.focus({ preventScroll: true }); } }} aria-modal="true" aria-label=${U.hoja.titulo}><header><h2>${U.hoja.titulo}</h2>${!U.hoja.fija && html`<button aria-label="Cerrar" onClick=${cierra}><${Ico} n="x" t=${20} g=${2.2}/></button>`}</header><${U.hoja.cuerpo}/></div></div>`}
    ${U.camara && html`<${Camara}/>`}
-   ${U.aviso && html`<div class=${'aviso' + (U.aviso.mal ? ' mal' : '')} role=${U.aviso.mal ? 'alert' : 'status'} key=${U.aviso.k}><${PegAviso} t=${U.aviso.t}/><span>${U.aviso.t}</span>${U.aviso.deshacer && html`<button onClick=${() => { const f = U.aviso.deshacer; quitaAviso(); f(); }}>Deshacer</button>`}</div>`}
+   ${U.aviso && html`<div class=${'aviso' + (U.aviso.mal ? ' mal' : '')} role=${U.aviso.mal ? 'alert' : 'status'} key=${U.aviso.k}><${PegAviso} t=${U.aviso.t}/><span>${U.aviso.t}</span>${U.aviso.deshacer && html`<button onClick=${() => { const f = U.aviso.deshacer; quitaAviso(); f(); deshizo(); }}>Deshacer</button>`}</div>`}
+   ${U.sobre && !U.momento && !U.hoja && !['firma', 'firmado', 'album'].includes(s) && html`<${AvisoSobre} key=${'sobre-' + U.sobre}/>`}
    ${U.momento && html`<button class="mom" key=${U.momento.id} onClick=${finMomento}><${Escena} ...${U.momento} k=${U.momento.k}/><b>${U.momento.t}</b><span>${U.momento.d}</span></button>`}</div></div>`;
 }

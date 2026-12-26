@@ -1,6 +1,7 @@
 """Lo que necesita la versión 2027 de la app y no estaba (dic. 2026; de momento solo la ve Andrés).
 
 - `notas`: lo que se acaba en la tienda («faltas») y los recados.
+- `album`: las pegatinas que le han salido a cada uno.
 - `papelera`: pedidos, reparaciones y patatas borrados en los últimos 30 días.
 - `contactos`: móvil y correo de cada cliente de los albaranes, de una vez.
 - `vencimientos`: todas las facturas de proveedor de los últimos 14 meses, para hacer las cuentas en la pantalla, y las
@@ -15,13 +16,14 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.vencimientos import ajustes, hoy, _unicas
 from app.database import get_db
 from app.models.client_delivery_note import ClientContact
 from app.models.vencimiento import Vencimiento
-from app.models.version27 import Borrado, NotaTienda, VencNota
+from app.models.version27 import Borrado, NotaTienda, PegatinaAlbum, VencNota
 from app.services import access_service as acc
 from app.services import papelera_service as pap
 
@@ -86,6 +88,44 @@ def cambiar_nota(nid: int, d: NotaCambio, db: Session = Depends(get_db)):
         n.proveedor = d.proveedor.strip() or None
     db.commit()
     return _nota(n)
+
+
+# ── Álbum de pegatinas ─────────────────────────────────────────
+class PegaIn(BaseModel):
+    clave: str = Field(pattern=r"^[a-z0-9-]{1,30}$")
+    suma: int = Field(default=0, ge=0, le=1)                              # 1: acaba de salir otra vez
+    veces: Optional[int] = Field(default=None, ge=1, le=100000)           # las que ya llevaba en el aparato (como mínimo)
+    abierta: bool = False
+
+
+def _pega(x: PegatinaAlbum) -> dict:
+    return {"clave": x.clave, "veces": x.veces, "abierta": bool(x.abierta), "created_at": x.created_at.isoformat()}
+
+
+@router.get("/album")
+def album(request: Request, db: Session = Depends(get_db)):
+    return [_pega(x) for x in db.query(PegatinaAlbum).filter(PegatinaAlbum.persona == (_persona(request) or "")).order_by(PegatinaAlbum.id).all()]
+
+
+@router.post("/album")
+def pegar(d: PegaIn, request: Request, db: Session = Depends(get_db)):
+    """Apunta una pegatina de quien pregunta. Nunca quita: ni veces ni el sobre abierto."""
+    quien = _persona(request) or ""
+    q = db.query(PegatinaAlbum).filter(PegatinaAlbum.persona == quien)
+    x = q.filter(PegatinaAlbum.clave == d.clave).first()
+    if not x:
+        if q.count() >= 200:
+            raise HTTPException(422, "El álbum está lleno")
+        x = PegatinaAlbum(persona=quien, clave=d.clave, veces=0, abierta=False)
+        db.add(x)
+    x.veces = max((x.veces or 0) + d.suma, d.veces or 1)
+    x.abierta = bool(x.abierta or d.abierta)
+    try:
+        db.commit()
+    except IntegrityError:                                                # dos aparatos a la vez: ya está apuntada
+        db.rollback()
+        x = q.filter(PegatinaAlbum.clave == d.clave).first()
+    return _pega(x)
 
 
 # ── Papelera ───────────────────────────────────────────────────

@@ -894,6 +894,13 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
   lo que va encima, `--t`/`--g` letra, `--v` verde para letra e iconos y `--vf` para rellenar (letra blanca encima), `--r`/`--rf` el rojo. En `.cf-antes` el rojo es
   `--rojo` (allí `--r` es el redondeo). Papel y fotos (etiqueta, albarán, hueco de la firma, fotos de producto) siguen claros. `index.html` pone el fondo antes de
   cargar (`v27-carga`) y `App27.js` el color de la barra del móvil. La versión de siempre no tiene modo oscuro y no cambia.
+- **Álbum de pegatinas coleccionables (27/12/2026, Andrés: «mejor que no pusiese lo que son, sino que se fuesen desbloqueando»)**: 43 en cinco familias
+  (`coleccion.js`; 45 cuando haya `CUMPLES` y `ANIVERSARIO`). Lo que no ha salido es un hueco con su número: ni nombre ni silueta. Al salir una cae un sobre
+  (`AvisoSobre`; nunca con el cliente delante: ni en «firma» ni en «Firmado») y se abre en el álbum. Cuándo sale cada una, en `album.js`: `una('clave')` la primera vez,
+  `pega('clave')` cada vez (cuenta). Las raras salen al azar y llevan brillo de colores. Cada persona tiene su álbum en el servidor (`album_pegatinas`,
+  `/api/v27/album`), así es el mismo en todos los aparatos. **Dibujos**: SVG en `tools/pegatinas-album/dibujos.mjs` (parche con aro, fondo y figura que se sale; una forma por
+  familia; borde blanco troquelado) → `python3 tools/pegatinas-album.py [nombre…]` → `public/v27/album/*.webp`. `album.js` no puede importar `hoy.js` (vuelta circular:
+  la app no arranca). No contarle a Andrés cuáles son: quiere que sean sorpresa.
 - **Al firmar** no queda el albarán: sale «Firmado» con Imprimir, WhatsApp, Correo o «No quiere copia» y vuelve sola a la lista.
 - **Modo tableta** (`tableta.js`): se abre solo en las tabletas (`esTableta()`; «Abrir siempre en modo tableta» en Más, clave `cf27tab`).
   Tocar un artículo de cuadrícula lo suma a la cuenta; la cantidad se puede escribir (`cuantos`, también en el móvil) y ahí salen el palé o el
