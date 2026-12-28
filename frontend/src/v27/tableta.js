@@ -1,7 +1,8 @@
 // Modo tableta: junto al ordenador de ventas. A la izquierda se busca o se navega por las tarifas; a la derecha, el precio
 // en grande y la cuenta del cliente. Todo se toca con el dedo. El coste, tapado (el cliente ve la pantalla).
 import { html, S, U, pon, ir, cambia, volver, cierra, Ico, Logo, Seccion, Largo, Girando, eur, useState, useEffect, pl } from './nucleo.js';
-import { DB, TAB, TARIFAS, Buscador, ResPrecios, Lista, NoEsta, Art, Foto, Uso, Escalas, nomTar, precioTxt, porUd, detalle, eur3, suma, enCuenta, cuantos, nCuenta, entero, verCuenta, total, lineas, faltaHoja, yaFalta, PROV, etiquetaHoja, costeHoja } from './precios.js';
+import { DB, TAB, TARIFAS, Buscador, ResPrecios, Lista, NoEsta, Art, Foto, Uso, Escalas, nomTar, precioTxt, porUd, detalle, eur3, suma, enCuenta, cuantos, nCuenta, entero, verCuenta, total, lineas, faltaHoja, yaFalta, PROV, etiquetaHoja, costeHoja, sumaMano } from './precios.js';
+import { calculadora } from './calc.js';
 
 /* La pantalla no se apaga mientras se usa (donde el navegador deja) */
 const despierta = () => { let l = null; const pide = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then(x => { l = x; }).catch(() => {}); }; pide(); document.addEventListener('visibilitychange', pide); return () => { document.removeEventListener('visibilitychange', pide); l?.release().catch(() => {}); }; };
@@ -24,8 +25,8 @@ export function Tableta({ p }) {
   const n = S.cuenta.length;
   return html`<section class="tb">
     <header><button class="tb-l" aria-label="Al principio" onClick=${() => { sq(''); if (p) ir('tableta'); }}><${Logo}/></button><${Buscador} q=${q} set=${sq} ph="Nombre, medida o código"/>
-      <button class=${'tb-c' + (n ? ' hay' : '')} disabled=${!n} onClick=${verCuenta}><${Ico} n="cesta" t=${26}/><span>${n ? eur(total()) : 'Cuenta'}</span>${n > 0 && html`<i>${n}</i>`}</button>
-      <button class="tb-b" aria-label="Pantalla completa" onClick=${entera}><${Ico} n="entera" t=${26}/></button><button class="tb-b" aria-label="Salir del modo tableta" onClick=${() => { try { sessionStorage.setItem('cf27sal', '1'); } catch { /* nada */ } TAB.toca = null; cambia('hoy'); }}><${Ico} n="salir" t=${26}/></button></header>
+      <button class=${'tb-c' + (n ? ' hay' : '')} onClick=${verCuenta}><${Ico} n="cesta" t=${26}/><span>${n ? eur(total()) : 'Cuenta'}</span>${n > 0 && html`<i>${n}</i>`}</button>
+      <button class="tb-b" aria-label="Calculadora" onClick=${() => calculadora({ suma: (v, que, d) => { cierra(); sumaMano(v, que, d, 'Sumado a la cuenta'); } })}><${Ico} n="calc" t=${26}/></button><button class="tb-b" aria-label="Pantalla completa" onClick=${entera}><${Ico} n="entera" t=${26}/></button><button class="tb-b" aria-label="Salir del modo tableta" onClick=${() => { try { sessionStorage.setItem('cf27sal', '1'); } catch { /* nada */ } TAB.toca = null; cambia('hoy'); }}><${Ico} n="salir" t=${26}/></button></header>
     <div class=${'tb-m' + (x ? ' con' : '')}><main class="tb-i">
       ${(q || prov) && html`<div class="tb-t"><button aria-label="Volver" onClick=${atras}><${Ico} n="volver" t=${30} g=${2.1}/></button><h1>${tit}</h1></div>`}
       ${q ? html`<${ResPrecios} q=${q}/>`

@@ -905,6 +905,10 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
 - **Modo tableta** (`tableta.js`): se abre solo en las tabletas (`esTableta()`; «Abrir siempre en modo tableta» en Más, clave `cf27tab`).
   Tocar un artículo de cuadrícula lo suma a la cuenta; la cantidad se puede escribir (`cuantos`, también en el móvil) y ahí salen el palé o el
   rollo entero (línea `id#n` de la cuenta). Tumbada, el precio a la derecha; de pie, sube desde abajo.
+- **Calculadora (28/12/2026, Andrés)**: `calc.js` (`calculadora({suma, linea, t})`; las cuentas en `tecla` / `res`: primero × y ÷, y «10 + 40 %» son 14). Botón arriba en el modo
+  tableta y «Añadir algo a mano» en la cuenta (también en el móvil y el ordenador; la cuenta se abre aunque esté vacía). Lo puesto a mano es una línea más de `S.cuenta`
+  (`id: 'mano~…'`, `q` nombre, `v` precio con IVA, `d` la operación, que no se guarda si lleva % para no enseñar el margen) y `deId` la da como un artículo; tocarla la
+  cambia. Va siempre al 21 %. Al cerrar la calculadora, lo que había se guarda cinco minutos.
 - **Servidor**: `api/version27.py` (`/api/v27`, `solo_andres`): faltas de la tienda y recados (`notas_tienda`), papelera de 30 días (`papelera`),
   teléfonos y correos, facturas de 14 meses y corregir un vencimiento mal leído (`venc_notas`; `importar` lo respeta). **Borrar un pedido, una
   reparación o un encargo de patatas guarda copia en la papelera lo borre quien lo borre** (recuperar, de momento, solo Andrés).
