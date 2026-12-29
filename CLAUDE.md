@@ -910,11 +910,17 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
   lo que va encima, `--t`/`--g` letra, `--v` verde para letra e iconos y `--vf` para rellenar (letra blanca encima), `--r`/`--rf` el rojo. En `.cf-antes` el rojo es
   `--rojo` (allí `--r` es el redondeo). Papel y fotos (etiqueta, albarán, hueco de la firma, fotos de producto) siguen claros. `index.html` pone el fondo antes de
   cargar (`v27-carga`) y `App27.js` el color de la barra del móvil. La versión de siempre no tiene modo oscuro y no cambia.
-- **Cristal, «1 · Un toque» (29/12/2026, Andrés eligió entre dos muestras)**: `cristal.css`, el último que se carga. De cristal **solo lo que flota**: barra de abajo (ahora
+- **Cristal, «1 · Un toque» (29/12/2026, Andrés eligió entre dos muestras)**: `cristal.css`. De cristal **solo lo que flota**: barra de abajo (ahora
   una pastilla despegada), flecha y botones de la cabecera, cuenta, avisos, ventanas, menú del ordenador, mandos de la tableta y las barras de elegir y de recibir. Listas, precios y
   botones de dentro, macizos. Colores en `--cr` / `--crn` / `--cr2` / `--tin`, brillo del canto en `--borde`; `--pie` y `--suelo` dicen dónde va lo que flota abajo (lo nuevo que se ponga encima de la
   barra, con `bottom: var(--suelo)`). El `backdrop-filter` se escribe entero: el Safari de antes no lo entiende con `var()`. Con «Reducir transparencia» o sin desenfoque, macizo.
   En la tableta la cabecera va encima de la lista: su alto está en `--tbh`. Descartado: «Todo de cristal» (fondo de color y listas de cristal).
+- **Fondo con color y tarjetas, «punto intermedio» (29/12/2026, Andrés: con el cristal solo «no noto grandes cambios» en el móvil y el ordenador)**: `fondo.css`, ahora el último
+  que se carga. Fondo verde muy claro con una luz azulada (`--luz`, fija detrás de todo; de noche, casi negro) y las listas en tarjetas macizas (`--tj`). Una regla para todo:
+  **sobre el fondo** lo que se toca es blanco con sombra (`--s2` = `--tj`); **dentro de una tarjeta** es gris y sin sombra (`--s2` = `--gr`, `--som: none`). Una lista nueva entra sola si es una
+  `.pila` de `.fila`, `.enc`, `.art`…; si es otra cosa, añadir su clase a la lista de tarjetas de `fondo.css` (está dos veces: `.main` y `.tb-i`). La cabecera pegada lleva la misma luz (`--luza`) para
+  que no se vea una banda. `.cf-antes` (recibir, márgenes) tiene su apartado. **Tableta**: el desenfoque solo en el buscador y la cesta; con más, la lista de una familia iba a 40 imágenes por
+  segundo con el procesador frenado cuatro veces (ahora 60, como antes). El color del fondo sale también en `index.html` (`v27-carga`) y el de la barra del móvil en `App27.js`.
 - **Álbum de pegatinas coleccionables (27/12/2026, Andrés: «mejor que no pusiese lo que son, sino que se fuesen desbloqueando»)**: 43 en cinco familias
   (`coleccion.js`; 45 cuando haya `CUMPLES` y `ANIVERSARIO`). Lo que no ha salido es un hueco con su número: ni nombre ni silueta. Al salir una cae un sobre
   (`AvisoSobre`; nunca con el cliente delante: ni en «firma» ni en «Firmado») y se abre en el álbum. Cuándo sale cada una, en `album.js`: `una('clave')` la primera vez,

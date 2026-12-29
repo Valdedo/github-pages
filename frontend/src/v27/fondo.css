@@ -1,0 +1,96 @@
+/* Fondo con algo de color y listas en tarjetas (Andrés, 29/12/2026: el «punto intermedio» entre lo que había y «Todo de cristal»). Va detrás de cristal.css, el último.
+   Dos sitios, y cada uno pone sus grises: sobre el FONDO, lo que se toca va en blanco (--s2 = --tj) y con sombra (--som); dentro de una TARJETA, en gris claro y sin sombra.
+   Las tarjetas son macizas: los precios se leen sobre blanco. Lo nuevo que haya que meter en tarjeta, a la lista de «Tarjetas». */
+.a27{--fondo:#EEF2EF;--tj:#fff;--gr:#F2F5F1;--gr3:#E5EAE4;--l-t:#E9EDE8;
+ --tarj:0 0 0 .6px rgba(16,30,21,.05),0 1px 2px rgba(16,30,21,.04),0 8px 24px rgba(16,30,21,.06);--tarj2:0 0 0 .6px rgba(16,30,21,.05),0 2px 8px rgba(16,30,21,.05);
+ --luz1:#CBE8D7;--luz2:#D0E3F4;--luz:radial-gradient(70% 340px at 6% -40px,var(--luz1),transparent),radial-gradient(70% 380px at 100% 0,var(--luz2),transparent),radial-gradient(60% 300px at 60% 100%,color-mix(in srgb,var(--luz1) 55%,transparent),transparent),var(--fondo);
+ --velado:color-mix(in srgb,var(--fondo) 58%,transparent);
+ --luza:radial-gradient(70% 340px at 6% -40px,color-mix(in srgb,var(--luz1) 62%,transparent),transparent),radial-gradient(70% 380px at 100% 0,color-mix(in srgb,var(--luz2) 62%,transparent),transparent),var(--velado)}
+@media screen and (prefers-color-scheme:dark){.a27{--fondo:#0C0F0E;--tj:#1B1F1D;--gr:#282D2A;--gr3:#343A36;--l-t:#2B302D;--luz1:#133B28;--luz2:#142F45;
+ --tarj:0 0 0 .6px rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.35);--tarj2:0 0 0 .6px rgba(255,255,255,.07),0 2px 8px rgba(0,0,0,.3)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.a27{--velado:var(--fondo)}}
+@media (prefers-reduced-transparency:reduce){.a27{--velado:var(--fondo)}}
+
+/* ── El fondo: quieto, y todo pasa por encima ── */
+html.v27{background:#EEF2EF}html.v27 body{background:none}
+@media screen and (prefers-color-scheme:dark){html.v27{background:#0C0F0E}html.v27 body{background:none}}
+.a27{background:none}
+.a27::before{content:'';position:fixed;z-index:-1;inset:0;background:var(--luz)}
+.a27 .firma,.a27 .hecho-f,.a27 .tb{background:var(--luz)}
+.a27 .cab{background:none}
+.a27 .app::after{background:linear-gradient(to top,color-mix(in srgb,var(--fondo) 80%,transparent),transparent)}
+.a27 .cab.den::before{inset:0 0 -14px;background:var(--luza);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(#000 68%,transparent);mask:linear-gradient(#000 68%,transparent)}
+.a27 .app:has(.meds) .cab.den::before{inset:0;background:var(--luza);-webkit-mask:none;mask:none}
+.a27 .meds{background:none}
+.a27 .meds::before{content:'';position:absolute;z-index:-1;inset:0 0 2px;background:var(--luza) 0 -59px/100% calc(100% + 59px) no-repeat;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+
+@media(min-width:1000px){.a27 .cab.den::before{left:-244px}.a27 .meds::before{background:var(--velado)}}
+
+/* ── Sobre el fondo ── */
+.a27 .app>*,.a27 .tb,.a27 .firma,.a27 .hecho-f{--s2:var(--tj);--s3:color-mix(in srgb,var(--tj) 55%,var(--gr3));--im:var(--tj);--raya:rgba(16,40,26,.10);--som:var(--tarj2)}
+@media screen and (prefers-color-scheme:dark){.a27 .app>*,.a27 .tb,.a27 .firma,.a27 .hecho-f{--im:#EDF0EC;--raya:rgba(255,255,255,.12)}}
+.a27 .app>.nav,.a27 .app>.lat,.a27 .app>.bolsa,.a27 .app>.aviso{--s2:var(--gr);--s3:var(--gr3);--som:none}
+.a27 .bt:not(.f,.b,.lin,.ro),.a27 .pes button:not(.on),.a27 .ops button:not(.on),.a27 .bus:not(:focus-within),.a27 .in:not(:focus),.a27 .campo :is(input,textarea,select):not(:focus),.a27 .accs button,.a27 .ataj span:not(.p),.a27 .pf,.a27 .prod .im,.a27 .tipos button:not(.on) .im,.a27 .seg,.a27 .copias button:not(.pref),.a27 .firma-c,.a27 .firma-t ul{box-shadow:var(--som,none)}
+.a27 .cab.den .bt,.a27 .cab.den .bt.b{box-shadow:var(--borde)}
+.a27 .pes button.on,.a27 .main .ops button.on{background:var(--vf);color:#fff}
+.a27 .seg{background:color-mix(in srgb,var(--tj) 55%,transparent)}
+.a27 .tur-c .quienes .av{background:var(--tj)!important;box-shadow:var(--tarj2)}.a27 .tur-c .quienes .on .av{box-shadow:0 0 0 2.5px var(--fondo),0 0 0 5px var(--v)}
+.a27 .main .avi{border-radius:20px}
+/* las filas que se deslizan recortarían la sombra: un poco de aire arriba y abajo */
+.a27 .desf{padding-top:4px;padding-bottom:18px;margin-bottom:-18px}.a27 .pes{padding-top:4px;padding-bottom:10px;margin-top:-4px;margin-bottom:-10px}.a27 .ataj{padding-top:2px;padding-bottom:10px;margin-bottom:-10px}.a27 .tipos{padding-bottom:10px;margin-bottom:-10px}
+@media(max-width:999px){.a27 .pag{padding-left:13px;padding-right:13px}.a27 :is(.pes,.desf,.tipos,.meds){margin-left:-13px;margin-right:-13px;padding-left:13px;padding-right:13px}}
+
+/* ── Tarjetas ── */
+.a27 :is(.main,.tb-i) :is(.tar,.tm,.tg,.dia,.gente,.cm,.vh,.ent,.frase,.v-iz .pila:has(>.vc,>.vk),.us,.rots,.pila>div:not([class]):has(>.par),.dad>.pila,.pila:has(>.fila,>.enc,>.art,>.comp,>.camb,>.dl,>.rec,>.vp),.pila:not(:has(>.h2)):has(>.pila>.art),.papel){--s:var(--tj);--s2:var(--gr);--s3:var(--gr3);--im:var(--gr);--raya:var(--l-t);--raya2:var(--l-t);--som:none;background:var(--tj);border-radius:24px;box-shadow:var(--tarj)}
+@media screen and (prefers-color-scheme:dark){.a27 :is(.main,.tb-i) :is(.tar,.tm,.tg,.dia,.gente,.cm,.vh,.ent,.frase,.v-iz .pila:has(>.vc,>.vk),.us,.rots,.pila>div:not([class]):has(>.par),.dad>.pila,.pila:has(>.fila,>.enc,>.art,>.comp,>.camb,>.dl,>.rec,>.vp),.pila:not(:has(>.h2)):has(>.pila>.art),.papel){--im:#EDF0EC}}
+.a27 :is(.main,.tb-i) :is(.pila:has(>.fila,>.enc,>.art,>.comp,>.camb,>.dl,>.rec,>.vp),.pila:not(:has(>.h2)):has(>.pila>.art)){padding:4px 14px}
+.a27 :is(.main,.tb-i) .pila:has(>.h2):has(>.fila,>.enc,>.art,>.comp,>.camb,>.dl,>.rec,>.vp){padding-top:14px}
+.a27 :is(.main,.tb-i) :is(.us,.pila>div:not([class]):has(>.par)){padding:4px 14px}
+.a27 :is(.main,.tb-i) :is(.tm,.tg,.dia,.gente,.cm,.vh,.rots,.v-iz .pila:has(>.vc,>.vk),.dad>.pila){padding:14px}
+/* las que tienen renglones propios */
+.a27 :is(.main,.tb-i) :is(.datos,.tar.datos){background:var(--tj);border-radius:24px;box-shadow:var(--tarj);padding:4px 16px;--raya:var(--l-t)}.a27 .main .tar .datos{background:none;box-shadow:none;padding:0}
+/* una tarjeta dentro de otra: solo cuenta la de fuera */
+.a27 :is(.main,.tb-i) :is(.pila:not(:has(>.h2)):has(>.pila>.art)>.pila,.dia .pila,.tar .pila,.ent .pila,.dad>.pila .pila,.tar .tar:not(.toca),.pila>:is(.camb,.comp),.tar .gente,.dia .gente){background:none;box-shadow:none;border-radius:0;padding:0}
+.a27 :is(.main,.tb-i) .pila>:is(.camb,.comp){padding:12px 0!important}
+.a27 .cuerpo{gap:22px}.a27 :is(.main,.tb-i) .h2{padding-left:4px;padding-right:4px}.a27 :is(.main,.tb-i) :is(.tar,.tm,.tg,.dia,.gente,.cm,.vh,.ent,.frase,.v-iz .pila:has(>.vc,>.vk),.us,.rots,.pila>div:not([class]):has(>.par),.dad>.pila,.pila:has(>.fila,>.enc,>.art,>.comp,>.camb,>.dl,>.rec,>.vp),.pila:not(:has(>.h2)):has(>.pila>.art),.papel) .h2{padding-left:0;padding-right:0}
+.a27 .tur-v{gap:18px}.a27 .tm{margin:0}
+.a27 .main .toca{background:var(--tj)}.a27 .main .toca.r{background:var(--rp)}
+.a27 .prov .bt:not(.f),.a27 .toca .ops button:not(.on),.a27 .frase .bt:not(.b),.a27 .plega .bt:not(.f),.a27 .main .bt.bl{background:var(--s2)}
+.a27 .main .lin-t{padding:16px 16px 14px}
+.a27 .main .papel{background:#fff}
+@media(min-width:1000px){.a27 .cuerpo{gap:24px}}
+@media(hover:hover) and (min-width:1000px){.a27 :is(.main,.tb-i) :is(.fila,.enc,.art):hover{background:var(--s2);box-shadow:-8px 0 0 var(--s2),8px 0 0 var(--s2);border-radius:0}}
+
+@media(max-width:699px){.a27 .us-t b{font-size:15px;letter-spacing:-.02em}}
+
+/* ── Las pantallas de siempre (recibir mercancía, márgenes, subir) ── */
+.a27 .cf-antes{--surface:var(--tj);--surface-2:var(--tj);--bg:var(--tj)}
+.a27 .cf-antes :is(.rc-art,.card:not(.inicio-head),.rc-tabla-caja),.a27 .hoja .cf-antes{--s2:var(--gr);--s3:var(--gr3);--surface-2:var(--gr);--raya:var(--l-t);--som:none}
+.a27 .cf-antes :is(.rc-art,.card:not(.inicio-head),.rc-tabla-caja){background:var(--tj);border-radius:24px;box-shadow:var(--tarj)}
+.a27 .cf-antes .inicio-head{background:none;box-shadow:none}.a27 .cf-antes .card-body.mrg{padding:16px}
+.a27 .cf-antes .rc-chip{box-shadow:var(--tarj2)}.a27 .cf-antes .rc-chips{padding-top:4px;padding-bottom:10px;margin-bottom:8px;margin-top:-4px}
+.a27 .cf-antes .rc-chip.on{background:var(--vf);color:#fff;box-shadow:none}
+.a27 .cf-antes .rc-tabla-caja{padding:6px 8px}
+@media(max-width:999px){.a27 .cf-antes{padding-left:13px;padding-right:13px}.a27 .cf-antes .rc-chips{margin-left:-13px;margin-right:-13px;padding-left:13px;padding-right:13px}.a27 .hoja .cf-antes{padding:0}}
+.a27 .cf-antes :is(.rc-tienda,.card:not(.inicio-head)) .btn:not(.btn-primary,.btn-success,.btn-accent,.btn-danger){background:var(--e)}
+
+.a27 .hoja{--som:none;--im:var(--gr);--raya:var(--l-t)}
+@media screen and (prefers-color-scheme:dark){.a27 .hoja{--im:#EDF0EC;--raya:#303531}}
+.a27 .album .no b{color:var(--g3)}
+
+/* ── Tableta: cada artículo en su tarjeta, con el precio dentro; el panel del precio, con los grises de tarjeta ── */
+.a27 .tb>header::before{background:linear-gradient(color-mix(in srgb,var(--luz1) 40%,var(--fondo)) 10%,color-mix(in srgb,var(--fondo) 62%,transparent) 72%,transparent)}
+@media screen and (prefers-color-scheme:dark){.a27 .tb>header::before{background:linear-gradient(color-mix(in srgb,var(--fondo) 88%,transparent) 20%,color-mix(in srgb,var(--fondo) 55%,transparent) 72%,transparent)}}
+.a27 .tb-tar button{background:var(--tj);box-shadow:var(--tarj)}.a27 .tb-tar .im{background:var(--gr)}
+.a27 .tb-a{background:var(--tj);box-shadow:var(--tarj)}.a27 .tb-a .im{background:var(--gr)}.a27 .tb-a.sel{background:var(--p)}.a27 .tb-a.sel .im{background:var(--im2)}
+.a27 .tb-d{--s2:var(--gr);--s3:var(--gr3);--im:var(--gr);--raya:var(--l-t);--som:none}
+@media screen and (prefers-color-scheme:dark){.a27 .tb-d{--im:#EDF0EC}.a27 .tb :is(.tb-tar,.tb-a) .im{background:#EDF0EC}}
+.a27 .tb-tar img:is([src*="/catalogo/tor/"],[src*="/catalogo/sab/"],[src*="/catalogo/iny/"],[src*="/catalogo/silva/"]){mix-blend-mode:multiply}
+
+/* El arranque (camión, sorpresas, fiestas) empieza ya sobre el mismo fondo, sin fogonazo blanco */
+.a27 .arr{background:var(--luz)}.a27 .arr-v{background:none}
+@media(min-width:760px){.a27 .arr-v{background:var(--tj)}}
+
+/* La tableta de la tienda es justa: ahí el desenfoque se queda en el buscador y la cesta; lo demás, casi macizo (medido: con todo iba a 40 imágenes por segundo) */
+.a27 .tb .meds::before{background:color-mix(in srgb,var(--fondo) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+.a27 .tb-l,.a27 .tb-b,.a27 .tb-me,.a27 .tb-x{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--tj) 88%,transparent)}
