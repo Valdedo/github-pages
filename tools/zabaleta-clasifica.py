@@ -206,7 +206,56 @@ GRUPOS = {
 def bon(s):
     return s[0].upper() + s[1:] if s else s
 
+# Referencias de las facturas de octubre a diciembre de 2026 (puestas a mano el 29/12/2026). Van antes que las reglas.
+#   ref: (familia, grupo, nombre claro, tipo, medida, foto)
+A_MANO = {
+    'PVCR32': (A, 'PVC presión e hidrotubo', 'Hidrotubo PVC flexible Ø32 (m)', 'Hidrotubo PVC flexible (m)', '32', 'hidrotubo'),
+    'PVCR40': (A, 'PVC presión e hidrotubo', 'Hidrotubo PVC flexible Ø40 (m)', 'Hidrotubo PVC flexible (m)', '40', 'hidrotubo'),
+    'PVCR50': (A, 'PVC presión e hidrotubo', 'Hidrotubo PVC flexible Ø50 (m)', 'Hidrotubo PVC flexible (m)', '50', 'hidrotubo'),
+    'PE040': (A, 'Tubo de polietileno', 'Polietileno 10 atm Ø40 PE40 (m) — el mismo que PAL10040, más caro', None, None, 'polietileno'),
+    '30008559': (A, 'Pozo: retención y filtros', 'Filtro de aspiración inox 2 1/2" (para válvula de pie)',
+                 'Filtro de aspiración inox (válvula de pie)', '2 1/2"', None),
+    'CUR10E': (C, 'Tubo de cobre', 'Tubo de cobre en rollo Ø10 (m)', None, None, 'tubo-cobre'),
+    '30116004': (C, 'Manguitos, tes y reducciones', 'Manguito cobre H-H Ø10', 'Manguito cobre H-H (soldar)', '10', 'accesorio-cobre'),
+    'C30103': (C, 'Racores de compresión (cobre / multicapa)', 'Manguito de compresión 15-15', 'Manguito de compresión (unión)', '15', 'laton'),
+    'C40103': (C, 'Racores de compresión (cobre / multicapa)', 'Codo de compresión 15-15', None, None, 'laton'),
+    '30122054': (L, 'Codos, tes y manguitos', 'Alargadera de grifo latón 1/2" de 3 cm', None, None, 'marsella'),
+    '1111001074': (L, 'Machones y reducciones', 'Marsella reducida 2" macho × 2 1/2" hembra',
+                   'Marsella reducida (macho pequeña × hembra grande)', '2"×2 1/2"', 'marsella'),
+    'M346100': (L, 'Racores', 'Racor tuerca corredera 1 1/2"', None, None, 'laton'),
+    '935000': (L, 'Racores', 'Tuerca corredera 1 1/4"', None, None, 'laton'),
+    '1111013886': (L, 'Juntas', 'Junta plana 1 1/2"', None, None, None),
+    '1111013954': (L, 'Juntas', 'Junta cónica 1 1/2"', None, None, None),
+    '0766010329': (V, 'Llaves de paso', 'Válvula de esfera H-H 1 1/2" PN25', None, None, 'llave-paso'),
+    'RE3151': (V, 'Reductoras y filtros', 'Filtro con lavado a contracorriente 1" (Ratio)', None, None, None),
+    'AC42084': (B, 'Cisternas y mecanismos', 'Grifo flotador de válvula deslizante 1 1/4"', None, None, 'flotador'),
+    '1010000605': (B, 'Cisternas y mecanismos', 'Grifo flotador doble, ahorro de agua (Cabel)', None, None, 'flotador'),
+    'AC42100': (B, 'Cisternas y mecanismos', 'Boya de plástico multiuso (flotador de 1 1/4" a 2")', None, None, None),
+    '30019143': (T, 'Calentadores de gas', 'Calentador atmosférico Akros R X 11 L, GLP (Ariston)', None, None, 'calentador'),
+    '0382006513': (K, 'Termostatos, manómetros y vainas', 'Termohidrómetro posterior Ø80, 0-16 mca', None, None, None),
+    '0382006520': (K, 'Termostatos, manómetros y vainas', 'Termohidrómetro posterior Ø80, 0-25 mca', None, None, None),
+    '0956001342': (K, 'Gasoil', 'Depósito de gasoil de doble pared 700 L (metal, 1140×725 mm)', None, None, None),
+    'GN06013': (G, 'Gas butano y propano', 'Racor de gas cobre 1/2" × 12 (asiento cuello)', None, None, None),
+    'GN06112': (G, 'Gas butano y propano', 'Racor de gas cobre 1/2" × 12 (asiento plano)', None, None, None),
+    'AC18003': (G, 'Soldadura de cobre', 'Varilla Platex 2 mm brillante (kg)', None, None, None),
+    'AC79206': (G, 'Siliconas, masillas y espuma', 'Sellador Sellaflex gris (Ceys)', None, None, None),
+    'AC79210': (G, 'Siliconas, masillas y espuma', 'Silicona MS-Tech blanca (Ceys)', None, None, None),
+    'AC79212': (G, 'Siliconas, masillas y espuma', 'Silicona MS-Tech transparente (Ceys)', None, None, None),
+    'AC79217': (G, 'Siliconas, masillas y espuma', 'Taco químico de poliéster 300 ml (Ceys)', None, None, None),
+    '504821': (G, 'Siliconas, masillas y espuma', 'Espuma de poliuretano de fijación exprés 750 ml (pistola)', None, None, 'espuma'),
+    '504804': (G, 'Siliconas, masillas y espuma', 'Limpiador de espuma de poliuretano 500 ml', None, None, None),
+    '901104': (X, 'Herramienta', 'Pistola para espuma de poliuretano (antiatasco)', None, None, None),
+    '30003399': (X, 'Herramienta', 'Pistola para cartuchos de silicona 12:1 (Ratio)', None, None, None),
+    '12111026': (X, 'Herramienta', 'Pistola para cartuchos de silicona, reforzada', None, None, None),
+    '10010241': (X, 'Herramienta', 'Corona bimetálica Ø40', None, None, None),
+    '4932500549': (X, 'Herramienta', 'Husillo de cambio rápido Quik-Lok 7/16" (hexagonal 11)', None, None, None),
+}
+
 for ref, d, cat, sub in arts:
+    if ref in A_MANO:
+        f, g, n, t, m, foto = A_MANO[ref]
+        put(ref, f, g, n, t, m, foto=foto)
+        continue
     u = U(d)
     nm = NOMBRES.get(ref)
     # ── Saneamiento exterior

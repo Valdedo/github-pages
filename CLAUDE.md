@@ -232,8 +232,13 @@ Usuarios (poco técnicos — todo debe entenderse sin explicación):
   no se repite), en la tableta al lado del nombre de cada pieza (`mo-grupo-foto`) y en la ficha «Foto del catálogo de
   Inyectometal». Las familias y el proveedor, una foto del catálogo en vez de pegatina (`iny-<archivo>` en `INYECTOMETAL` de
   `lib/tarifas.ts`, `pegatina()` la resuelve). Si llega un catálogo nuevo: volver a pasar el script (las fotos van por xref).
-  Si llega una tarifa nueva de Inyectometal: mismo formato (CodigoArticulo;CodigoAlternativo;Descripcion;Precio;dto…): rehacer
-  las filas de datos de la hoja y mantener las fórmulas de la fila 18.
+  Si llega una tarifa nueva de Inyectometal: mismo formato (CodigoArticulo;CodigoAlternativo;Descripcion;Precio;dto…): cambiar en
+  la hoja precio de tarifa y descuento de cada código (casan quitando los espacios) y mantener las fórmulas de la fila 18.
+  **Tarifa de enero a junio de 2027 (puesta el 29/12/2026)**: el título de la columna es ahora «Precio tarifa» (el lector acepta también el de
+  antes); desde cuándo vale lo dice A2 («en vigor desde el dd/mm/aaaa»: no quitarlo); «Coste anterior» (columna Q) guarda el de la M26 y
+  de ahí sale el ▲/▼. «Aviso»: «No viene en la tarifa de 2027…» (214 referencias, casi todo cromados: siguen con la M26 y la ficha dice que se
+  pregunte antes de pedirla) y «Revisar: …» (10 saltos raros por confirmar con Inyectometal: Sanicap, 4487, 5891, 5912 y 3309). Los tres
+  últimos siguen con el precio de la M26.
 - `eur()` enseña el tercer decimal por debajo de 1 € si lo tiene (0,242 € con IVA); los importes (cantidad × precio) con `eurC`.
 - **Bombonas de gas (16/10/2026; para todos desde el 19/10/2026)**: hoja «TARIFA_GAS_BOMBONAS» `17sRs…` en Mi unidad de Andrés
   (compartida con casafonsomc), pestaña TARIFA: Familia | Grupo | Artículo | PVP con IVA | Sin IVA (fórmula, solo para mirar).
@@ -323,6 +328,10 @@ Usuarios (poco técnicos — todo debe entenderse sin explicación):
   Botones «Con IVA | Sin IVA | Coste» (`MODOS`, «Con IVA» el primero); lo elegido se recuerda en la pestaña y la ficha y la
   búsqueda lo siguen (`modoGuardado`/`guardarModo` en `lib/tarifas.ts`, clave `cfTarifaModoIva`). `conIva()` usa el PVP+IVA
   de la hoja y, si falta, PVP × 1,21.
+- **Zabaleta, facturas de octubre a diciembre de 2026 (29/12/2026)**: la hoja llega a la factura del 15/12/2026 (65 facturas). Reglas de
+  la pestaña «Tarifa»: Nº compras = facturas distintas con esa referencia; precio anterior = el de la factura de antes (aunque sea
+  igual); mínimo = 12 meses hasta la última compra; aviso «▲ REVISAR» si sube más del 10 %; los cargos anulados por un abono no
+  cuentan. Las referencias nuevas se ordenaron con `A_MANO` en `tools/zabaleta-clasifica.py`. PE040 es el PAL10040 más caro (`tambien`).
 - **Tarifas: códigos y vista nueva (13/10/2026)**.
   - Zabaleta, arreglos al leer la hoja (`_comodines_zab` y `_equivalencias_zab` en `tarifas_service.py`, datos en
     `backend/app/data/zabaleta_ajustes.json`; valen para todos): (1) **códigos comodín** (INC, $4016, $5036…: Zabaleta los usa

@@ -140,7 +140,7 @@ TARIFAS = {
         "vista_ordenador": "lista",  # en el ordenador, lista compacta (la cuadrícula grande quedaba enorme, Andrés)
         "ocultar_a": ("consulta",),  # Manolo no la ve (Andrés, 20/10/2026)
     },
-    # Inyectometal (21/10/2026; para todos desde el 23/10/2026): tarifa M26 (en vigor desde el 03/08/2026) con las condiciones de Casa Fonso
+    # Inyectometal (21/10/2026; para todos desde el 23/10/2026): la tarifa que manda Inyectometal (M26 y, desde el 29/12/2026, la de 2027) con las condiciones de Casa Fonso
     # (en la hoja, no aquí). La hoja hace las cuentas (coste, margen por familia y PVP); ver inyectometal.py.
     "inyectometal": {
         "nombre": "Inyectometal",
@@ -149,8 +149,8 @@ TARIFAS = {
         "hoja": inyectometal.HOJA,  # TARIFA_INYECTOMETAL_2026 (Mi unidad de Andrés)
         "pestanas": None,
         "redondeo": "con IVA, al alza a 0,05 € (0,10 € desde 5 €); sin IVA = con IVA ÷ 1,21",
-        "fabricante": "Inyectometal M26",
-        "origen_corto": "tarifa M26",
+        "fabricante": "Inyectometal",
+        "origen_corto": "tarifa de Inyectometal",
     },
     # Mallas y alambres de El Sabio (13/11/2026; para todos desde ese mismo día): de las hojas plastificadas de la tienda; coste = neto de la
     # extranet de El Sabio; lo principal es el metro o el kilo y el rollo entero va aparte. En familias con líneas que se

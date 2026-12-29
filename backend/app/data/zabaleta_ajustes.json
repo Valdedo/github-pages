@@ -16,7 +16,8 @@
   "_tambien": "Mismo artículo que a veces facturan con otro código más caro: el bueno → los otros. Se enseña solo el bueno.",
   "tambien": {
     "PAL10020": ["PE020"],
-    "PAL10025": ["PE025"]
+    "PAL10025": ["PE025"],
+    "PAL10040": ["PE040"]
   },
   "_articulos": "Familia, grupo y nombre claro de lo que salía mezclado en un código comodín (misma forma que zabaleta_catalogo.json; foto \"\" = sin foto, la pegatina).",
   "articulos": {

@@ -1280,6 +1280,15 @@
 "o": 32.0,
 "foto": "codo45-pvc"
 },
+"TC125": {
+"f": "Evacuación PVC",
+"g": "Tapones",
+"n": "Tapón ciego macho PVC Ø125",
+"t": "Tapón ciego macho PVC",
+"m": "125",
+"o": 125.0,
+"foto": "tapon-pvc"
+},
 "CU27018": {
 "f": "Cobre",
 "g": "Manguitos, tes y reducciones",
@@ -1293,9 +1302,9 @@
 "f": "Agua y acometidas",
 "g": "PVC presión e hidrotubo",
 "n": "Hidrotubo PVC flexible Ø40 (m)",
-"t": null,
-"m": null,
-"o": null,
+"t": "Hidrotubo PVC flexible (m)",
+"m": "40",
+"o": 40.0,
 "foto": "hidrotubo"
 },
 "0385720721": {
@@ -1305,6 +1314,15 @@
 "t": null,
 "m": null,
 "o": null,
+"foto": "pvc-presion"
+},
+"PVCP63": {
+"f": "Agua y acometidas",
+"g": "PVC presión e hidrotubo",
+"n": "Tubo PVC presión encolar 16 atm Ø63 (m)",
+"t": "Tubo PVC presión encolar 16 atm (m)",
+"m": "63",
+"o": 63.0,
 "foto": "pvc-presion"
 },
 "PVCP50": {
@@ -1342,6 +1360,24 @@
 "m": null,
 "o": null,
 "foto": "pvc-presion"
+},
+"PVCR32": {
+"f": "Agua y acometidas",
+"g": "PVC presión e hidrotubo",
+"n": "Hidrotubo PVC flexible Ø32 (m)",
+"t": "Hidrotubo PVC flexible (m)",
+"m": "32",
+"o": 32.0,
+"foto": "hidrotubo"
+},
+"PVCR50": {
+"f": "Agua y acometidas",
+"g": "PVC presión e hidrotubo",
+"n": "Hidrotubo PVC flexible Ø50 (m)",
+"t": "Hidrotubo PVC flexible (m)",
+"m": "50",
+"o": 50.0,
+"foto": "hidrotubo"
 },
 "0935001599": {
 "f": "Agua y acometidas",
@@ -1406,6 +1442,24 @@
 "o": null,
 "foto": "polietileno"
 },
+"PAL10050": {
+"f": "Agua y acometidas",
+"g": "Tubo de polietileno",
+"n": "Polietileno alimentario 10 atm Ø50 (m)",
+"t": "Polietileno alimentario 10 atm, baja densidad (m)",
+"m": "50",
+"o": 50.0,
+"foto": "polietileno"
+},
+"PE040": {
+"f": "Agua y acometidas",
+"g": "Tubo de polietileno",
+"n": "Polietileno 10 atm Ø40 PE40 (m) — el mismo que PAL10040, más caro",
+"t": null,
+"m": null,
+"o": null,
+"foto": "polietileno"
+},
 "0385703564": {
 "f": "Agua y acometidas",
 "g": "Tubo de polietileno",
@@ -1449,6 +1503,24 @@
 "t": null,
 "m": null,
 "o": null,
+"foto": "polietileno"
+},
+"0385723679": {
+"f": "Agua y acometidas",
+"g": "Tubo de polietileno",
+"n": "Polietileno PE100 16 atm Ø63 (m)",
+"t": "Polietileno PE100 16 atm, alta densidad (m)",
+"m": "63",
+"o": 63.0,
+"foto": "polietileno"
+},
+"0385723703": {
+"f": "Agua y acometidas",
+"g": "Tubo de polietileno",
+"n": "Polietileno PE100 16 atm Ø50 (m)",
+"t": "Polietileno PE100 16 atm, alta densidad (m)",
+"m": "50",
+"o": 50.0,
 "foto": "polietileno"
 },
 "PE100020": {
@@ -1793,6 +1865,96 @@
 "o": 25.0,
 "foto": "racor-laton-pe"
 },
+"0410056812": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Racor latón para PE, rosca hembra Ø32 × 1\"",
+"t": "Racor latón para PE, rosca hembra",
+"m": "32×1\"",
+"o": 32.0,
+"foto": "racor-laton-pe"
+},
+"0410056997": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Te latón para PE Ø40",
+"t": "Te latón para PE",
+"m": "40",
+"o": 40.0,
+"foto": "racor-laton-pe"
+},
+"0410056393": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Codo latón para PE Ø20",
+"t": "Codo latón para PE",
+"m": "20",
+"o": 20.0,
+"foto": "racor-laton-pe"
+},
+"0410056409": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Codo latón para PE Ø25",
+"t": "Codo latón para PE",
+"m": "25",
+"o": 25.0,
+"foto": "racor-laton-pe"
+},
+"0410056492": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Codo latón para PE, rosca hembra Ø20 × 1/2\"",
+"t": "Codo latón para PE, rosca hembra",
+"m": "20×1/2\"",
+"o": 20.0,
+"foto": "racor-laton-pe"
+},
+"0410056539": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Codo latón para PE, rosca hembra Ø50 × 1 1/2\"",
+"t": "Codo latón para PE, rosca hembra",
+"m": "50×1 1/2\"",
+"o": 50.0,
+"foto": "racor-laton-pe"
+},
+"0410056713": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Manguito latón para PE Ø32",
+"t": "Manguito latón para PE",
+"m": "32",
+"o": 32.0,
+"foto": "racor-laton-pe"
+},
+"0410056799": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Racor latón para PE, rosca hembra Ø20 × 1/2\"",
+"t": "Racor latón para PE, rosca hembra",
+"m": "20×1/2\"",
+"o": 20.0,
+"foto": "racor-laton-pe"
+},
+"0410056980": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Te latón para PE Ø32",
+"t": "Te latón para PE",
+"m": "32",
+"o": 32.0,
+"foto": "racor-laton-pe"
+},
+"0410056515": {
+"f": "Agua y acometidas",
+"g": "Racores de latón para polietileno",
+"n": "Codo latón para PE, rosca hembra Ø32 × 1\"",
+"t": "Codo latón para PE, rosca hembra",
+"m": "32×1\"",
+"o": 32.0,
+"foto": "racor-laton-pe"
+},
 "CUB15": {
 "f": "Cobre",
 "g": "Tubo de cobre",
@@ -1854,6 +2016,15 @@
 "t": "Tubo de cobre en barra (m)",
 "m": "22",
 "o": 22.0,
+"foto": "tubo-cobre"
+},
+"CUR10E": {
+"f": "Cobre",
+"g": "Tubo de cobre",
+"n": "Tubo de cobre en rollo Ø10 (m)",
+"t": null,
+"m": null,
+"o": null,
 "foto": "tubo-cobre"
 },
 "CUB42": {
@@ -2477,6 +2648,96 @@
 "o": null,
 "foto": null
 },
+"30122704": {
+"f": "Latón roscado",
+"g": "Machones y reducciones",
+"n": "Reducción latón M-H 1 1/2\" × 1 1/4\"",
+"t": "Reducción latón macho-hembra (grande × pequeña)",
+"m": "1 1/2\"×1 1/4\"",
+"o": 16.25,
+"foto": "reduccion-laton"
+},
+"M346100": {
+"f": "Latón roscado",
+"g": "Racores",
+"n": "Racor tuerca corredera 1 1/2\"",
+"t": null,
+"m": null,
+"o": null,
+"foto": "laton"
+},
+"30122224": {
+"f": "Latón roscado",
+"g": "Machones y reducciones",
+"n": "Machón doble (mamelón) latón 1 1/2\"",
+"t": "Machón doble / mamelón (macho-macho)",
+"m": "1 1/2\"",
+"o": 1.5,
+"foto": "machon"
+},
+"30122264": {
+"f": "Latón roscado",
+"g": "Machones y reducciones",
+"n": "Machón reducido latón 1\" × 1/2\"",
+"t": "Machón reducido (macho-macho)",
+"m": "1\"×1/2\"",
+"o": 10.5,
+"foto": "machon"
+},
+"30122274": {
+"f": "Latón roscado",
+"g": "Machones y reducciones",
+"n": "Machón reducido latón 1\" × 3/4\"",
+"t": "Machón reducido (macho-macho)",
+"m": "1\"×3/4\"",
+"o": 10.75,
+"foto": "machon"
+},
+"30122054": {
+"f": "Latón roscado",
+"g": "Codos, tes y manguitos",
+"n": "Alargadera de grifo latón 1/2\" de 3 cm",
+"t": null,
+"m": null,
+"o": null,
+"foto": "marsella"
+},
+"1111001074": {
+"f": "Latón roscado",
+"g": "Machones y reducciones",
+"n": "Marsella reducida 2\" macho × 2 1/2\" hembra",
+"t": "Marsella reducida (macho pequeña × hembra grande)",
+"m": "2\"×2 1/2\"",
+"o": 2.0,
+"foto": "marsella"
+},
+"C30103": {
+"f": "Cobre",
+"g": "Racores de compresión (cobre / multicapa)",
+"n": "Manguito de compresión 15-15",
+"t": "Manguito de compresión (unión)",
+"m": "15",
+"o": 15.0,
+"foto": "laton"
+},
+"C40103": {
+"f": "Cobre",
+"g": "Racores de compresión (cobre / multicapa)",
+"n": "Codo de compresión 15-15",
+"t": null,
+"m": null,
+"o": null,
+"foto": "laton"
+},
+"935000": {
+"f": "Latón roscado",
+"g": "Racores",
+"n": "Tuerca corredera 1 1/4\"",
+"t": null,
+"m": null,
+"o": null,
+"foto": "laton"
+},
 "$0382": {
 "f": "Llaves y válvulas",
 "g": "Reductoras y filtros",
@@ -2864,6 +3125,60 @@
 "o": 1.25,
 "foto": null
 },
+"AC03006": {
+"f": "Llaves y válvulas",
+"g": "Llaves de paso",
+"n": "Llave de bola H-H 1 1/2\"",
+"t": "Llave de bola H-H (palanca)",
+"m": "1 1/2\"",
+"o": 1.5,
+"foto": "llave-paso"
+},
+"AC03004": {
+"f": "Llaves y válvulas",
+"g": "Llaves de paso",
+"n": "Llave de bola H-H 1\"",
+"t": "Llave de bola H-H (palanca)",
+"m": "1\"",
+"o": 1.0,
+"foto": "llave-paso"
+},
+"0766010329": {
+"f": "Llaves y válvulas",
+"g": "Llaves de paso",
+"n": "Válvula de esfera H-H 1 1/2\" PN25",
+"t": null,
+"m": null,
+"o": null,
+"foto": "llave-paso"
+},
+"0758110273": {
+"f": "Llaves y válvulas",
+"g": "Llaves de paso",
+"n": "Válvula de esfera Chicago H-H 1\"",
+"t": "Válvula de esfera Chicago H-H",
+"m": "1\"",
+"o": 1.0,
+"foto": "llave-paso"
+},
+"30008559": {
+"f": "Agua y acometidas",
+"g": "Pozo: retención y filtros",
+"n": "Filtro de aspiración inox 2 1/2\" (para válvula de pie)",
+"t": "Filtro de aspiración inox (válvula de pie)",
+"m": "2 1/2\"",
+"o": 2.5,
+"foto": null
+},
+"RE3151": {
+"f": "Llaves y válvulas",
+"g": "Reductoras y filtros",
+"n": "Filtro con lavado a contracorriente 1\" (Ratio)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
 "0410078715": {
 "f": "Cobre",
 "g": "Reparación de tuberías",
@@ -3124,6 +3439,33 @@
 "m": null,
 "o": null,
 "foto": null
+},
+"GN06013": {
+"f": "Gas, sellado y soldadura",
+"g": "Gas butano y propano",
+"n": "Racor de gas cobre 1/2\" × 12 (asiento cuello)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"GN06112": {
+"f": "Gas, sellado y soldadura",
+"g": "Gas butano y propano",
+"n": "Racor de gas cobre 1/2\" × 12 (asiento plano)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"30116004": {
+"f": "Cobre",
+"g": "Manguitos, tes y reducciones",
+"n": "Manguito cobre H-H Ø10",
+"t": "Manguito cobre H-H (soldar)",
+"m": "10",
+"o": 10.0,
+"foto": "accesorio-cobre"
 },
 "RH2218": {
 "f": "Cobre",
@@ -3476,6 +3818,15 @@
 "o": null,
 "foto": "acumulador"
 },
+"0956001342": {
+"f": "Calefacción",
+"g": "Gasoil",
+"n": "Depósito de gasoil de doble pared 700 L (metal, 1140×725 mm)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
 "0782000698": {
 "f": "Termos y agua caliente",
 "g": "Termos eléctricos",
@@ -3597,6 +3948,15 @@
 "f": "Termos y agua caliente",
 "g": "Calentadores de gas",
 "n": "Calentador de gas estanco bajo NOx 11 L FI Blue (propano)",
+"t": null,
+"m": null,
+"o": null,
+"foto": "calentador"
+},
+"30019143": {
+"f": "Termos y agua caliente",
+"g": "Calentadores de gas",
+"n": "Calentador atmosférico Akros R X 11 L, GLP (Ariston)",
 "t": null,
 "m": null,
 "o": null,
@@ -3786,6 +4146,24 @@
 "f": "Termos y agua caliente",
 "g": "Recambios y seguridad de termos",
 "n": "Termostato de resistencia de termo (Ferco)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"0382006513": {
+"f": "Calefacción",
+"g": "Termostatos, manómetros y vainas",
+"n": "Termohidrómetro posterior Ø80, 0-16 mca",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"0382006520": {
+"f": "Calefacción",
+"g": "Termostatos, manómetros y vainas",
+"n": "Termohidrómetro posterior Ø80, 0-25 mca",
 "t": null,
 "m": null,
 "o": null,
@@ -4295,6 +4673,24 @@
 "o": null,
 "foto": null
 },
+"1010000605": {
+"f": "Baño y desagües",
+"g": "Cisternas y mecanismos",
+"n": "Grifo flotador doble, ahorro de agua (Cabel)",
+"t": null,
+"m": null,
+"o": null,
+"foto": "flotador"
+},
+"AC42084": {
+"f": "Baño y desagües",
+"g": "Cisternas y mecanismos",
+"n": "Grifo flotador de válvula deslizante 1 1/4\"",
+"t": null,
+"m": null,
+"o": null,
+"foto": "flotador"
+},
 "SI01002": {
 "f": "Baño y desagües",
 "g": "Válvulas de desagüe y sifones",
@@ -4326,6 +4722,15 @@
 "f": "Gas, sellado y soldadura",
 "g": "Soldadura de cobre",
 "n": "Estaño plata 8% certificado en rollo (Cabel)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"AC18003": {
+"f": "Gas, sellado y soldadura",
+"g": "Soldadura de cobre",
+"n": "Varilla Platex 2 mm brillante (kg)",
 "t": null,
 "m": null,
 "o": null,
@@ -4430,6 +4835,33 @@
 "o": null,
 "foto": null
 },
+"AC79210": {
+"f": "Gas, sellado y soldadura",
+"g": "Siliconas, masillas y espuma",
+"n": "Silicona MS-Tech blanca (Ceys)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"AC79212": {
+"f": "Gas, sellado y soldadura",
+"g": "Siliconas, masillas y espuma",
+"n": "Silicona MS-Tech transparente (Ceys)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"AC79206": {
+"f": "Gas, sellado y soldadura",
+"g": "Siliconas, masillas y espuma",
+"n": "Sellador Sellaflex gris (Ceys)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
 "AC96011": {
 "f": "Gas, sellado y soldadura",
 "g": "Soldadura de cobre",
@@ -4465,6 +4897,33 @@
 "m": null,
 "o": null,
 "foto": "espuma"
+},
+"504821": {
+"f": "Gas, sellado y soldadura",
+"g": "Siliconas, masillas y espuma",
+"n": "Espuma de poliuretano de fijación exprés 750 ml (pistola)",
+"t": null,
+"m": null,
+"o": null,
+"foto": "espuma"
+},
+"504804": {
+"f": "Gas, sellado y soldadura",
+"g": "Siliconas, masillas y espuma",
+"n": "Limpiador de espuma de poliuretano 500 ml",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"AC79217": {
+"f": "Gas, sellado y soldadura",
+"g": "Siliconas, masillas y espuma",
+"n": "Taco químico de poliéster 300 ml (Ceys)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
 },
 "INC": {
 "f": "Agua y acometidas",
@@ -5213,6 +5672,33 @@
 "o": null,
 "foto": null
 },
+"1111013886": {
+"f": "Latón roscado",
+"g": "Juntas",
+"n": "Junta plana 1 1/2\"",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"1111013954": {
+"f": "Latón roscado",
+"g": "Juntas",
+"n": "Junta cónica 1 1/2\"",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"AC42100": {
+"f": "Baño y desagües",
+"g": "Cisternas y mecanismos",
+"n": "Boya de plástico multiuso (flotador de 1 1/4\" a 2\")",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
 "$0481": {
 "f": "Fijación, aislamiento y herramienta",
 "g": "Fijación de tuberías",
@@ -5320,6 +5806,51 @@
 "m": null,
 "o": null,
 "foto": "broca-sds"
+},
+"10010241": {
+"f": "Fijación, aislamiento y herramienta",
+"g": "Herramienta",
+"n": "Corona bimetálica Ø40",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"4932500549": {
+"f": "Fijación, aislamiento y herramienta",
+"g": "Herramienta",
+"n": "Husillo de cambio rápido Quik-Lok 7/16\" (hexagonal 11)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"12111026": {
+"f": "Fijación, aislamiento y herramienta",
+"g": "Herramienta",
+"n": "Pistola para cartuchos de silicona, reforzada",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"901104": {
+"f": "Fijación, aislamiento y herramienta",
+"g": "Herramienta",
+"n": "Pistola para espuma de poliuretano (antiatasco)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
+},
+"30003399": {
+"f": "Fijación, aislamiento y herramienta",
+"g": "Herramienta",
+"n": "Pistola para cartuchos de silicona 12:1 (Ratio)",
+"t": null,
+"m": null,
+"o": null,
+"foto": null
 },
 "AC79543": {
 "f": "Fijación, aislamiento y herramienta",

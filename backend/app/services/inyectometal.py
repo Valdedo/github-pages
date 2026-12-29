@@ -1,11 +1,13 @@
 """Tarifa de Inyectometal (racorería de latón; oct. 2026).
 
-La hoja «TARIFA_INYECTOMETAL_2026» (Mi unidad de Andrés, compartida con casafonsomc) sale de la tarifa M26 que manda
-Inyectometal en CSV (en vigor desde el 03/08/2026; une el catálogo y el «librito» de netos). Una sola pestaña: arriba
+La hoja «TARIFA_INYECTOMETAL_2026» (Mi unidad de Andrés, compartida con casafonsomc) sale de la tarifa que manda
+Inyectometal en CSV (une el catálogo y el «librito» de netos): la M26, en vigor desde el 03/08/2026, y desde el 29/12/2026 la
+de enero a junio de 2027. Desde cuándo vale lo dice la propia hoja («en vigor desde el dd/mm/aaaa», A2). Una sola pestaña: arriba
 la tabla de márgenes por familia (la cambia Andrés) y debajo una fila por referencia con su grupo (código corto LR1,
 CU2…; la familia y el grupo salen de una tabla al lado), código, EAN, descripción, precio de tarifa, descuento, coste,
 margen, PVP con IVA (al alza a 0,05 €; 0,10 € desde 5 €), PVP sin IVA (= con IVA ÷ 1,21), última compra y lo pagado.
-Coste, margen y PVP son fórmulas de la hoja; aquí solo se leen.
+Coste, margen y PVP son fórmulas de la hoja; aquí solo se leen. «Coste anterior» (Q) es el de la M26, para ver lo que ha subido.
+«Aviso»: «No viene en la tarifa…» (sigue con la M26) o «Revisar: …» (salto de precio raro, por confirmar con Inyectometal).
 
 Los descuentos de Casa Fonso van en la hoja (columna «Dto. %» y el segundo descuento arriba), no aquí: el repo es público.
 Lo del catálogo (tarifa 0, descuento grande) trae un PVP de tarifa; lo de netos, no.
@@ -20,7 +22,7 @@ import unicodedata
 from typing import Optional
 
 HOJA = "1i4IytTO95mEHzdcE8-ShNQ7oSPIL8ZXDnlEeZCNdAdo"
-VIGOR = "2026-08-03"  # la tarifa M26 entra en vigor el 03/08/2026
+M26 = "2026-08-03"  # la tarifa M26 entró en vigor el 03/08/2026 (lo que no viene en la nueva sigue con ella)
 
 # Fotos del catálogo general de Inyectometal (5/11/2026): por referencia y por EAN, en app/data/inyectometal_fotos.json,
 # generado con tools/inyectometal-fotos.py; las imágenes en frontend/public/catalogo/iny/. Lo que no sale en el catálogo
@@ -64,7 +66,7 @@ FAMILIAS = ["Latón roscado", "Cobre a soldar", "Racores para polietileno", "Vá
 
 
 def _clave(s) -> str:
-    """«Precio tarifa M26» → «preciotarifam26»: las columnas se buscan por su nombre."""
+    """«Precio tarifa» → «preciotarifa»: las columnas se buscan por su nombre."""
     s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]", "", s)
 
@@ -290,13 +292,17 @@ def leer(hojas: dict) -> dict:
 
     # El segundo descuento (el mismo para todo) va arriba en la hoja: «Dto. 2 % (todas)»
     d2 = next((_num(f[1]) for f in filas[:ini] if f and len(f) > 1 and _clave(f[0]).startswith("dto2")), None) or 0.0
+    # «… en vigor desde el 01/01/2027 …»: la tarifa que hay puesta
+    m = re.search(r"en vigor desde el (\d\d)/(\d\d)/(\d{4})", " ".join(str(f[0]) for f in filas[:ini] if f))
+    vigor = f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else M26
+    es_dia = lambda d: "/".join(reversed(d.split("-")))
     arts, lineas = [], {}
     grupos: dict[str, list] = {}
     for f in filas[ini + 1:]:
         cod, fam, grupo, desc = v(f, "codigo").lstrip("'"), v(f, "familia"), v(f, "grupo"), v(f, "descripcion")
         if not cod or not fam or not desc:
             continue
-        precio_tar, dto = _num(v(f, "preciotarifam26")), _num(v(f, "dto"))
+        precio_tar, dto = _num(v(f, "preciotarifa") or v(f, "preciotarifam26")), _num(v(f, "dto"))
         coste, margen = _num(v(f, "costeneto")), _num(v(f, "margen"))
         pvp_iva, pvp = _num(v(f, "pvpconiva")), _num(v(f, "pvpsiniva"))
         compra, pagado, aviso = v(f, "ultimacompra"), _num(v(f, "pagadoentoncesud")), v(f, "aviso")
@@ -304,27 +310,40 @@ def leer(hojas: dict) -> dict:
         c = nombre(desc, fam, grupo)
         if grupo not in grupos.setdefault(fam, []):
             grupos[fam].append(grupo)
-        evol = round((coste / pagado - 1) * 100, 1) if coste and pagado else None
+        # Lo que no viene en la tarifa nueva (o está por confirmar) sigue con la anterior
+        fuera, antigua = _clave(aviso).startswith("noviene"), "sigue el precio de la M26" in aviso
+        desde = M26 if antigua else vigor
+        tarifa = "tarifa M26" if desde == M26 else f"tarifa de {desde[:4]}"
+        anterior = _num(v(f, "costeanterior")) if desde != M26 else None
+        ant, fecha_ant = (anterior, M26) if anterior else (pagado, fecha_compra if pagado else None)
+        evol = round((coste / ant - 1) * 100, 1) if coste and ant else None
+        hist = [{"fecha": M26, "precio": anterior}] if anterior and coste and abs(anterior - coste) > 0.0005 else []
+        hist = hist + [{"fecha": desde, "precio": coste}] if coste else []
         ud = "kg" if re.match(r"^KG\b", desc.upper()) else "ud"
         es = lambda x: f"{x:.4f}".rstrip("0").rstrip(".").replace(".", ",") if x is not None else ""
-        apunte = (f"Tarifa M26: {es(precio_tar)} € − {dto:g} % − {d2:g} % = {es(coste)} € de coste."
+        apunte = (f"{tarifa[0].upper()}{tarifa[1:]}: {es(precio_tar)} € − {dto:g} % − {d2:g} % = {es(coste)} € de coste."
                   if precio_tar and dto is not None and coste else None)
+        if fuera:
+            apunte = (f"{apunte or ''} Ya no viene en la tarifa de {vigor[:4]}: antes de pedirla, preguntar si la siguen "
+                      "sirviendo y a qué precio.").strip()
+        elif aviso:
+            apunte = f"{apunte or ''} {aviso.rstrip('.')}.".strip()
         arts.append({
             "ref": cod, "codigo": cod, "ean": v(f, "ean").lstrip("'") or None, "categoria": fam, "subcategoria": grupo,
             "descripcion": desc, "nombre": c["n"], "tipo": c["t"], "medida_c": c["m"], "orden": c["o"],
             "foto": foto(cod, v(f, "ean").lstrip("'")), "unidad": ud, "ud_venta": ud, "ud_compra": ud, **_principal(c["m"], fam),
-            "precio": coste, "fecha": VIGOR if coste else None,
-            "precio_ant": pagado, "fecha_ant": fecha_compra if pagado else None, "evol": evol,
+            "precio": coste, "fecha": desde if coste else None,
+            "precio_ant": ant, "fecha_ant": fecha_ant, "evol": evol,
             "coste": coste, "pvp": pvp, "pvp_iva": pvp_iva, "margen": margen,
             # El precio de tarifa solo es un PVP en lo del catálogo (descuento grande); lo de netos ya es casi el coste
             "pvp_fab": precio_tar if dto and dto >= 30 else None,
-            "nota": "Revisar precio" if aviso else None, "apunte": apunte, "minimo": None,
+            "nota": "Revisar precio" if aviso and not fuera else None, "apunte": apunte, "minimo": None,
             "compras": None, "kg_m": None, "metros": None,
-            "origen": f"Coste de la tarifa M26 de Inyectometal (en vigor desde el 03/08/2026) con tus descuentos: "
+            "origen": f"Coste de la {tarifa} de Inyectometal (en vigor desde el {es_dia(desde)}) con tus descuentos: "
                       f"{dto:g} % + {d2:g} % ({'catálogo' if dto >= 30 else 'netos'}). Sin portes ni IVA." if dto is not None
-                      else "Coste de la tarifa M26 de Inyectometal con tus descuentos. Sin portes ni IVA.",
-            # La evolución: lo pagado en la última compra y el precio de la tarifa nueva
-            "hist_extra": [{"fecha": VIGOR, "precio": coste}] if coste and pagado else None,
+                      else f"Coste de la {tarifa} de Inyectometal con tus descuentos. Sin portes ni IVA.",
+            # La evolución: lo pagado en la última compra, el coste de la M26 y el de la tarifa nueva
+            "hist": hist, "hist_extra": hist if pagado else None,
         })
         if fecha_compra:
             num = re.search(r"(?:fra|alb)\.\s*(\S+)", compra)
@@ -336,4 +355,4 @@ def leer(hojas: dict) -> dict:
     orden_fam = [x for x in FAMILIAS if x in grupos] + [x for x in grupos if x not in FAMILIAS]
     return {"articulos": arts, "log": [], "margen": None, "lineas": lineas,
             "orden_familias": orden_fam, "orden_grupos": grupos,
-            "origen": "Coste de la tarifa M26 de Inyectometal con tus descuentos."}
+            "origen": f"Coste de la tarifa de Inyectometal en vigor desde el {es_dia(vigor)}, con tus descuentos."}

@@ -743,3 +743,21 @@ def test_horario_del_repaso():
     lunes = ts.datetime(2026, 12, 28, 10, 0)
     assert ts.en_horario(lunes) and not ts.en_horario(lunes.replace(hour=22))
     assert not ts.en_horario(ts.datetime(2026, 12, 27, 10, 0))   # domingo
+
+
+def test_inyectometal_tarifa_nueva_y_lo_que_sigue_con_la_anterior():
+    """29/12/2026 (precios inventados): la hoja dice desde cuándo vale la tarifa; «Coste anterior» es el de la M26."""
+    from app.services import inyectometal as iy
+    cab = ["Grupo (cód.)", "Familia", "Grupo", "Código", "EAN", "Descripción", "Precio tarifa", "Dto. %", "Coste neto",
+           "Margen %", "PVP con IVA", "PVP sin IVA", "Última compra", "Pagado entonces (ud.)", "Evol. coste %", "Aviso", "Coste anterior"]
+    fila = lambda cod, coste, aviso="", ant="", compra="", pagado="": [
+        "LR6", "Latón roscado", "Codos y curvas", cod, "", "CODO LATON H-H 1/2", "10", "60", coste, "40", "7,6", "6,281", compra, pagado, "", aviso, ant]
+    d = iy.leer({"Hoja 1": [["TARIFA"], ["Tarifa de enero (en vigor desde el 01/01/2027). Coste…"], ["Dto. 2 % (todas)", "5"], cab,
+                            fila("1", "4,4", ant="4"), fila("2", "4", "No viene en la tarifa de 2027: sigue el precio de la M26"),
+                            fila("3", "4,4", "Revisar: sube mucho", ant="2", compra="02/10/2025 · fra. A/1", pagado="1,5")]})
+    a = {x["ref"]: x for x in d["articulos"]}
+    assert a["1"]["fecha"] == "2027-01-01" and a["1"]["precio_ant"] == 4 and a["1"]["evol"] == 10.0
+    assert [h["precio"] for h in a["1"]["hist"]] == [4, 4.4] and "Tarifa de 2027" in a["1"]["apunte"]
+    assert a["2"]["fecha"] == "2026-08-03" and a["2"]["nota"] is None and "Ya no viene en la tarifa de 2027" in a["2"]["apunte"]
+    assert a["3"]["nota"] == "Revisar precio" and "sube mucho" in a["3"]["apunte"]
+    assert [h["fecha"] for h in a["3"]["hist_extra"]] == ["2026-08-03", "2027-01-01"]
