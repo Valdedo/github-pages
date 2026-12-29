@@ -921,6 +921,11 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
   `.pila` de `.fila`, `.enc`, `.art`…; si es otra cosa, añadir su clase a la lista de tarjetas de `fondo.css` (está dos veces: `.main` y `.tb-i`). La cabecera pegada lleva la misma luz (`--luza`) para
   que no se vea una banda. `.cf-antes` (recibir, márgenes) tiene su apartado. **Tableta**: el desenfoque solo en el buscador y la cesta; con más, la lista de una familia iba a 40 imágenes por
   segundo con el procesador frenado cuatro veces (ahora 60, como antes). El color del fondo sale también en `index.html` (`v27-carga`) y el de la barra del móvil en `App27.js`.
+- **Borde de arriba en el iPhone (29/12/2026, Andrés: «el degradado le come unos milímetros al logo y a mi círculo»)**: desde iOS 26 el iPhone difumina el borde de arriba de las apps instaladas
+  (unos 40 px dentro de la página; no hay ajuste para quitarlo). Lo quita si a 4 px del borde, en el centro, hay algo `fixed` a todo el ancho, de más de 10 px de alto y con `background-color` liso: es
+  `.techo` (`App27.js`, estilos al final de `fondo.css`, solo por debajo de 1000 px). De ese color (`--alto`) pinta también la barra de la hora, así que el fondo empieza liso en `--alto` y la luz sale más
+  abajo. No poner nada `fixed` y estrecho arriba en el centro, ni cambiar `apple-mobile-web-app-status-bar-style` (con `black-translucent` vuelve). La cabecera del móvil baja 10 px (8 px las de
+  dentro); `.meds` se pega a 67 px. Reglas: github.com/rexdotsh/ios-pwa-top-blur.
 - **Álbum de pegatinas coleccionables (27/12/2026, Andrés: «mejor que no pusiese lo que son, sino que se fuesen desbloqueando»)**: 43 en cinco familias
   (`coleccion.js`; 45 cuando haya `CUMPLES` y `ANIVERSARIO`). Lo que no ha salido es un hueco con su número: ni nombre ni silueta. Al salir una cae un sobre
   (`AvisoSobre`; nunca con el cliente delante: ni en «firma» ni en «Firmado») y se abre en el álbum. Cuándo sale cada una, en `album.js`: `una('clave')` la primera vez,

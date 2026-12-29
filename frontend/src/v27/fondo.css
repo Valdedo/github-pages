@@ -94,3 +94,26 @@ html.v27{background:#EEF2EF}html.v27 body{background:none}
 /* La tableta de la tienda es justa: ahí el desenfoque se queda en el buscador y la cesta; lo demás, casi macizo (medido: con todo iba a 40 imágenes por segundo) */
 .a27 .tb .meds::before{background:color-mix(in srgb,var(--fondo) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
 .a27 .tb-l,.a27 .tb-b,.a27 .tb-me,.a27 .tb-x{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--tj) 88%,transparent)}
+
+/* ── El borde de arriba en el móvil (Andrés, 29/12/2026: «el degradado le come unos milímetros al logo y a mi círculo») ──
+   Desde iOS 26 el iPhone pone un difuminado suyo en el borde de arriba de las apps instaladas, y baja unos 40 px sobre la página. Solo lo quita si encuentra arriba, en el centro, algo `fixed`, de todo
+   el ancho, de más de 10 px de alto y con un `background-color` liso (no vale un degradado ni un desenfoque): es `.techo`. De ese color pinta también la barra de la hora, así que el fondo empieza
+   liso en `--alto` y la luz sale más abajo: sin raya entre las dos. Por eso `--alto` tiene que ser un color, nunca un degradado. */
+.a27{--alto:#DDEEE5}.a27 .techo{display:none}
+@media screen and (prefers-color-scheme:dark){.a27{--alto:#101C16}}
+@media(max-width:999px){
+ .a27{--sube:env(safe-area-inset-top,0px);--bajo:linear-gradient(var(--alto) calc(20px + var(--sube)),transparent calc(150px + var(--sube)));
+  --luz:var(--bajo),radial-gradient(78% 320px at 0 90px,var(--luz1),transparent),radial-gradient(74% 380px at 100% 110px,var(--luz2),transparent),radial-gradient(60% 300px at 60% 100%,color-mix(in srgb,var(--luz1) 55%,transparent),transparent),var(--fondo);
+  --luza:var(--bajo),radial-gradient(78% 320px at 0 90px,color-mix(in srgb,var(--luz1) 62%,transparent),transparent),radial-gradient(74% 380px at 100% 110px,color-mix(in srgb,var(--luz2) 62%,transparent),transparent),var(--velado)}
+ .a27 .techo{display:block;position:fixed;z-index:31;top:0;left:0;right:0;height:calc(12px + var(--sube));background-color:var(--alto);pointer-events:none}
+ .a27 .techo::after{content:'';position:absolute;left:0;right:0;top:100%;height:7px;background:linear-gradient(var(--alto),transparent)}
+ .a27 .cab{padding-top:calc(20px + var(--sube))}
+ .a27 .cab.den{padding-top:calc(14px + var(--sube))}
+ .a27 .meds{top:calc(67px + var(--sube))}
+ .a27 .meds::before{background-position:0 -67px;background-size:100% calc(100% + 67px)}
+ .a27 .firma{padding-top:calc(14px + var(--sube))}
+}
+/* En el modo tableta la cabecera flota y no se toca nada: la franja, solo donde manda el iPad */
+@media(max-width:999px){.a27:has(.tb) .techo{display:none}}
+@supports (-webkit-touch-callout:none){@media(max-width:999px){.a27:has(.tb) .techo{display:block}}}
+
