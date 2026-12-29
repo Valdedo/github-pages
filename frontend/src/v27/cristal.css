@@ -1,0 +1,96 @@
+/* Cristal (Andrés, 29/12/2026: eligió «1 · Un toque» entre dos muestras). Va el último, encima de v27/extra/antes/noche.
+   Regla: de cristal solo lo que FLOTA sobre la pantalla (barra de abajo, volver y botones de arriba, cuenta, avisos, ventanas, menú del ordenador, mandos
+   de la tableta). Las listas, los precios y los botones de dentro siguen macizos sobre el fondo: así se leen igual que siempre.
+   El desenfoque se escribe entero en cada sitio: el Safari de antes no lo entiende si va en una variable. Pocas piezas y poco desenfoque: la tableta es justa. */
+.a27{--cr:rgba(255,255,255,.56);--crn:rgba(255,255,255,.64);--cr2:rgba(255,255,255,.91);--tin:rgba(15,104,62,.86);--lente:rgba(16,40,26,.08);
+ --borde:inset 0 1px .6px #fff,inset 1.2px 0 .8px rgba(255,255,255,.7),inset 0 -1px .6px rgba(255,255,255,.75),inset 0 -7px 10px -8px rgba(16,40,26,.10),0 0 0 .6px rgba(16,30,21,.14),0 1px 2px rgba(16,30,21,.05),0 6px 18px rgba(16,30,21,.10);
+ --bordev:inset 0 1px .6px rgba(255,255,255,.75),inset 1.2px 0 .8px rgba(255,255,255,.35),inset 0 -1px .6px rgba(255,255,255,.38),0 0 0 .6px rgba(8,50,28,.28),0 6px 18px rgba(15,95,57,.22);
+ --pie:max(12px,calc(env(safe-area-inset-bottom) - 10px));--suelo:calc(var(--pie) + 74px)}
+@media screen and (prefers-color-scheme:dark){.a27{--cr:rgba(38,44,41,.66);--crn:rgba(38,44,41,.70);--cr2:rgba(28,32,30,.92);--tin:rgba(24,112,69,.84);--lente:rgba(255,255,255,.13);
+ --borde:inset 0 1px .6px rgba(255,255,255,.40),inset 1.2px 0 .8px rgba(255,255,255,.14),inset 0 -1px .6px rgba(255,255,255,.17),0 0 0 .6px rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.45);
+ --bordev:inset 0 1px .6px rgba(255,255,255,.5),inset 1.2px 0 .8px rgba(255,255,255,.2),inset 0 -1px .6px rgba(255,255,255,.2),0 8px 24px rgba(0,0,0,.45)}}
+/* Sin desenfoque (aparato viejo) o con «Reducir transparencia» puesto: lo mismo, pero macizo */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.a27{--cr:color-mix(in srgb,var(--s) 97%,transparent);--crn:var(--cr);--cr2:var(--s);--tin:var(--vf)}}
+@media (prefers-reduced-transparency:reduce){.a27{--cr:var(--s);--crn:var(--s);--cr2:var(--s);--tin:var(--vf)}}
+
+/* ── La barra de abajo y lo que va encima de ella ── */
+@media(max-width:999px){
+ .a27 .app::after{content:'';position:fixed;z-index:17;left:0;right:0;bottom:0;height:46px;pointer-events:none;background:linear-gradient(to top,color-mix(in srgb,var(--s) 82%,transparent),transparent)}
+ .a27 .nav{left:14px;right:14px;bottom:var(--pie);height:64px;max-width:460px;margin:auto;padding:5px;border:0;border-radius:32px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .a27 .nav::before,.a27 .nav::after{content:'';position:absolute;z-index:-1;pointer-events:none}
+ .a27 .nav::before{inset:-30px;clip-path:inset(30px round 32px);background:var(--crn);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%)}
+ .a27 .nav::after{inset:0;border-radius:32px;box-shadow:var(--borde)}
+ .a27 .nav a{border-radius:27px;color:var(--t);gap:2px;font-size:12px}
+ .a27 .nav a.on{color:var(--v2);background:var(--lente)}
+ .a27 .nav a svg{width:23px;height:23px}
+ .a27 .nav i{top:3px;box-shadow:none}
+ .a27 .bolsa{left:14px;right:14px;max-width:460px;margin:auto;bottom:var(--suelo)}
+ .a27 .aviso{left:14px;right:14px;bottom:var(--suelo)}.a27 .bolsa~.aviso{bottom:calc(var(--suelo) + 64px)}
+ .a27 .barra-m{left:14px;right:14px;bottom:var(--suelo);max-width:620px;margin:auto;padding:8px 8px 8px 20px;border-radius:32px}
+ .a27 .barra-m .bt{min-height:48px}
+ html.v27 .nueva-version{bottom:calc(max(12px,env(safe-area-inset-bottom) - 10px) + 76px)}
+}
+@media(max-width:359px){.a27 .nav{left:8px;right:8px}.a27 .nav a{font-size:11px}}
+.a27 .bolsa{background:var(--tin);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%);box-shadow:var(--bordev)}
+.a27 .barra-m{border:0;background:var(--cr);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%);box-shadow:var(--borde)}
+.a27 .barra-m>span{color:var(--t)}.a27 .barra-m .bt span{flex:none;color:inherit;font-size:inherit}
+@media(min-width:1000px){.a27 .barra-m{left:260px;right:40px;bottom:20px;max-width:760px;margin:0 auto;padding:9px 9px 9px 24px;border-radius:32px}}
+.a27 .aviso{background:rgba(27,33,29,.80);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border-radius:27px;box-shadow:inset 0 1px .5px rgba(255,255,255,.34),0 8px 24px rgba(0,0,0,.24)}
+.a27 .aviso.mal{background:rgba(126,33,27,.90)}
+.a27 .cae-sobre button{background:var(--cr);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%);box-shadow:var(--borde);border-radius:32px;padding-right:24px}.a27 .cae-sobre small{color:var(--t)}
+
+/* ── Cabecera de dentro: la flecha y los botones flotan; la lista se apaga al pasar por debajo ── */
+.a27 .cab.den{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.a27 .cab.den::before{content:'';position:absolute;z-index:-1;inset:0 0 -18px;pointer-events:none;background:linear-gradient(var(--s) 54%,color-mix(in srgb,var(--s) 80%,transparent) 78%,transparent)}
+.a27 .cab.den .atras,.a27 .cab.den .bt,.a27 .cab.den .bt.b{background:var(--cr);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%);box-shadow:var(--borde)}
+.a27 .cab.den .bt{min-height:44px;border-radius:22px}
+.a27 .cab.den .atras{margin:0 2px 0 -2px}
+@media(hover:hover){.a27 .cab.den .bt:hover,.a27 .cab.den .bt.b:hover,.a27 .cab.den .atras:hover{background:var(--lente)}}
+/* Con las medidas pegadas debajo, el apagado va en ellas */
+.a27 .app:has(.meds) .cab.den::before{inset:0;background:var(--s)}
+.a27 .meds{padding-bottom:16px;margin-bottom:-16px;background:linear-gradient(var(--s) 66%,color-mix(in srgb,var(--s) 70%,transparent) 82%,transparent)}
+
+/* ── Ventanas ── */
+.a27 .velo{background:rgba(12,18,14,.24)}
+@media screen and (prefers-color-scheme:dark){.a27 .velo{background:rgba(0,0,0,.44)}}
+.a27 .hoja{background:var(--cr2);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:var(--borde)}
+.a27 .hoja>header{background:linear-gradient(var(--s) 62%,color-mix(in srgb,var(--s) 70%,transparent) 84%,transparent)}
+.a27 .hoja>header button{background:var(--lente)}
+@media(max-width:759px){.a27 .hoja{margin:0 8px max(8px,calc(env(safe-area-inset-bottom) - 14px));width:calc(100% - 16px);border-radius:34px;padding-bottom:20px;max-height:calc(100dvh - 28px)}}
+@media(min-width:760px){.a27 .hoja{border-radius:32px}}
+
+/* dentro de una ventana, los campos y botones claros un punto más marcados: el fondo ya no es blanco del todo */
+.a27 .hoja,.a27 .cf-antes :is(.modal,.esc-caja,.upload-sheet){--s2:#ECEFEB;--s3:#E0E5DF;--surface-2:var(--s2)}
+@media screen and (prefers-color-scheme:dark){.a27 .hoja,.a27 .cf-antes :is(.modal,.esc-caja,.upload-sheet){--s2:#2E3330;--s3:#393F3B;--surface-2:var(--s2)}}
+
+/* ── Ordenador: el menú, una pieza despegada del borde ── */
+@media(min-width:1000px){.a27 .lat{left:12px;top:12px;bottom:12px;width:224px;border:0;border-radius:26px;background:var(--cr);box-shadow:var(--borde)}.a27 .app{padding-left:244px}.a27 .lat>a:not(.logo),.a27 .lat .yo{border-radius:20px}.a27 .lat>a.on{background:var(--lente);color:var(--v)}.a27 .aviso,.a27 .bolsa~.aviso{left:244px}}
+
+/* ── Tableta: los mandos flotan sobre los artículos, y el precio es una pieza aparte ── */
+.a27 .tb{--tbh:88px}
+@media(max-width:899px){.a27 .tb{--tbh:158px}.a27 .tb-l{flex:0 0 auto}.a27 .tb-c{margin-left:auto}}@media(max-width:699px){.a27 .tb{--tbh:128px}}
+.a27 .tb>header{position:absolute;z-index:4;left:0;right:0;top:0;border:0;padding-top:14px;padding-bottom:14px}
+.a27 .tb>header::before{content:'';position:absolute;z-index:-1;inset:0 0 -12px;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--s) 90%,transparent) 20%,color-mix(in srgb,var(--s) 60%,transparent) 72%,transparent)}
+.a27 .tb-l,.a27 .tb>header .bus:not(:focus-within),.a27 .tb-b,.a27 .tb-c:not(.hay){background:var(--cr);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%);box-shadow:var(--borde)}
+.a27 .tb-l{border-radius:30px;padding:0 18px}.a27 .tb>header .bus{border-radius:30px}
+.a27 .tb-c.hay{background:var(--tin);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%);box-shadow:var(--bordev)}
+.a27 .tb-x,.a27 .tb-me{background:var(--cr);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%);box-shadow:var(--borde)}
+@media(min-width:900px){.a27 .tb-i{padding-top:calc(var(--tbh) + 14px);scroll-padding-top:calc(var(--tbh) + 14px)}.a27 .tb .meds{top:calc(-1*var(--tbh) + 74px)}
+ .a27 .tb-d{margin:calc(var(--tbh) + 10px) 16px 16px 0;border:0;border-radius:34px;background:var(--cr);box-shadow:var(--borde)}}
+@media(max-width:899px){.a27 .tb .meds{top:calc(var(--tbh) - 2px)}.a27 .tb-m{scroll-padding-top:calc(var(--tbh) + 10px)}.a27 .tb-i{padding-top:calc(var(--tbh) + 14px)}
+ .a27 .tb-d{left:12px;right:12px;bottom:12px;border-radius:38px;padding-bottom:26px;background:var(--cr2);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:var(--borde)}}
+
+/* ── Las pantallas de siempre (recibir mercancía, márgenes) ── */
+@media(max-width:768px){.a27 .vieja .rc-barra{left:14px;right:14px;max-width:560px;margin:auto;bottom:var(--suelo);padding:7px;border:0;border-radius:32px;background:var(--cr);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%);box-shadow:var(--borde)}}
+@media(min-width:769px){.a27 .vieja .rc-barra{bottom:var(--suelo);margin:16px 0 0;padding:7px;border:0;border-radius:32px;background:var(--cr);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%);box-shadow:var(--borde)}}
+@media(min-width:1000px){.a27 .vieja .rc-barra{bottom:20px}}
+.a27 .cf-antes :is(.modal-overlay,.upload-overlay){background:rgba(12,18,14,.24);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media screen and (prefers-color-scheme:dark){.a27 .cf-antes :is(.modal-overlay,.upload-overlay){background:rgba(0,0,0,.44)}}
+.a27 .cf-antes :is(.modal,.esc-caja,.upload-sheet){background:var(--cr2);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:var(--borde);border-radius:32px}
+.a27 .cf-antes .upload-sheet-handle{display:none}.a27 .cf-antes .rc-mas-lista button{background:none}
+@media(max-width:699px){.a27 .cf-antes :is(.modal,.esc-caja,.upload-sheet){margin:0 8px max(8px,calc(env(safe-area-inset-bottom) - 14px));width:calc(100% - 16px);max-height:calc(100dvh - 28px);border-radius:34px;padding-bottom:22px}.a27 .cf-antes .upload-sheet{padding-top:20px}}
+/* El aviso de abajo no tapa la barra de elegir ni la de recibir */
+@media(max-width:999px){.a27 .app:has(.barra-m,.rc-barra) .aviso{bottom:calc(var(--suelo) + 74px)}}
+@media(min-width:1000px){.a27 .app:has(.barra-m,.rc-barra) .aviso{bottom:98px}}
+/* En oscuro, el «quitar uno» de la tableta va sobre una foto clara: más macizo para que se vea */
+@media screen and (prefers-color-scheme:dark){.a27 .tb-me{background:rgba(28,33,30,.88)}}

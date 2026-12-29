@@ -20,6 +20,7 @@ import './v27.css';
 import './extra.css';
 import './antes.css';
 import './noche.css';
+import './cristal.css';
 
 const P = { hoy: Hoy, precios: Precios, tarifa: Tarifa, familia: Familia, precio: PrecioPag, etiquetas: Etiquetas, encargos: Encargos, encargo: Encargo, patatas: Patatas, faltas: Faltas, apuntar: Apuntar, albaranes: Albaranes, albaran: Albaran, firma: Firma, firmado: Firmado, clientes: Clientes, cliente: Cliente, cierre: Cierre, cargas: Cargas, carga: Carga, compras: Compras, turnos: Turnos, vencimientos: Vencimientos, mas: Mas, papelera: Papelera, codigos: Codigos, cambios: Cambios, album: Album, tableta: Tableta };
 const DE = { hoy: 'hoy', precios: 'precios', tarifa: 'precios', familia: 'precios', precio: 'precios', encargos: 'encargos', encargo: 'encargos', patatas: 'encargos', faltas: 'encargos', apuntar: 'encargos', albaranes: 'albaranes', albaran: 'albaranes', cierre: 'albaranes', compras: 'albaranes', documento: 'albaranes', cargas: 'cargas', carga: 'cargas', turnos: 'turnos' };
