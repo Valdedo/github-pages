@@ -74,6 +74,8 @@ async def lifespan(app: FastAPI):
     vencimientos.arrancar_aviso()
     from app.services.backup_service import arrancar_repaso
     arrancar_repaso()
+    from app.services.tarifas_service import arrancar_repaso as _repaso_tarifas
+    _repaso_tarifas()   # las hojas de precios se vuelven a leer de Drive cada hora, en horario de tienda
     logger.info(f"App version: {APP_VERSION} — routers: dashboard, documents, articles, export, settings, products, analytics, repairs, orders")
     yield
     logger.info("Shutting down...")

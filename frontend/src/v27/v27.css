@@ -90,7 +90,7 @@ html.v27{scroll-padding:80px 0 120px}
 @media(hover:hover) and (min-width:1000px){.a27 .fila:hover,.a27 .enc:hover,.a27 .art:hover{background:linear-gradient(var(--s2),var(--s2));box-shadow:0 0 0 0 transparent;border-radius:12px}.a27 .fila:hover::after,.a27 .enc:hover::after,.a27 .art:hover::after{border-color:transparent}.a27 .enc:hover .a:not(.f):not(.ok){background:var(--s3)}}
 
 /* ── Tarjetas y datos ── */
-.a27 .tar{background:var(--s2);border-radius:16px;padding:15px 16px}
+.a27 .tar{background:var(--s2);border-radius:16px;padding:15px 16px}.a27 .tar.viejo{margin-bottom:12px;font-size:15px;line-height:21px}
 .a27 .t-b{width:100%;text-align:left}.a27 .tt{font-weight:600;font-size:16.5px;line-height:21px;display:block;overflow-wrap:break-word}
 .a27 .par{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:48px;padding:9px 0;border-bottom:1px solid var(--raya)}.a27 .par:last-child{border-bottom:0}.a27 .par>:first-child{color:var(--g)}.a27 .par>:last-child{font-weight:600;text-align:right}
 .a27 .tar .par{border-color:var(--raya2)}

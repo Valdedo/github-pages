@@ -355,6 +355,13 @@ Usuarios (poco técnicos — todo debe entenderse sin explicación):
     misma fila si caben (el título pide 300 px); si no, los botones bajan a otra fila a la derecha. La tabla de datos de la ficha
     (`.tf-carac`): el título del dato como mucho el 45 % del ancho.
   - Pruebas: `backend/tests/test_tarifas.py` (datos inventados: el repo es público, no van precios reales).
+- **Los precios se ponen al día solos (29/12/2026, Andrés)**: antes, un aparato con la app abierta todo el día seguía con los
+  precios de cuando se abrió. Servidor: `ts.arrancar_repaso` (hilo, en el `lifespan` de `main.py`) vuelve a leer de Drive las hojas con
+  más de 1 h, de lunes a sábado de 8 a 20, sin que entre nadie. `GET /api/tarifas` y cada tarifa llevan **`version`** (cambia si la hoja trae algo
+  distinto, si falló la lectura o si se puso un precio desde la app; leerla otra vez igual no la cambia). Pantallas: con la app abierta, cada
+  10 min se pide la lista y se vuelven a bajar **solo las que cambian de `version`**: `lib/tarifasAlDia.ts` en la de siempre y la tableta
+  (`cache`, `guardarTarifa`, `useAlCambiarTarifa`; lo que se vea en pantalla cambia sin tocar nada) y `cargarPrecios` en `v27/precios.js`.
+  Si Drive falla, se dice siempre «Se enseña la copia del…» (antes solo a la primera visita), también en la versión 2027.
 - Horas: `created_at` y similares en UTC; campos de firmas y turnos en hora de Madrid (ver informe
   en el historial de git, commit «Revisión completa»).
 

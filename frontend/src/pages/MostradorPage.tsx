@@ -17,6 +17,7 @@ import {
   cache, leerTarifa, Foto, buscar, conPor, codigoVisible, etiquetaMedida, porMetro, seccionesDe, medidasDe,
   Aprox, enlaceFicha, fotoCatalogo, fotoComun, type Bloque,
 } from './TarifasPage';
+import { useAlCambiarTarifa } from '../lib/tarifasAlDia';
 import { CuadriculaTarifa } from '../components/CuadriculaTarifa';
 import { ParaQueSirve } from '../components/ParaQueSirve';
 import './mostrador.css';
@@ -137,6 +138,7 @@ export function MostradorPage() {
     }).catch(e => setError(describeApiError(e)));
   }, []);
   useEffect(cargar, [cargar]);
+  useAlCambiarTarifa(useCallback(p => setTarifas(ts => ts.map(t => t.id === p ? cache[p] : t)), []));
 
   // ── Dónde estamos (en la dirección, para que «atrás» funcione) ──
   const prov = sp.get('p') ?? '';

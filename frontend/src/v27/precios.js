@@ -31,7 +31,7 @@ function partes(f) {
   return o.filter(x => x.n || !usados.has(x.it[0].ref));
 }
 function meter(t) {
-  const F = [], T = { id: t.id, n: 0, fams: F, nom: t.nombre, edita: !!t.pvp_editable, act: t.actualizada, aviso: t.aviso }, arts = [];
+  const F = [], T = { id: t.id, n: 0, fams: F, nom: t.nombre, edita: !!t.pvp_editable, act: t.actualizada, aviso: t.aviso, ver: t.version }, arts = [];
   for (const f of t.familias) {
     const fam = { n: f.nombre, id: f.id, gs: [], num: 0 }; F.push(fam);
     for (const p of partes(f)) {
@@ -52,19 +52,21 @@ function meter(t) {
   }
   return { T, arts };
 }
-/* Todas las tarifas, de cuatro en cuatro: se va pudiendo buscar según llegan */
+/* Todas las tarifas, de cuatro en cuatro: se va pudiendo buscar según llegan.
+   Con la app abierta se mira cada 10 minutos cuáles han cambiado (`version`, la da el servidor) y solo esas se vuelven a pedir. */
+const CADA = 6e5;
 const partesDe = {};
 const junta = () => { const o = (DB.lista || []).map(x => x.id).filter(k => partesDe[k]); DB.arts = o.flatMap(k => partesDe[k].arts); DB.t = Object.fromEntries(o.map(k => [k, partesDe[k].T])); DB.idx = new Map(DB.arts.map(x => [x.id, x])); };
 export async function cargarPrecios(otra) {
-  if (DB.leyendo || (DB.cuando && !otra && Date.now() - DB.cuando < 3 * 36e5)) return;
+  if (DB.leyendo || (DB.cuando && !otra && Date.now() - DB.cuando < CADA)) return;
   DB.leyendo = true;
   try {
     const L = (await api.getTarifas()).data; DB.lista = L; DB.falla = {}; U.pinta();
-    const cola = [...L]; let toca = 0;
+    const cola = L.filter(p => otra || !partesDe[p.id] || !p.version || partesDe[p.id].T.ver !== p.version); let toca = 0; if (!cola.length) junta();
     const uno = async () => { while (cola.length) { const p = cola.shift(); try { partesDe[p.id] = meter((await api.getTarifa(p.id)).data); } catch (e) { DB.falla[p.id] = api.describeApiError(e); } junta(); if (Date.now() - toca > 250 || !cola.length) { toca = Date.now(); U.pinta(); } } };
     await Promise.all([uno(), uno(), uno(), uno()]);
-    if (!Object.keys(DB.falla).length) DB.cuando = Date.now();
-  } catch (e) { DB.mal = api.describeApiError(e); }
+    DB.mal = null; DB.cuando = Object.keys(DB.falla).length ? Date.now() - CADA + 6e4 : Date.now(); // si falló alguna, otra vez en un minuto
+  } catch (e) { DB.mal = api.describeApiError(e); if (DB.arts) DB.cuando = Date.now() - CADA + 6e4; }
   DB.leyendo = false; U.pinta();
 }
 export const releer = async id => { try { const r = (await api.actualizarTarifa(id)).data; partesDe[id] = meter(r); delete DB.falla[id]; junta(); avisa('Tarifa leída otra vez'); } catch (e) { avisa(api.describeApiError(e), null, true); } };
@@ -127,9 +129,10 @@ export function Precios(){const [q,sq]=useState(()=>new URLSearchParams(location
 /* ── Una tarifa: entera si es corta; si es larga, por familias ── */
 export function Tarifa({p}){const t=DB.t[p],T=[p,nomTar(p)];const [q,sq]=useState('');if(!t)return html`<${Cab} atras="Precios" padre="precios" t=${T[1]}/><div class="pag main"><${NoEsta} p=${p}/></div>`;
   const der=html`<button class="bt b" onClick=${()=>{avisa('Leyendo la hoja…');releer(p)}} aria-label="Volver a leer la tarifa"><${Ico} n="girar"/><span class="solo-pc">Volver a leer</span></button>`,sub=`${pl(t.n,'precio')}${t.act?', '+cuandoAct(t.act):''}`;
-  if(t.n<=60)return html`<${Cab} atras="Precios" padre="precios" t=${T[1]} sub=${sub} der=${der}/><div class="pag main"><${Lista} clave=${p} tar=${p} gs=${t.fams.flatMap(f=>f.gs)}/></div>`;
+  const viejo=t.aviso&&html`<p class="tar viejo">${t.aviso}</p>`;
+  if(t.n<=60)return html`<${Cab} atras="Precios" padre="precios" t=${T[1]} sub=${sub} der=${der}/><div class="pag main">${viejo}<${Lista} clave=${p} tar=${p} gs=${t.fams.flatMap(f=>f.gs)}/></div>`;
   const R=q.trim()?buscar(q,2000).filter(x=>x.t===p):null;
-  return html`<${Cab} atras="Precios" padre="precios" t=${T[1]} sub=${sub} der=${der}/><div class="pag main"><div class="cuerpo"><${Bus} id="entarifa" v=${q} set=${sq} ph=${`Buscar en ${T[1].toLowerCase()}`}/>
+  return html`<${Cab} atras="Precios" padre="precios" t=${T[1]} sub=${sub} der=${der}/><div class="pag main"><div class="cuerpo">${viejo}<${Bus} id="entarifa" v=${q} set=${sq} ph=${`Buscar en ${T[1].toLowerCase()}`}/>
   ${R?(R.length?html`<${Seccion} t="Encontrado" n=${pl(R.length,'precio')}><${Largo} items=${R} n=${14} cols pinta=${x=>html`<${Art} key=${x.id} x=${x}/>`}/><//>`:html`<p class="nota">Nada con «${q}» en esta tarifa.</p>`)
    :html`<div class="pila rej">${t.fams.map((f,i)=>html`<a class="art" href=${`/#familia-${p}-${i}`} onClick=${e=>{e.preventDefault();ir(`familia-${p}-${i}`)}}><span class="im"><${Foto} f=${f.gs[0].i}/></span><span class="x"><b>${f.n}</b><span>${f.gs.slice(0,3).map(g=>g.n.replace(/ (DIN|ISO) .*/,'')).join(', ')}${f.gs.length>3?'…':''}</span></span><span class="desde">${f.num}<${Ico} n="sig" t=${20}/></span></a>`)}</div>`}</div></div>`}
 /* Aún no ha llegado, o no se pudo leer */

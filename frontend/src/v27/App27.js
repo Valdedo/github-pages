@@ -52,7 +52,7 @@ function usaDatos() {
     trae().then(() => cargarPrecios());
     const hoy = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; verTramo(tramo(iso(hoy))); verTramo(tramo(iso(new Date(hoy.getTime() + 45 * 864e5))));
     const alVolver = () => { if (!document.hidden && haceDe() > 25000) { trae(); cargarPrecios(); } };
-    const mira = async () => { if (document.hidden) return; if (haceDe() > 6 * 60000) return trae(); try { const m = JSON.stringify((await getDashboardStats()).data); if (firma && m !== firma) trae(); firma = m; } catch { /* sin red */ } };
+    const mira = async () => { if (document.hidden) return; cargarPrecios(); if (haceDe() > 6 * 60000) return trae(); try { const m = JSON.stringify((await getDashboardStats()).data); if (firma && m !== firma) trae(); firma = m; } catch { /* sin red */ } };
     const t = setInterval(mira, 60000), cola = () => trae('firmas', 'cargas');
     document.addEventListener('visibilitychange', alVolver); window.addEventListener('focus', alVolver); window.addEventListener('cf-cola-enviada', cola); window.addEventListener('online', alVolver);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('focus', alVolver); window.removeEventListener('cf-cola-enviada', cola); window.removeEventListener('online', alVolver); };

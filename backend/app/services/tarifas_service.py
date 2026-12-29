@@ -7,6 +7,7 @@ y las ordena para navegar: proveedor → familia → medidas → ficha.
 Por ahora solo Hierros y Aceros de Santander. Cada proveedor nuevo necesita su lector, porque
 cada hoja tiene sus columnas.
 """
+import hashlib
 import json
 import logging
 import os
@@ -17,6 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Optional
 from urllib.parse import quote
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.tarifa import TarifaCopia, TarifaPrecio, TarifaPvp
@@ -180,7 +182,8 @@ TARIFAS = {
     },
 }
 
-REFRESCO = timedelta(hours=3)          # se vuelve a leer si la copia tiene más de esto
+REFRESCO = timedelta(hours=3)          # al entrar alguien, se vuelve a leer si la copia tiene más de esto
+REPASO = timedelta(hours=1)            # y sin que entre nadie, en horario de tienda (arrancar_repaso)
 REINTENTO_ERROR = timedelta(minutes=10)
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
@@ -848,10 +851,60 @@ def copia(db: Session, prov: str, forzar: bool = False) -> tuple[Optional[Tarifa
         except RuntimeError as e:
             c = db.get(TarifaCopia, prov)
             if c and c.leido_at:
-                return c, f"{e} Se enseña la copia del {c.leido_at:%d/%m/%Y}."
+                return c, f"{e} {_copia_del(c)}"
             if forzar or not c or not c.leido_at:
                 raise
+    if vieja and reciente_error and c.leido_at:  # acaba de fallar: no se insiste, pero se dice que la copia es vieja
+        return c, f"No se pudo leer la tarifa de Drive. {_copia_del(c)}"
     return c, None
+
+
+def _copia_del(c: TarifaCopia) -> str:
+    return f"Se enseña la copia del {c.leido_at:%d/%m/%Y}."
+
+
+def repasar(db: Session) -> list:
+    """Vuelve a leer de Drive las tarifas cuya copia ya tiene su tiempo, para que al entrar en la app estén al día sin
+    esperar a nadie. Devuelve las que se han leído."""
+    leidas = []
+    for prov in TARIFAS:
+        c = db.get(TarifaCopia, prov)
+        ahora = datetime.utcnow()
+        if (c and c.leido_at and ahora - c.leido_at < REPASO) or (c and c.error_at and ahora - c.error_at < REINTENTO_ERROR):
+            continue
+        try:
+            actualizar(db, prov)
+            leidas.append(prov)
+        except Exception as e:  # una hoja que falla no deja a las demás sin leer
+            db.rollback()
+            logger.warning("Repaso de tarifas: %s no se pudo leer: %s", prov, e)
+    return leidas
+
+
+def en_horario(ahora: datetime) -> bool:
+    """De lunes a sábado, de 8 a 20: fuera de esas horas no hay nadie mirando precios."""
+    return ahora.weekday() < 6 and 8 <= ahora.hour < 20
+
+
+def arrancar_repaso(cada_s: int = 600) -> None:
+    import threading
+    import time
+    from zoneinfo import ZoneInfo
+    from app.database import SessionLocal
+
+    def bucle():
+        time.sleep(60)
+        while True:
+            if mail_service.configured() and en_horario(datetime.now(ZoneInfo("Europe/Madrid"))):
+                db = SessionLocal()
+                try:
+                    repasar(db)
+                except Exception as e:
+                    logger.warning("Error en el repaso de tarifas: %s", e)
+                finally:
+                    db.close()
+            time.sleep(cada_s)
+    threading.Thread(target=bucle, daemon=True, name="tarifas").start()
 
 
 # ── Precio de venta puesto desde la app (tornillería) ──────────────────────
@@ -1187,6 +1240,18 @@ def oculta(prov: str, rol: str | None) -> bool:
     return bool(rol) and rol in TARIFAS[prov].get("ocultar_a", ())
 
 
+def version(db: Session, prov: str, c: Optional[TarifaCopia]) -> Optional[str]:
+    """Cambia cuando la tarifa se ha vuelto a leer con algo distinto o se le ha puesto un precio desde la app: los aparatos
+    con la app abierta la comparan con la suya y solo entonces la vuelven a pedir."""
+    if not c or not c.leido_at:
+        return None
+    v = hashlib.sha1((c.hojas or "").encode()).hexdigest()[:12] + (f"-{c.error_at:%m%d%H%M}" if c.error_at else "")
+    if TARIFAS[prov].get("pvp_editable"):
+        n, ultimo = db.query(func.count(), func.max(TarifaPvp.puesto_at)).filter(TarifaPvp.proveedor == prov).one()
+        v += f"-{n}-{ultimo:%y%m%d%H%M%S}" if n else ""
+    return v
+
+
 def resumen(db: Session, en_pruebas: bool = True, rol: str | None = None) -> list:
     out = []
     for prov, cfg in TARIFAS.items():
@@ -1202,7 +1267,7 @@ def resumen(db: Session, en_pruebas: bool = True, rol: str | None = None) -> lis
             "articulos": len(datos["articulos"]) if datos else None,
             "familias": len({a["categoria"] for a in datos["articulos"]}) if datos else None,
             "actualizada": _actualizada(c) if c and c.leido_at else None,
-            "en_pruebas": bool(cfg.get("en_pruebas")),
+            "en_pruebas": bool(cfg.get("en_pruebas")), "version": version(db, prov, c),
         })
     return out
 
@@ -1227,7 +1292,7 @@ def tarifa(db: Session, prov: str, forzar: bool = False) -> dict:
         "vista_ordenador": cfg.get("vista_ordenador"),
         **({"pvp_editable": True} if cfg.get("pvp_editable") else {}), **({"tipos": True} if cfg.get("tipos") else {}),
         "actualizada": _actualizada(c), "leida": c.leido_at.isoformat() + "Z" if c.leido_at else None,
-        "aviso": aviso, "ultima_factura": ultima,
+        "version": version(db, prov, c), "aviso": aviso, "ultima_factura": ultima,
         "familias": [{"id": slug(cat), "nombre": bonito(cat), "clave": cat, "n": len(arts),
                       "grupos": _grupos_sub(arts, (datos.get("orden_grupos") or {}).get(cat), not datos.get("orden_hoja"))
                       if "lineas" in datos else _grupos(arts),

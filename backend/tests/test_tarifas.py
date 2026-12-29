@@ -676,3 +676,70 @@ def test_tornilleria_etiquetas_desde_la_tarifa():
     assert items[0]["pvp_con_iva"] == 0.35 and items[0]["codigo"] == "00010860" and items[0]["ean"] is None and items[0]["fecha"] == "05/26"
     assert items[1]["ean"] == "8400000000017" and items[1]["coste"] == 0.08
     assert generate_shelf_labels_pdf(items, inicio=3)[:4] == b"%PDF"
+
+
+# ── Los precios se ponen al día solos (29/12/2026) ─────────────────────────
+def _gas(precio):
+    return {"TARIFA": [["Familia", "Grupo", "Artículo", "PVP con IVA"], ["Butano y propano", "Repsol", "Butano", precio]]}
+
+
+def _drive(monkeypatch, estado):
+    def hoja(file_id, pestanas=None):
+        estado["veces"] = estado.get("veces", 0) + 1
+        if estado.get("falla"):
+            raise RuntimeError("sin conexión")
+        return {"nombre": "TARIFA_GAS", "modificado": "2026-12-29T10:00:00Z", "hojas": _gas(estado["precio"])}
+    monkeypatch.setattr(ts.mail_service, "drive_hoja", hoja)
+    monkeypatch.setattr(ts, "TARIFAS", {"gas": ts.TARIFAS["gas"]})
+
+
+def _envejece(db, horas):
+    c = db.get(ts.TarifaCopia, "gas")
+    c.leido_at = c.leido_at - ts.timedelta(hours=horas)
+    db.commit()
+
+
+def test_repaso_relee_solo_lo_que_ya_tiene_su_tiempo(db, monkeypatch):
+    estado = {"precio": "10,00 €"}
+    _drive(monkeypatch, estado)
+    assert ts.repasar(db) == ["gas"]               # la primera vez
+    v1 = ts.resumen(db)[0]["version"]
+    assert ts.repasar(db) == []                    # recién leída: no se vuelve a pedir
+    _envejece(db, 2)
+    assert ts.repasar(db) == ["gas"]
+    assert ts.resumen(db)[0]["version"] == v1      # leída otra vez pero igual: los aparatos no la vuelven a bajar
+    _envejece(db, 2)
+    estado["precio"] = "12,00 €"
+    ts.repasar(db)
+    r, t = ts.resumen(db)[0], ts.tarifa(db, "gas")
+    assert r["version"] != v1 and t["version"] == r["version"]
+    assert t["familias"][0]["grupos"][0]["medidas"][0]["pvp_iva"] == 12.0
+
+
+def test_si_drive_falla_siempre_se_dice_que_la_copia_es_vieja(db, monkeypatch):
+    estado = {"precio": "10,00 €"}
+    _drive(monkeypatch, estado)
+    ts.repasar(db)
+    _envejece(db, 5)
+    estado["falla"] = True
+    assert "copia del" in ts.tarifa(db, "gas")["aviso"]   # la primera visita, la que lo intenta
+    veces = estado["veces"]
+    assert "copia del" in ts.tarifa(db, "gas")["aviso"]   # y las siguientes, que ya no insisten
+    assert estado["veces"] == veces
+    assert ts.repasar(db) == []                           # el repaso tampoco insiste hasta pasados 10 minutos
+
+
+def test_el_precio_puesto_en_la_app_cambia_la_version(db, monkeypatch):
+    _drive(monkeypatch, {"precio": "10,00 €"})
+    monkeypatch.setitem(ts.TARIFAS, "gas", {**ts.TARIFAS["gas"], "pvp_editable": True})
+    ts.repasar(db)
+    v1 = ts.resumen(db)[0]["version"]
+    ref = ts.tarifa(db, "gas")["familias"][0]["grupos"][0]["medidas"][0]["ref"]
+    ts.poner_pvp(db, "gas", ref, 11.5)
+    assert ts.resumen(db)[0]["version"] != v1
+
+
+def test_horario_del_repaso():
+    lunes = ts.datetime(2026, 12, 28, 10, 0)
+    assert ts.en_horario(lunes) and not ts.en_horario(lunes.replace(hour=22))
+    assert not ts.en_horario(ts.datetime(2026, 12, 27, 10, 0))   # domingo

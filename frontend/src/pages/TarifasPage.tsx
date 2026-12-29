@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef, type ReactNode, type KeyboardEvent, Fragment } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Pencil, RefreshCw, Search, Tag, X, FileText, TrendingUp, TrendingDown, List, LayoutGrid } from 'lucide-react';
-import { getTarifas, getTarifa, actualizarTarifa, getFichaTarifa, describeApiError } from '../api/client';
+import { getTarifas, actualizarTarifa, getFichaTarifa, describeApiError } from '../api/client';
 import { fechaES, normaliza } from '../lib/texto';
 import { useIsMobile } from '../hooks';
 import { ConnectionError } from '../components/ConnectionError';
@@ -15,15 +15,12 @@ import { CuadriculaTarifa, ListaTarifa } from '../components/CuadriculaTarifa';
 import { ParaQueSirve } from '../components/ParaQueSirve';
 import { BarraEtiquetas, HojaEtiquetasTarifa, HojaPrecio } from '../components/TarifaExtras';
 import { anadirEtiquetas, cambiarEtiqueta, estaEnEtiquetas, etiquetasTarifa, useEtiquetasTarifa } from '../lib/etiquetasTarifa';
+import { cache, fichas, guardarTarifa, leerTarifa, useAlCambiarTarifa } from '../lib/tarifasAlDia';
 import { esEncargado } from '../auth';
 import './tarifas.css';
 
-// Lo leído se guarda mientras la app está abierta, para ir y volver entre pantallas sin esperar
-export const cache: Record<string, Tarifa> = {};
-const fichas: Record<string, FichaTarifa> = {};
-const leyendo: Record<string, Promise<Tarifa>> = {};
-export const leerTarifa = (prov: string) =>
-  leyendo[prov] ??= getTarifa(prov).then(r => (cache[prov] = r.data)).finally(() => { delete leyendo[prov]; });
+// Lo leído se guarda mientras la app está abierta y se pone al día solo: lib/tarifasAlDia.ts
+export { cache, leerTarifa };
 
 /** Tornillería: tras cambiar un precio desde la app, lo deja puesto en lo ya leído (lista y ficha) sin volver a pedirlo. */
 export function aplicarPrecio(prov: string, ref: string, f: FichaTarifa): Tarifa | null {
@@ -62,6 +59,7 @@ function useTarifa(prov: string) {
     finally { setCargando(false); }
   }, [prov]);
   useEffect(() => { if (!cache[prov]) cargar(); }, [prov, cargar]);
+  useAlCambiarTarifa(useCallback(p => { if (p === prov) setT(cache[p]); }, [prov]));
   return { t, setT, error, cargando, cargar };
 }
 
@@ -78,6 +76,11 @@ function useFicha(prov: string, ref: string | null) {
     getFichaTarifa(prov, ref).then(r => { fichas[clave] = r.data; setD(r.data); }).catch(e => setError(describeApiError(e)));
   }, [prov, ref, clave]);
   useEffect(cargar, [cargar]);
+  // La tarifa ha cambiado con la ficha abierta: se cambian los datos sin dejar la pantalla en blanco
+  useAlCambiarTarifa(useCallback(p => {
+    if (p !== prov || !ref) return;
+    getFichaTarifa(prov, ref).then(r => { fichas[clave] = r.data; setD(r.data); setError(null); }).catch(() => { /* se queda la que había */ });
+  }, [prov, ref, clave]));
   return { d, error, cargar };
 }
 
@@ -295,6 +298,7 @@ export function TarifasPage() {
     Promise.all(lista.map(p => cache[p.id] ? Promise.resolve(cache[p.id]) : leerTarifa(p.id)))
       .then(setTodas).catch(e => setError(describeApiError(e)));
   }, [q, lista, todas.length]);
+  useAlCambiarTarifa(useCallback(p => setTodas(ts => ts.map(t => t.id === p ? cache[p] : t)), []));
   const res = useMemo(() => q.trim() ? buscar(todas, q) : [], [todas, q]);
   const abrirPrimero = () => { const r = res[0]; if (r) navigate(enlaceFicha(r.t.id, r.f.id, r.m.ref)); };
 
@@ -358,8 +362,7 @@ export function TarifaProveedorPage() {
     setRefrescando(true);
     try {
       const { data } = await actualizarTarifa(prov);
-      cache[prov] = data; setT(data);
-      for (const k of Object.keys(fichas)) if (k.startsWith(prov + '|')) delete fichas[k];
+      setT(guardarTarifa(prov, data));
       show('Tarifa leída de nuevo de Drive');
     }
     catch (e) { show(describeApiError(e), { error: true }); }
@@ -384,7 +387,7 @@ export function TarifaProveedorPage() {
   const enLista = cuadricula && ordenador && vistaPc === 'lista';
   const refrescarBtn = (
     <button className="btn btn-ghost tf-refrescar" onClick={refrescar} disabled={refrescando || cargando}
-      title="La app la vuelve a leer sola cada 3 horas">
+      title="La app la vuelve a leer sola cada hora">
       {refrescando ? <span className="spinner spinner-sm" /> : <RefreshCw size={16} />} Volver a leer de Drive
     </button>
   );

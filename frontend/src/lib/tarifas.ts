@@ -4,6 +4,8 @@ import { normaliza, numES } from './texto';
 export interface TarifaResumen {
   id: string; nombre: string; sub: string;
   articulos: number | null; familias: number | null; actualizada: string | null; en_pruebas?: boolean;
+  /** Cambia cuando la tarifa se vuelve a leer de Drive o se le pone un precio desde la app */
+  version?: string | null;
 }
 export interface TarifaMedida {
   ref: string; codigo?: string | null; original?: string | null; foto?: string | null; descripcion: string; valor: string; ud_medida: string; unidad: string; ud_venta: string;
@@ -61,7 +63,7 @@ export interface TarifaFactura {
   precio?: number | null;
 }
 export interface Tarifa {
-  id: string; nombre: string; sub: string; margen: number | null; actualizada: string | null; leida: string | null;
+  id: string; nombre: string; sub: string; margen: number | null; actualizada: string | null; leida: string | null; version?: string | null;
   aviso: string | null; ultima_factura: (TarifaFactura & { cambios: number | null; nuevos: number | null }) | null;
   familias: TarifaFamilia[];
   /** «cuadricula»: pocos artículos, todos de golpe con foto y precio (bombonas de gas) */
