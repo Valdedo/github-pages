@@ -31,7 +31,9 @@
     </style>
       <!-- La PDA del almacén es otra página (public/pda/): si se escribe sin la barra final, se lleva allí -->
     <script>if (location.pathname === '/pda') { location.replace('/pda/'); }
-      try { if (localStorage.cfToken && localStorage.cfRol === 'admin' && localStorage.cfVersion27 !== 'siempre') document.documentElement.classList.add('v27-carga'); } catch (e) { /* nada */ }</script>
+      /* ¿Abre la versión 2027? La misma cuenta que `lib/version27.ts` */
+      try { (function (l, r) { var v = JSON.parse(l.cfV27 || '{}'), d = new Date(), h = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+        if (l.cfToken && r && r !== 'pda' && l.cfVersion27 !== 'siempre' && (r === 'admin' || v.modo === 'ya' || (v.modo !== 'no' && h >= (v.desde || '2027-01-02')))) document.documentElement.classList.add('v27-carga'); })(localStorage, localStorage.cfRol); } catch (e) { /* nada */ }</script>
   </head>
   <body>
     <div id="root"><img class="cf-cargando-logo" src="/brand/logo-pegatina.png" alt="Casa Fonso" /></div>

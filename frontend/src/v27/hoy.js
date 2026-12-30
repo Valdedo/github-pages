@@ -3,7 +3,7 @@ import { html, S, ir, abre, Ico, Cab, Fila, Seccion, Vacio, Girando, useState, c
 import { Buscador, ResPrecios, Prod, DB, buscar, leerCodigo } from './precios.js';
 import { cuentas, tarde, FilaEnc } from './encargos.js';
 import { porFirmar, atrasados, FilaV, FilaCli } from './albaranes.js';
-import { pend, Recados, abreC } from './cargas.js';
+import { pend, Recados, misRecados, abreC } from './cargas.js';
 import { horario, EQUIPO } from './turnos.js';
 import { vencen } from './venc.js';
 const lista=a=>{const u=[...new Set(a)];return u.length>3?`${u.slice(0,2).join(', ')} y ${u.length-2} más`:u.join(', ')};
@@ -25,7 +25,7 @@ export function cosas(){const c=cuentas(),o=[];const ret=S.encargos.filter(tarde
 export function Todo({q}){const cl=S.clientes.filter(c=>casa(c.n+' '+c.tel,q)).slice(0,3),al=S.ventas.filter(x=>casa(`${x.num} ${cli(x.cli).n} ${x.obra}`,q)).slice(0,4),en=S.encargos.filter(x=>x.est!=='entregado'&&casa(`${x.que} ${cli(x.cli).n} ${x.prov}`,q)).slice(0,4);const hay=cl.length||al.length||en.length,pr=buscar(q,1).length;
   return html`${cl.length>0&&html`<${Seccion} t="Clientes" cols>${cl.map(c=>html`<${FilaCli} c=${c}/>`)}<//>`}${en.length>0&&html`<${Seccion} t="Encargos">${en.map(x=>html`<${FilaEnc} x=${x}/>`)}<//>`}${al.length>0&&html`<${Seccion} t="Albaranes">${al.map(x=>html`<${FilaV} x=${x}/>`)}<//>`}${(pr||!hay)&&html`<${ResPrecios} q=${q}/>`}`}
 const ATAJOS=[['mas','Apuntar',()=>ir('apuntar')],['firma','Firmar',()=>ir('albaranes')],['cod','Leer código',leerCodigo],['camion','Cargas',()=>ir('cargas')],['gente','Clientes',()=>ir('clientes')]];
-export function Hoy(){const [q,sq]=useState('');const L=cosas();const R=S.recados.filter(r=>r.para===S.quien);const vis=S.vistos.map(i=>DB.idx.get(i)).filter(Boolean);const hab=(DB.arts||[]).filter(x=>x.t==='gas').slice(0,6);const P=[...vis,...hab.filter(x=>!vis.includes(x))].slice(0,8);const G=S.rot?EQUIPO():[];
+export function Hoy(){const [q,sq]=useState('');const L=cosas();const R=misRecados();const vis=S.vistos.map(i=>DB.idx.get(i)).filter(Boolean);const hab=(DB.arts||[]).filter(x=>x.t==='gas').slice(0,6);const P=[...vis,...hab.filter(x=>!vis.includes(x))].slice(0,8);const G=S.rot?EQUIPO():[];
   return html`<${Cab} marca t="Hoy" sub=${fLarga(0)} der=${html`<button class="solo-mov" aria-label=${'Eres '+yo().n+'. Más opciones'} onClick=${()=>ir('mas')}><${Av} n=${yo().n}/></button>`}/><div class="pag main">${S.mal&&html`<div class="tar pila" style="margin-bottom:16px"><b class="h2">No hay conexión con la app</b><p class="nota">${S.mal}</p><button class="bt f" onClick=${()=>trae()}>Reintentar</button></div>`}<div class="cuerpo"><${Buscador} q=${q} set=${sq} auto ph="Precio, cliente o albarán"/>
    ${q.trim()?html`<${Todo} q=${q}/>`:html`<div class="ataj">${ATAJOS.map(([i,t,f],k)=>html`<button onClick=${f}><span class=${k?'':'p'}><${Ico} n=${i} t=${24}/></span>${t}</button>`)}</div>
    <div class="cuerpo dos"><${Seccion} t="Pendiente" n=${html`<span class="solo-mov">${fLarga(0)}</span>`}>${!S.listo&&!L.length?html`<${Girando} t="Mirando qué hay para hoy…"/>`:L.length?L.map(x=>html`<${Fila} key=${x.t} ...${x}/>`):html`<${Vacio} t="Todo al día" d="Lo que vaya entrando sale aquí."/>`}<//>

@@ -56,9 +56,11 @@ async function guardarApp(res) {
   }
   for (const k of await c.keys()) {
     const p = new URL(k.url).pathname;
+    if (/\.woff2$/.test(p)) continue; // las letras no salen en el archivo principal: si se borran, sin cobertura sale otra letra
     if (p.startsWith('/assets/') && (!vigentes.has(p) || esLegacy(p))) await c.delete(k);
   }
-  for (const extra of ['/manifest.webmanifest', '/brand/icon-192.png']) {
+  // El logotipo de la versión 2027 (de día, de noche y el de la animación de abrir) también tiene que salir sin cobertura
+  for (const extra of ['/manifest.webmanifest', '/brand/icon-192.png', '/v27/logo-claro.png', '/brand/logo-horizontal-blanco.png', '/brand/logo-palabra.png', '/brand/logo-pegatina.png']) {
     if (!(await c.match(extra))) { try { await c.add(extra); } catch { /* nada */ } }
   }
 }
@@ -76,6 +78,7 @@ const GUARDAR = [
   /^\/api\/cargas\/para-cargar$/,         // las que tiene Melchor en su móvil
   /^\/api\/cargas\/\d+$/,
   /^\/api\/cargas\/foto\/[\w.-]+$/,
+  /^\/api\/v27\/notas$/,                  // los recados de cada uno (versión 2027)
 ];
 
 // Clave sin el código de sesión (?t=…) para que valga aunque cambie
@@ -170,7 +173,7 @@ self.addEventListener('fetch', e => {
     })));
     return;
   }
-  if (url.pathname.startsWith('/brand/') || url.pathname === '/manifest.webmanifest') {
+  if (url.pathname.startsWith('/brand/') || url.pathname.startsWith('/v27/') || url.pathname === '/manifest.webmanifest') {
     e.respondWith(caches.match(req).then(r => r || fetch(req)));
     return;
   }

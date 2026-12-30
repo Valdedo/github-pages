@@ -4,6 +4,7 @@ import { BookMarked, CalendarClock, ChevronRight } from 'lucide-react';
 import { VencimientosCard } from '../components/VencimientosCard';
 import { MiCodigoModal } from '../components/MiCodigoModal';
 import { cerrarSesion } from '../auth';
+import { version27 } from '../lib/version27';
 import './consulta.css';
 
 const saludo = () => {
@@ -44,6 +45,7 @@ export function ConsultaInicio() {
       <VencimientosCard />
 
       <footer className="consulta-pie">
+        {version27.puede() && <button onClick={() => version27.poner(true)}>Ir a la app nueva</button>}
         <button onClick={() => setMio(true)}>Cambiar mi código</button>
         <button onClick={() => { if (window.confirm('¿Salir de la app en este aparato? Luego habrá que volver a poner el código.')) { cerrarSesion(); window.location.href = '/'; } }}>Salir</button>
       </footer>

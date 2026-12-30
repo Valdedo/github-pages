@@ -2,9 +2,12 @@
 import re
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
+from app.api.version27 import lanzamiento_de
+from app.database import get_db
 from app.services import access_service as acc
 
 router = APIRouter(prefix="/api/acceso", tags=["acceso"])
@@ -36,12 +39,14 @@ def _sesion(request: Request) -> Optional[dict]:
 
 
 @router.get("/estado")
-def estado(request: Request):
+def estado(request: Request, db: Session = Depends(get_db)):
     cfg = acc.config()
     s = _sesion(request) if cfg else None
     out = {"configurado": bool(cfg), "rol": s["rol"] if s else None, "persona": s["persona"] if s else None,
            "codigo_propio": bool(s and cfg["codigos"].get(s["persona"], {}).get("propio")),
            "reparto": bool(cfg and "melchor" in cfg["codigos"]), "encargado": acc.hay_encargado()}
+    if s:
+        out["v27"] = lanzamiento_de(db, s["persona"])     # desde qué día abre la versión 2027
     if s and s["rol"] == "admin":
         out["personas"] = [{"id": p, "nombre": n, "rol": r, "tiene_codigo": p in cfg["codigos"]}
                            for p, (r, n) in acc.PERSONAS.items()]
@@ -95,7 +100,7 @@ def cerrar_todas(request: Request):
 
 
 @router.post("/entrar")
-def entrar(data: Codigo, request: Request):
+def entrar(data: Codigo, request: Request, db: Session = Depends(get_db)):
     ip = acc.ip_real(request)
     if acc.demasiados_intentos(ip):
         raise HTTPException(429, "Demasiados intentos. Espera 10 minutos y vuelve a probar.")
@@ -105,7 +110,7 @@ def entrar(data: Codigo, request: Request):
         raise HTTPException(401, "Código incorrecto")
     propio = bool(acc.config()["codigos"][persona].get("propio"))
     return {"token": acc.emitir(persona), "rol": acc.PERSONAS[persona][0], "persona": persona,
-            "codigo_propio": propio or persona == "tienda"}
+            "codigo_propio": propio or persona == "tienda", "v27": lanzamiento_de(db, persona)}
 
 
 class MiCodigo(BaseModel):

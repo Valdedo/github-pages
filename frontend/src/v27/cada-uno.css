@@ -1,0 +1,37 @@
+/* Lo propio de cada uno (enero de 2027): la pantalla de Melchor, su horario y la presentación de la primera vez. Va el último, detrás de fondo.css */
+
+/* ── Melchor: hoy, muy claro ── */
+.a27 .hoy-m{padding:16px 18px 18px;gap:8px}
+.a27 .suhoy{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px}.a27 .suhoy>svg{color:var(--l3);margin-top:20px}
+.a27 .suhoy div span{display:block;font-size:16px;color:var(--g)}.a27 .suhoy div b{display:block;font-size:40px;line-height:44px;font-weight:700;letter-spacing:-.03em}
+.a27 .suhoy p{flex:1 0 100%;font-size:16px;color:var(--g)}
+.a27 .suhoy.libre{display:grid;gap:2px}.a27 .suhoy.libre b{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em}.a27 .suhoy.libre span{color:var(--g)}
+.a27 .viajes{display:grid;gap:12px}.a27 .viajes>h2{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.015em;padding:0 4px}
+.a27 .viaje{display:grid;gap:8px;width:100%;padding:18px;text-align:left}.a27 .viaje>b{font-size:22px;line-height:27px;font-weight:700;letter-spacing:-.015em}
+.a27 .viaje-o{display:flex;align-items:flex-start;gap:7px;font-size:17px;line-height:22px}.a27 .viaje-o svg{color:var(--v);margin-top:2px}
+.a27 .viaje-b{height:8px;border-radius:4px;background:var(--s3);overflow:hidden;margin-top:4px}.a27 .viaje-b i{display:block;height:100%;border-radius:4px;background:var(--vf);transition:width .3s}
+.a27 .viaje .bt{margin-top:6px;min-height:56px;border-radius:28px;font-size:18px}.a27 .viaje:active{transform:scale(.99)}
+.a27 .us-d.vacaciones .us-t b{font-weight:600}
+.a27 .enc button.x{text-align:left}
+/* la carga por dentro, con el dedo y de pie: renglones más altos */
+.a27 .ent .bts a.bt{flex:1 1 130px}
+
+/* ── La presentación ── */
+.a27 .hola{position:fixed;z-index:180;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--luz);--s2:var(--tj);--raya:rgba(16,40,26,.10);animation:pVer .2s;overscroll-behavior:contain}
+@media screen and (prefers-color-scheme:dark){.a27 .hola{--raya:rgba(255,255,255,.12)}}
+.a27 .hola header{display:flex;justify-content:flex-end;min-height:52px;padding:calc(10px + env(safe-area-inset-top)) 16px 0}.a27 .hola header .bt{color:var(--g)}
+.a27 .hola-c{overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:12px;padding:8px 24px;text-align:center;animation:holaE .32s cubic-bezier(.2,.8,.2,1)}@keyframes holaE{from{transform:translateX(26px);opacity:0}}
+.a27 .hola-c h1{font-size:31px;line-height:36px;font-weight:700;letter-spacing:-.025em!important;outline:0;text-wrap:balance}.a27 .hola-c p{max-width:400px;font-size:18px;line-height:26px;color:var(--g);text-wrap:pretty}
+.a27 .hola-c .p-dorm{width:min(300px,78vw);margin-bottom:18px}.a27 .hola-c .p-ilus{margin-bottom:8px}.a27 .hola-c .p-esc{width:min(330px,82vw,34vh)}
+.a27 .hola-v,.a27 .hola-p{width:100%;max-width:440px;margin-top:10px;background:var(--tj);border-radius:24px;box-shadow:var(--tarj);padding:4px 18px;text-align:left}
+.a27 .hola-v li{display:grid;grid-template-columns:minmax(0,1fr) 132px;align-items:center;gap:12px;min-height:58px;padding:9px 0;border-top:1px solid var(--l-t);line-height:20px}.a27 .hola-v li:first-child,.a27 .hola-p li:first-child{border:0}
+.a27 .hola-v span{color:var(--g);font-size:15.5px}.a27 .hola-v b{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700}.a27 .hola-v svg{color:var(--v)}
+.a27 .hola-p li{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--l-t)}.a27 .hola-p .av{flex:none}.a27 .hola-p b{display:block;font-size:18px;line-height:23px}.a27 .hola-p small{display:block;font-size:16px;line-height:21px;color:var(--g)}
+.a27 .hola footer{display:grid;gap:8px;justify-items:center;width:100%;max-width:440px;margin:0 auto;padding:12px 24px calc(14px + env(safe-area-inset-bottom))}.a27 .hola footer .bt.f{min-height:56px;border-radius:28px;font-size:18px}.a27 .hola-h{height:40px}
+.a27 .hola-n{display:flex;gap:7px;margin-bottom:8px}.a27 .hola-n i{width:8px;height:8px;border-radius:4px;background:var(--l2);transition:width .2s}.a27 .hola-n .on{width:24px;background:var(--vf)}
+@media(max-height:640px){.a27 .hola-c h1{font-size:26px;line-height:31px}.a27 .hola-c p{font-size:16.5px;line-height:23px}.a27 .hola-v li{min-height:48px;padding:6px 0}.a27 .hola-p li{padding:9px 0}}
+@media(max-width:359px){.a27 .hola-c{padding:8px 14px}.a27 .hola-v li{grid-template-columns:minmax(0,1fr) 120px}.a27 .suhoy div b{font-size:34px;line-height:38px}}
+@media(min-width:1000px){.a27 .hola-c h1{font-size:38px;line-height:44px}.a27 .hola-c p{font-size:19px;line-height:28px;max-width:460px}.a27 .hola footer{padding-bottom:34px}}
+.a27 .hecho-in .copias+.bt.f{margin-top:14px}
+/* Sin cobertura no es un fallo: en ámbar, que el rojo es para lo que corre prisa */
+.a27 .main .avi.amb{background:var(--avf);color:var(--avo)}

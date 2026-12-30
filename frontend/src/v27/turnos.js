@@ -1,5 +1,5 @@
 // Turnos: semana y mes, de todos y de uno. La rotación, los festivos, las vacaciones y los cambios son los de la app.
-import { html, S, U, haz, avisa, hoja, cierra, pregunta, api, Ico, Cab, Av, Fila, Seccion, Girando, useState, useEffect, useRef, GENTE, yo, esAdmin, copiar, pl } from './nucleo.js';
+import { html, S, U, haz, avisa, hoja, cierra, pregunta, api, Ico, Cab, Av, Fila, Seccion, Girando, useState, useEffect, useRef, GENTE, yo, esAdmin, esMelchor, copiar, pl } from './nucleo.js';
 import { verTramo } from './estado.js';
 
 /* ── Datos: «8:30–13:30 · 14:30–18:30» → tramos en horas ── */
@@ -90,17 +90,19 @@ function Gestion(){const H=hoy(),a=H.slice(0,4),V=S.vac.filter(v=>v.fin>=H).sort
 
 /* ── Pantalla ── */
 let V0=null;
-export function Turnos(){return S.rot?html`<${Turnos1}/>`:html`<${Cab} raiz atras="Más" padre="mas" t="Turnos"/><div class="pag main"><${Girando} t="Buscando los turnos…"/></div>`}
+/* Para Melchor, Turnos es un apartado del menú: sin flecha para volver */
+const Cb=o=>html`<${Cab} raiz ...${esMelchor()?{}:{atras:'Más',padre:'mas'}} t="Turnos" ...${o}/>`;
+export function Turnos(){return S.rot?html`<${Turnos1}/>`:html`<${Cb}/><div class="pag main"><${Girando} t="Buscando los turnos…"/></div>`}
 /* Los tramos de 62 días que hacen falta para lo que se mira (los cambios a mano vienen ahí) */
 const BASE='2026-01-05';export const tramo=f=>mas(BASE,Math.floor(Math.round((de(f)-de(BASE))/864e5)/62)*62);
-function Turnos1(){const ad=esAdmin();const [v,sv]=useState(V0&&V0.de===S.quien?V0:{de:S.quien,q:ad?'todos':S.quien,m:'semana',r:hoy(),sel:hoy()});const pone=x=>{V0={...v,...x};sv(V0)};const toque=useRef(null);
+function Turnos1(){const ad=esAdmin();const [v,sv]=useState(V0&&V0.de===S.quien?V0:{de:S.quien,q:ad||!EQUIPO().includes(S.quien)?'todos':S.quien,m:'semana',r:hoy(),sel:hoy()});const pone=x=>{V0={...v,...x};sv(V0)};const toque=useRef(null);
   useEffect(()=>{const a=lunes(v.r.slice(0,8)+'01');verTramo(tramo(a));verTramo(tramo(mas(a,41)))},[v.r]);
   const {q,m,r,sel}=v,lu=lunes(r),L=Array.from({length:7},(_,i)=>mas(lu,i)),p1=r.slice(0,8)+'01';
   const va=n=>{if(m==='semana'){const x=mas(r,7*n);pone({r:x,sel:lunes(x)===lunes(hoy())?hoy():lunes(x)})}else{const d=de(p1);d.setMonth(d.getMonth()+n);const x=iso(d);pone({r:x,sel:x.slice(0,7)===hoy().slice(0,7)?hoy():x})}};
   const tit=m==='semana'?rango(L):`${cap(MES[de(r).getMonth()])} de ${de(r).getFullYear()}`;const avi=q==='todos'&&m==='semana'?L.filter(f=>f>=hoy()&&abre(f)&&enTienda(f).length<2):[];
   const dedo={onTouchStart:e=>{toque.current=[e.touches[0].clientX,e.touches[0].clientY]},onTouchEnd:e=>{const t=toque.current;if(!t)return;const x=e.changedTouches[0].clientX-t[0],y=e.changedTouches[0].clientY-t[1];toque.current=null;if(Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))va(x<0?1:-1)}};
   const ts=q!=='todos'&&turno(q,sel);
-  return html`<${Cab} raiz atras="Más" padre="mas" t="Turnos" der=${ad&&q==='todos'&&m==='semana'&&html`<button class="bt b" onClick=${()=>mandar(L)}><${Ico} n="wa"/>Mandar</button>`}/><div class="pag main"><div class="cuerpo tur-c">
+  return html`<${Cb} der=${ad&&q==='todos'&&m==='semana'&&html`<button class="bt b" onClick=${()=>mandar(L)}><${Ico} n="wa"/>Mandar</button>`}/><div class="pag main"><div class="cuerpo tur-c">
    <div class="quienes" role="tablist" aria-label="De quién"><button role="tab" aria-selected=${q==='todos'} class=${q==='todos'?'on':''} onClick=${()=>pone({q:'todos'})}><span class="av"><${Ico} n="gente"/></span>Todos</button>${EQUIPO().map(k=>html`<button role="tab" aria-selected=${q===k} class=${q===k?'on':''} onClick=${()=>pone({q:k})}><${Av} n=${NOM(k)}/>${NOM(k)}</button>`)}</div>
    <div class="mando"><div class="seg" role="tablist" aria-label="Cómo verlo">${[['semana','Semana'],['mes','Mes']].map(([i,t])=>html`<button role="tab" aria-selected=${m===i} class=${m===i?'on':''} onClick=${()=>pone({m:i,r:sel})}>${t}</button>`)}</div><div class="mando-f"><h2>${tit}</h2>${(m==='semana'?lu!==lunes(hoy()):p1.slice(0,7)!==hoy().slice(0,7))&&html`<button class="hoyb" onClick=${()=>pone({r:hoy(),sel:hoy()})}>Hoy</button>`}<button class="fle" aria-label="Anterior" onClick=${()=>va(-1)}><${Ico} n="ant"/></button><button class="fle" aria-label="Siguiente" onClick=${()=>va(1)}><${Ico} n="sig"/></button></div></div>
    ${avi.length>0&&html`<p class="avi"><${Ico} n="aviso" t=${19}/><span>${avi.map(f=>`${cap(DIAS[de(f).getDay()])} ${de(f).getDate()}: ${enTienda(f).length?'solo hay una persona':'no hay nadie'}`).join('. ')}.</span></p>`}
@@ -108,5 +110,9 @@ function Turnos1(){const ad=esAdmin();const [v,sv]=useState(V0&&V0.de===S.quien?
      :html`<div class="mesd"><${Mes} ref0=${p1} q=${q} sel=${sel} setSel=${f=>pone({sel:f})}/>${q==='todos'?html`<${Dia} f=${sel} ad=${ad}/>`:html`<section class="pila dia"><h2 class="h2">${cap(largo(sel))}</h2><div class=${`uno-d ${ts.clase} ${jor(ts)}`}><b>${ts.clase==='trabajo'?ts.n:ts.clase==='festivo'?ts.nota:ts.n}<${Punto} t=${ts}/></b>${ts.clase==='trabajo'&&html`<span>${tramos(ts).join(' y ')}</span>`}${ts.clase==='trabajo'&&html`<${Barra} t=${ts}/>`}${ts.nota&&ts.clase!=='festivo'&&html`<span class="nota">${ts.nota}</span>`}</div>${ad&&html`<button class="bt t" onClick=${()=>cambiar(q,sel)}><${Ico} n="edi"/>Cambiar este día</button>`}<${Resumen} k=${q} p1=${p1}/></section>`}</div>`}</div>
    <${Leyenda}/>${ad&&html`<${Gestion}/>`}</div></div>`}
 const Resumen=({k,p1})=>{const n=new Date(de(p1).getFullYear(),de(p1).getMonth()+1,0).getDate();const T=Array.from({length:n},(_,i)=>turno(k,mas(p1,i)));const c=x=>T.filter(t=>t.clase===x).length;return html`<div class="datos"><div class="dato"><dt>Trabaja</dt><dd>${pl(c('trabajo'),'día')}, ${String(T.reduce((a,t)=>a+horas(t),0)).replace('.',',')} horas</dd></div>${c('vacaciones')>0&&html`<div class="dato"><dt>Vacaciones</dt><dd>${pl(c('vacaciones'),'día')}</dd></div>`}<div class="dato"><dt>Sábados que trabaja</dt><dd>${T.filter(t=>t.clase==='trabajo'&&de(t.f).getDay()===6).length}</dd></div></div>`};
-/* Los próximos días de uno, para la pantalla de Melchor */
-export const Proximos=({k,n=6})=>html`<div class="us">${Array.from({length:n},(_,i)=>turno(k,mas(hoy(),i+1))).map(t=>html`<div class=${`us-d ${t.clase} ${jor(t)}`}><span class="us-n"><small>${cap(DIAS[de(t.f).getDay()].slice(0,3))}</small><b>${de(t.f).getDate()}</b></span><span class="x"><span class="us-t"><b>${t.clase==='festivo'?t.nota:t.clase==='trabajo'?deA(t):t.n}</b><small>${t.clase==='festivo'?'Festivo':''}</small></span><${Barra} t=${t}/></span></div>`)}</div>`;
+/* ── Para la pantalla de Melchor: hoy, muy claro, y debajo lo que queda de esta semana y la que viene (Andrés, 20/10/2026) ── */
+export function SuHoy({k}){if(!S.rot||!EQUIPO().includes(k))return null;const t=turno(k,hoy());if(t.clase!=='trabajo')return html`<div class="suhoy libre"><b>${{festivo:'Hoy es festivo',vacaciones:'Estás de vacaciones',libre:t.n==='Cerrado'?'Hoy está cerrado':'Hoy libras'}[t.clase]}</b>${(t.clase==='festivo'||t.cambio)&&t.nota&&html`<span>${t.nota}</span>`}</div>`;
+  const c=t.tr.length>1?[t.tr[0][1],t.tr[1][0]]:null;return html`<div class="suhoy"><div><span>Entras</span><b>${h(t.tr[0][0])}</b></div><${Ico} n="sig" t=${26}/><div><span>Sales</span><b>${h(t.tr.at(-1)[1])}</b></div>${(c||t.cambio&&t.nota)&&html`<p>${[c&&`Comida de ${h(c[0])} a ${h(c[1])}`,t.cambio&&t.nota].filter(Boolean).join('. ')}</p>`}</div>`}
+export function SuHorario({k}){if(!S.rot||!EQUIPO().includes(k))return null;const l=lunes(hoy()),D=a=>Array.from({length:7},(_,i)=>mas(a,i)).filter(f=>f>hoy()).map(f=>turno(k,f)).filter(t=>t.n!=='Cerrado');
+  return html`${[['Esta semana',D(l)],['La semana que viene',D(mas(l,7))]].filter(x=>x[1].length).map(([t,L],i)=>html`<section class="pila"><h2 class="h2">${t}</h2><${Dias} L=${L}/></section>`)}`}
+const Dias=({L})=>html`<div class="us">${L.map(t=>html`<div class=${`us-d ${t.clase} ${jor(t)}`}><span class="us-n"><small>${cap(DIAS[de(t.f).getDay()].slice(0,3))}</small><b>${de(t.f).getDate()}</b></span><span class="x"><span class="us-t"><b>${t.clase==='festivo'?t.nota:t.clase==='trabajo'?deA(t):t.n}</b><small>${t.clase==='festivo'?'Festivo':''}</small></span><${Barra} t=${t}/></span></div>`)}</div>`;

@@ -2,7 +2,8 @@
 import { html, S, U, pon, haz, avisa, hoja, cierra, pregunta, ir, cambia, api, Ico, Cab, Enc, Seccion, Largo, Vacio, useState, useRef, useEffect, copiar, fuera, waUrl, Fila, cli, pl, fCorta, fDia, isoDe, llano, casa, GENTE, nomDe, tel, eur, proveedores, talleres } from './nucleo.js';
 import { leerLinea } from '../lib/encargosNuevo';
 import { VARIEDADES, OTRAS } from '../lib/patatas';
-import { claveCli } from './datos.js';
+import { claveCli, dias } from './datos.js';
+import { LANZA } from '../lib/version27';
 import { una } from './album.js';
 import { faltaHoja, apuntaFalta, quitaFalta } from './precios.js';
 const E=e=>S.encargos.filter(x=>x.est===e);
@@ -120,12 +121,15 @@ export function entender(txt){const t=llano(txt);const o={tipo:'pedido',cli:'',q
   const rep=/\b(repar\w*|arregl\w*|averi\w*|no arranca|no funciona|roto|rota|pierde|no corta|taller)\b/.test(t),fal=/\b(se acab\w*|se esta acabando|quedan? poc\w*|no quedan?|falta\w* en (la )?tienda|reponer|faltan?)\b/.test(t),rec=/^(recordar|recuerda|recado|avisa\w* a|decirle|dile|llamar a|que (patricia|oscar|melchor|andres))\b/.test(t);
   o.tipo=rep?'reparacion':rec?'recado':fal?'falta':'pedido';
   let nuevo='';if(!o.cli&&(o.tipo==='pedido'||o.tipo==='reparacion'))nuevo=o.cli=nombreNuevo(txt,o.prov);
-  if(o.tipo==='recado'){o.que=txt.trim();const g=Object.keys(GENTE).find(k=>new RegExp('\\b(para|que|dile a|decirle a|a) '+k).test(t));o.para=g||'';return o}
+  if(o.tipo==='recado'){o.que=txt.trim();const g=Object.keys(GENTE).find(k=>k!=='manolo'&&new RegExp('\\b(para|que|dile a|decirle a|a) '+k).test(t));o.para=g||'';return o}
   let q=' '+txt.replace(tl?tl[0]:'\u0000','')+' ';const quita=n=>{for(const w of [n,...n.split(' ').filter(p=>p.length>3)])q=q.replace(new RegExp('(\\s(de parte de|para el|para la|para|del|de la|de|a|el|la|en|con))?\\s'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=[\\s,.;:])','gi'),' ')};
   if(nuevo)q=q.replace(new RegExp('\\s(de parte de|para el|para la|para|del|de la|de)\\s+'+nuevo.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),' ');else if(o.cli)quita(cli(o.cli).n);if(o.prov)quita(o.prov);
   if(o.tipo==='reparacion'){const m=q.match(/(,|\bque\b|\bporque\b)?\s*(no arranca|no funciona|pierde [^,.;]+|no corta|está rot[oa]|se para|huele[^,.;]*|no sube[^,.;]*)/i);if(m){o.averia=m[2];q=q.replace(m[0],' ')}}
   q=q.replace(/\b(quiere que le |quiere|necesita|hay que|pedir|pide|encarga|encargar|nos traen|nos trae|traen|trae|trajeron|trajo|dejó|deja|a reparar|para reparar|reparar|para arreglar|arreglar|se está acabando|se esta acabando|se acabó|se acabo|se acaba|se acaban|no quedan?|quedan poc[oa]s?|queda poc[oa]|falta en la tienda|faltan?|teléfono|telefono|el móvil es|móvil|su)\b/gi,' ').replace(/(^|\s)[,.;:]+/g,' ').replace(/\s+/g,' ').replace(/^[\s,.;:]+|[\s,.;:]+$/g,'').replace(/^(el|la|los|las|un|una|de|que|y|a)\s/i,'').replace(/\s(el|la|los|las|de|a|en|para|y)$/i,'').trim();
   o.que=q?q[0].toUpperCase()+q.slice(1):'';return o}
+/* Los recados: a uno mismo, a otro o a toda la tienda. Con el código compartido, «uno mismo» es la tienda */
+const yoMismo=()=>GENTE[S.quien]?S.quien:'tienda';
+const PARA=()=>{const y=yoMismo();return[...(y==='tienda'?[]:[[y,'Para mí']]),...['andres','patricia','oscar','melchor'].filter(k=>k!==y).map(k=>[k,GENTE[k].n]),['tienda','La tienda']]};
 const EJ=['Para José, 4 rejillas de ventilación de 20, pedir a Zabaleta','Traen una motosierra a reparar, no arranca','Se está acabando la espuma de poliuretano','Recordar llamar a Roca'];
 export function Apuntar(){const [t,st]=useState(''),[d,sd]=useState(null),[mic,sm]=useState(null),[oye,so]=useState(false);const area=useRef();
   /* Dictar: el del navegador, donde lo haya */
@@ -133,7 +137,7 @@ export function Apuntar(){const [t,st]=useState(''),[d,sd]=useState(null),[mic,s
   const leer=x=>{const o=entender(x);sd(o)};
   const guarda=()=>{const q=d.que.trim();if(!q)return avisa('Falta poner qué es');const c=cli(d.cli),nom=c.id?c.n:(d.cli||'').trim(),fono=(d.tel||c.tel||'').replace(/\D/g,'')||undefined;
     if(d.tipo==='falta'){cambia('faltas');return apuntaFalta(q,d.prov)}
-    if(d.tipo==='recado'){cambia('hoy');return haz({msg:'Apuntado',api:async()=>(await api.api.post('/api/v27/notas',{tipo:'recado',texto:q,para:S.quien})).data,des:n=>api.api.put('/api/v27/notas/'+n.id,{hecho:true}),toca:['notas']})}
+    if(d.tipo==='recado'){const para=d.para||yoMismo();cambia('hoy');return haz({msg:para===yoMismo()?'Apuntado':'Recado para '+(para==='tienda'?'la tienda':nomDe(para)),api:async()=>(await api.api.post('/api/v27/notas',{tipo:'recado',texto:q,para})).data,des:n=>api.api.put('/api/v27/notas/'+n.id,{hecho:true}),toca:['notas']})}
     if(!nom)return avisa('Falta el cliente');cambia('encargos');
     if(d.tipo==='reparacion')return haz({msg:'Apuntado',api:async()=>(await api.createRepair({client_name:nom,client_phone:fono,tool_description:q,problem_description:(d.averia||'').trim()||'Sin apuntar',status:d.ya?'en_taller':'recibida',taller:d.prov||undefined}).then(r=>(una('reparacion'),r))).data,des:r=>api.deleteRepair(r.id),toca:['reparaciones','basura']});
     return haz({msg:'Apuntado',api:async()=>(await api.createOrder({client_name:nom,client_phone:fono,supplier_name:d.prov||undefined,order_date:isoDe(0),status:d.ya?'pedido':'pendiente',lines:q.split('\n').map(leerLinea).filter(Boolean)}).then(r=>(una('pedido'),r))).data,des:o=>api.deleteOrder(o.id),toca:['pedidos','basura']})};
@@ -145,6 +149,6 @@ export function Apuntar(){const [t,st]=useState(''),[d,sd]=useState(null),[mic,s
     ${['pedido','reparacion'].includes(d.tipo)&&html`<${ElegirCli} v=${d.cli} set=${v=>sd({...d,cli:v})}/>${d.cli&&!cli(d.cli).tel&&html`<label class="campo"><span>Teléfono</span><input id="telefono" inputmode="tel" value=${d.tel} onInput=${e=>sd({...d,tel:e.target.value.replace(/\D/g,'')})}/></label>`}`}
     <label class="campo"><span>${d.tipo==='reparacion'?'Qué máquina':d.tipo==='pedido'?'Qué es, una cosa por línea':'Qué es'}</span><textarea id="que" rows="2" style="min-height:84px" value=${d.que} onInput=${e=>sd({...d,que:e.target.value})}></textarea></label>
     ${d.tipo==='reparacion'&&html`<label class="campo"><span>Qué le pasa</span><input id="averia" value=${d.averia||''} onInput=${e=>sd({...d,averia:e.target.value})}/></label>`}
-    ${d.tipo==='recado'?html`<p class="nota">Te sale en Hoy hasta que lo marques como hecho.</p>`:html`${d.tipo==='falta'&&html`<p class="nota">Queda en Encargos, en la pestaña Faltas.</p>`}<div class="campo"><span>${d.tipo==='reparacion'?'A qué taller':'A quién se le pide'}</span><div class="ops">${P.slice(0,12).map(p=>html`<button class=${d.prov===p?'on':''} onClick=${()=>sd({...d,prov:d.prov===p?'':p})}>${p}</button>`)}</div><input id="otroprov" aria-label=${d.tipo==='reparacion'?'Otro taller':'Otro proveedor'} placeholder=${d.tipo==='reparacion'?'Otro taller':'Otro proveedor'} value=${P.slice(0,12).includes(d.prov)?'':d.prov} onInput=${e=>sd({...d,prov:e.target.value})}/></div>`}
+    ${d.tipo==='recado'?html`<div class="campo"><span>Para quién</span><div class="ops">${PARA().map(([k,n])=>html`<button class=${(d.para||yoMismo())===k?'on':''} onClick=${()=>sd({...d,para:k})}>${n}</button>`)}</div></div><p class="nota">${(d.para||yoMismo())===yoMismo()?'Te sale en Hoy hasta que lo marques como hecho.':`Le sale en Hoy${d.para==='tienda'?' a toda la tienda':' a '+nomDe(d.para)} hasta que se marque como hecho. ${dias(LANZA)>0&&d.para!=='andres'?`Hasta el 2 de enero no lo ve: sigue con la app de siempre.`:'Si tiene los avisos puestos, le suena el móvil.'}`}</p>`:html`${d.tipo==='falta'&&html`<p class="nota">Queda en Encargos, en la pestaña Faltas.</p>`}<div class="campo"><span>${d.tipo==='reparacion'?'A qué taller':'A quién se le pide'}</span><div class="ops">${P.slice(0,12).map(p=>html`<button class=${d.prov===p?'on':''} onClick=${()=>sd({...d,prov:d.prov===p?'':p})}>${p}</button>`)}</div><input id="otroprov" aria-label=${d.tipo==='reparacion'?'Otro taller':'Otro proveedor'} placeholder=${d.tipo==='reparacion'?'Otro taller':'Otro proveedor'} value=${P.slice(0,12).includes(d.prov)?'':d.prov} onInput=${e=>sd({...d,prov:e.target.value})}/></div>`}
     ${['pedido','reparacion'].includes(d.tipo)&&html`<div class="ops"><button class=${d.ya?'on':''} onClick=${()=>sd({...d,ya:!d.ya})}>${d.ya?'✓ ':''}${d.tipo==='pedido'?'Ya lo he pedido':'Ya está en el taller'}</button></div>`}
     <button class="bt f g t" onClick=${guarda}>Guardar</button></div>`}</div></div>`}

@@ -124,7 +124,7 @@ export function MenuCuenta({ className = '', lateral = false }: { className?: st
             {rol === 'admin' && <button onClick={() => setModal('codigos')}><Users size={18} /> Códigos de acceso</button>}
             {rol === 'admin' && <button onClick={() => ir('/ajustes')}><SlidersHorizontal size={18} /> Márgenes y precios<ChevronRight size={16} /></button>}
             {version27.puede() && (
-              <button onClick={() => version27.poner(true)}><Palette size={18} /> Probar la versión 2027<small>solo la ves tú</small></button>
+              <button onClick={() => version27.poner(true)}><Palette size={18} /> Ir a la versión 2027<small>la app nueva</small></button>
             )}
             {puedeCambiarDiseno() && (
               <button onClick={() => cambiarDiseno(!disenoNuevo())}>

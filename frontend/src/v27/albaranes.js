@@ -2,11 +2,11 @@
 import { Escena, tocaOro } from './pegatinas.js';
 import { pega, facturo } from './album.js';
 import { haySalva } from './salva.js';
-import { html, S, U, pon, haz, trae, avisa, hoja, cierra, pregunta, fijaHoja, ir, volver, cambia, ruta, fuera, api, Ico, Cab, Enc, Fila, Seccion, Largo, Vacio, Girando, useState, useRef, useEffect, cli, pl, ud, fCorta, fecha, mes, hace, casa, tel, eur, yo, copiar, waUrl, imprime } from './nucleo.js';
+import { html, S, U, pon, haz, trae, avisa, quitaAviso, hoja, cierra, pregunta, fijaHoja, ir, volver, cambia, ruta, fuera, api, Ico, Cab, Enc, Fila, Seccion, Largo, Vacio, Girando, useState, useRef, useEffect, cli, pl, ud, fCorta, fecha, mes, hace, casa, tel, eur, yo, copiar, waUrl, imprime, esMelchor } from './nucleo.js';
 import { FilaEnc } from './encargos.js';
 import { agruparObras } from '../lib/obras';
 import { firmaGuardada, ponerEnCola, sinRed, reintentarFirma, descartarFirma } from '../lib/offline';
-import { firmaSinRed } from '../lib/offlineCargas';
+import { firmaSinRed, firmaEnCola } from '../lib/offlineCargas';
 import { TopazPad } from '../components/TopazPad';
 const TV=['firmas'];
 const v=id=>S.ventas.find(x=>x.id===id);
@@ -54,7 +54,9 @@ export const Papel=({x})=>html`<div class="papeles">${Array.from({length:Math.mi
 const Hoja1=({src,n})=>{const [e,se]=useState(0);return html`<div class=${'papel-i'+(e===1?' ya':'')}>${e===2?html`<p class="nota">No se pudo ver la hoja ${n}. Comprueba la conexión.</p>`:html`<img src=${src} alt=${'Hoja '+n+' del albarán'} onLoad=${()=>se(1)} onError=${()=>se(2)}/>`}</div>`};
 /* Si alguien deja un albarán abierto y se va, a los dos minutos vuelve solo a la lista */
 export function useReposo(seg,fn,k){useEffect(()=>{let t;const r=()=>{clearTimeout(t);t=setTimeout(()=>haySalva()?r():fn(),seg*1000)};/* con el salvapantallas puesto, espera: al tocar se vuelve a lo que se estaba viendo */const ev=['pointerdown','keydown','scroll','input','cf-despierta'];ev.forEach(e=>addEventListener(e,r,{passive:true}));r();return()=>{clearTimeout(t);ev.forEach(e=>removeEventListener(e,r))}},[k])}
-const NoAlb=({t='Albaranes',p='albaranes'})=>html`<${Cab} atras=${t} padre=${p} t=""/><div class="pag main"><p class="tar">${S.listo?'Ese albarán ya no está.':'Buscando…'}</p></div>`;
+/* A dónde se vuelve: la tienda, a sus albaranes; Melchor, a Hoy */
+const lista=()=>esMelchor()?'hoy':'albaranes';
+const NoAlb=({t=esMelchor()?'Hoy':'Albaranes',p=lista()})=>html`<${Cab} atras=${t} padre=${p} t=""/><div class="pag main"><p class="tar">${S.listo?'Ese albarán ya no está.':'Buscando…'}</p></div>`;
 const sinCliente=x=>x.cli==='sin_nombre';
 export function Albaran({p}){const x=v(p);const [ver,sv]=useState(false);useReposo(120,()=>{if(!U.hoja)cambia('albaranes')},p);if(!x)return html`<${NoAlb}/>`;const c=cli(x.cli);const L=porFirmar(),i=L.findIndex(y=>y.id===x.id),sig=L[i+1]||L.find(y=>y.id!==x.id),g=guardada(x);
   return html`<${Cab} atras="Albaranes" padre="albaranes" t=${c.n} av=${c.n} sub=${`${x.num}${ob(x)} · ${eur(x.total)}`} der=${html`<button class="bt b" aria-label="Más opciones" onClick=${()=>masV(x)}><${Ico} n="tres"/></button>`}/><div class="pag main"><div class=${'cuerpo '+(x.firmado?'':'lado')}>
@@ -77,17 +79,19 @@ export const mete=async(cid,L)=>{try{const r=(await api.cargaDesdeAlbaranes(L.ma
 /* ── Firmar: pantalla para el cliente, sin menú ni precios ── */
 /* p: «v12» un albarán, «e34» una entrega de una carga */
 const entrega=p=>{if(!/^e\d+$/.test(p))return null;for(const c of S.cargas)for(const e of c.ent)if('e'+e.id===p)return{c,e};return null};
-const esPC=()=>matchMedia('(pointer: fine)').matches;
+const esPC=()=>!esMelchor()&&matchMedia('(pointer: fine)').matches;
 export function Firma({p}){const en=entrega(p),x=en?null:v(p),c=en?cli(en.e.cli):cli(x?.cli),hay0=!!(x||en);const [n,sn]=useState(''),[hay,sh]=useState(false),[ver,sv]=useState(false),[va,sva]=useState(false),[pu,spu]=useState([]);const cv=useRef(),tr=useRef([]),tz=useRef();
   /* En el ordenador, la tableta de firma Topaz si está; si no, el ratón */
   const el=()=>{try{return localStorage.getItem('modoFirma')}catch{return null}};const [tab,stab]=useState(()=>esPC()&&el()!=='pantalla');const pasa=t=>{stab(t);sh(false);tr.current=[];try{localStorage.setItem('modoFirma',t?'tableta':'pantalla')}catch{}};
   const antes=[...new Set([...pu,...(en?en.e.firmantes:[]),...S.ventas.filter(y=>y.cli===c.id&&y.firmado&&!y.firmado.sin).map(y=>y.firmado.quien)])];const num=en?en.e.num:x?.num;
+  /* El aviso de lo anterior no tapa la pantalla del cliente */
+  useEffect(()=>{if(U.aviso)quitaAviso()},[]);
   useEffect(()=>{if(hay0)sn(c.n);if(x)api.getFirma(x.nid).then(r=>spu(r.data.firmantes||[])).catch(()=>{})},[p,hay0]);
   /* Que no se apague la pantalla mientras firma */
   useEffect(()=>{const e=cv.current;if(!e)return;const ctx=e.getContext('2d');const aj=()=>{const r=e.getBoundingClientRect(),d=devicePixelRatio||1;e.width=r.width*d;e.height=r.height*d;pin()};const pin=()=>{const d=devicePixelRatio||1;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,e.width,e.height);ctx.lineWidth=3.4;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle='#0B1F4B';for(const t of tr.current){ctx.beginPath();ctx.moveTo(...t[0]);if(t.length<3)ctx.lineTo(t[0][0]+.1,t[0][1]);for(let i=1;i<t.length-1;i++)ctx.quadraticCurveTo(...t[i],(t[i][0]+t[i+1][0])/2,(t[i][1]+t[i+1][1])/2);ctx.stroke()}};
     let on=null;const pt=a=>{const r=e.getBoundingClientRect();return[a.clientX-r.left,a.clientY-r.top]};const dn=a=>{a.preventDefault();e.setPointerCapture?.(a.pointerId);on=[pt(a)];tr.current.push(on);sh(true);pin()},mv=a=>{if(!on)return;on.push(pt(a));pin()},up=()=>{on=null};
     e.addEventListener('pointerdown',dn);e.addEventListener('pointermove',mv);e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up);const ro=new ResizeObserver(aj);ro.observe(e);e._pin=pin;return()=>ro.disconnect()},[p,tab,hay0]);
-  useReposo(180,()=>{if(!tr.current.length&&!hay&&!U.hoja)cambia(en?'carga-'+en.c.id:'albaranes')},p+hay);
+  useReposo(180,()=>{if(!tr.current.length&&!hay&&!U.hoja)cambia(en?'carga-'+en.c.id:lista())},p+hay);
   if(!hay0)return html`<${NoAlb}/>`;
   const recorte=()=>{const e=cv.current,m=document.createElement('canvas'),d=devicePixelRatio||1,P=tr.current.flat(),X=P.map(a=>a[0]),Y=P.map(a=>a[1]),x0=Math.max(0,Math.min(...X)-8),y0=Math.max(0,Math.min(...Y)-8),w=Math.min(e.width/d-x0,Math.max(...X)-x0+8),h=Math.min(e.height/d-y0,Math.max(...Y)-y0+8);m.width=Math.max(1,Math.round(w*d));m.height=Math.max(1,Math.round(h*d));m.getContext('2d').drawImage(e,x0*d,y0*d,w*d,h*d,0,0,m.width,m.height);return new Promise(r=>m.toBlob(r,'image/png'))};
   const listo=async()=>{if(va)return;const quien=n.trim();if(!quien)return avisa('Falta el nombre de quien firma');if(!tab){const P=tr.current.flat(),X=P.map(a=>a[0]),Y=P.map(a=>a[1]);if(!P.length||Math.max(...X)-Math.min(...X)<15&&Math.max(...Y)-Math.min(...Y)<15)return avisa('Falta la firma')}
@@ -96,7 +100,7 @@ export function Firma({p}){const en=entrega(p),x=en?null:v(p),c=en?cli(en.e.cli)
     try{if(en){await api.firmarEntregaCarga(en.e.id,blob,quien,'',{cargadas});en.e.hecho={quien,dia:0};if(en.e.v){const y=v(en.e.v);if(y&&!en.e.cambiado)y.firmado={quien,dia:0,at:'z'}}}else{const r=(await api.signFirma(x.nid,blob,quien,'')).data;x.firmado={quien,dia:0,at:r.signed_at};x.pags=r.page_count||x.pags;x.status='firmado'}bien();trae('firmas',...(en?['cargas']:[]))}
     catch(err){if(sinRed(err)){try{if(en)await firmaSinRed({entregaId:en.e.id,ordenId:en.c.nid,cliente:en.e.cliente,nombre:quien,dni:'',cargadas},blob,null);else await ponerEnCola({id:x.nid,numero:x.num,cliente:c.n},blob,quien,'');bien(true);return}catch(e2){avisa(e2.message+'. No hay cobertura: vuelve a intentarlo cuando haya señal.',null,true)}}else avisa(api.describeApiError(err),null,true);sva(false)}};
   const borra=()=>{if(tab)tz.current?.clear();else{tr.current=[];cv.current?._pin()}sh(false)};
-  return html`<section class="firma"><header><button class="atras" aria-label="Dejarlo" onClick=${()=>volver(en?'carga-'+en.c.id:'albaranes')}><${Ico} n="x" t=${24}/></button><span>${num}</span>${esPC()&&html`<button class="bt lin" onClick=${()=>pasa(!tab)}>${tab?'Firmar con el ratón':'Firmar en la tableta Topaz'}</button>`}</header>
+  return html`<section class="firma"><header><button class="atras" aria-label="Dejarlo" onClick=${()=>volver(en?'carga-'+en.c.id:lista())}><${Ico} n="x" t=${24}/></button><span>${num}</span>${esPC()&&html`<button class="bt lin" onClick=${()=>pasa(!tab)}>${tab?'Firmar con el ratón':'Firmar en la tableta Topaz'}</button>`}</header>
    <div class="firma-t"><h1>Firma, por favor</h1><p>${c.n}${en?(en.e.obra?' · '+en.e.obra:''):x.obra?' · '+x.obra:''} <button onClick=${()=>sv(!ver)}>${ver?'Cerrar':'Ver el albarán'}</button></p>${ver&&(en?html`<ul>${en.e.lin.map(l=>html`<li><b>${ud(l)}</b>${l.d}</li>`)}</ul>`:html`<div class="firma-p"><${Papel} x=${x}/></div>`)}</div>
    ${tab?html`<div class="firma-c tz"><${TopazPad} ref=${tz} onChange=${sh} onSinTableta=${()=>{if(el()!=='tableta'){stab(false)}}} onUsarRaton=${()=>pasa(false)}/>${hay&&html`<button onClick=${borra}>Borrar</button>`}</div>`
    :html`<div class="firma-c"><canvas ref=${cv} aria-label="Firma aquí"></canvas>${!hay&&html`<span>Firma aquí${esPC()?'':' con el dedo'}</span>`}${hay&&html`<button onClick=${borra}>Borrar</button>`}</div>`}
@@ -105,17 +109,20 @@ export function Firma({p}){const en=entrega(p),x=en?null:v(p),c=en?cli(en.e.cli)
 /* ── Firmado: su pegatina, botones rápidos y se va sola. El albarán ya no se ve ── */
 let recien={};
 const Cuenta=({s,k})=>html`<span class="cta" key=${k}><i style=${`animation-duration:${s}s`}></i></span>`;
-export function Firmado({p}){const x=v(p),en=x?S.cargas.flatMap(c=>c.ent.map(e=>({c,e}))).find(a=>a.e.v===p):entrega(p),yo_=recien.p===p;const [f,sf]=useState('copia'),[via,sw]=useState(null),[pide,sp]=useState(null),[dato,sd]=useState(''),[esp,se]=useState(null);const c=cli(x?.cli||en?.e.cli);
-  const g=en&&(yo_||en.c.ent.some(e=>!e.hecho))?en.c:null;const pend=g?g.ent.filter(e=>!e.hecho&&e.v!==p&&'e'+e.id!==p):porFirmar().filter(y=>y.id!==p&&!guardada(y));const sig=pend[0];
-  const casa0=()=>g?'carga-'+g.id:'albaranes';const sal=()=>cambia(casa0());const num=x?.num||en?.e.num;
-  useReposo(60,()=>{if(f==='copia'&&!esp){sal();if(yo_&&!recien.cola)avisa(`${num}, firmado. Falta darle la copia`)}},p+f+esp);
+const enCola=e=>{const f=firmaEnCola(e.id);return !!f&&!f.error};
+export function Firmado({p}){const x=v(p),en=x?S.cargas.flatMap(c=>c.ent.map(e=>({c,e}))).find(a=>a.e.v===p):entrega(p),yo_=recien.p===p;const [f,sf]=useState('copia'),[via,sw]=useState(null),[pide,sp]=useState(null),[dato,sd]=useState(''),[esp,se]=useState(null);const c=cli(x?.cli||en?.e.cli),mel=esMelchor(),[ct,sct]=useState({});if(mel){c.tel||=ct.tel||'';c.correo||=ct.correo||''}
+  const g=en&&(yo_||en.c.ent.some(e=>!e.hecho))?en.c:null;const pend=g?g.ent.filter(e=>!e.hecho&&!enCola(e)&&e.v!==p&&'e'+e.id!==p):mel?[]:porFirmar().filter(y=>y.id!==p&&!guardada(y));const sig=pend[0];
+  const casa0=()=>g&&(!mel||pend.length)?'carga-'+g.id:lista();const sal=()=>cambia(casa0());const num=x?.num||en?.e.num;
+  useReposo(60,()=>{if(f==='copia'&&!esp){sal();if(yo_&&!recien.cola&&!mel)avisa(`${num}, firmado. Falta darle la copia`)}},p+f+esp);
+  /* Melchor no tiene la agenda de la tienda: el móvil y el correo de este cliente, al acabar de firmar */
+  useEffect(()=>{if(mel&&x)api.getFirmaContacto(x.nid).then(({data:d})=>{sct({tel:(d.telefono||'').replace(/\D/g,'').slice(-9),correo:d.email||''});if(d.auto_email&&d.email&&yo_&&!recien.cola){sw('correo');sf('hecho')}}).catch(()=>{})},[]);
   /* A quien siempre se le manda por correo, sale solo al firmar */
   useEffect(()=>{if(yo_&&x&&c.auto&&c.correo&&!recien.cola&&f==='copia'){sw('correo');sf('hecho')}if(yo_&&recien.cola)sf('cola')},[]);
   useEffect(()=>{if(f==='copia')return;const t=setTimeout(sal,f==='cola'?12000:8000);return()=>clearTimeout(t)},[f]);
   const esc=f!=='hecho'?(g?'entregado':'firmado'):{papel:'impreso',whatsapp:'avion',correo:'avion',no:'guardado'}[via],nueva=f!=='copia'||yo_;
   useEffect(()=>{if(nueva)pega(esc==='firmado'&&recien.oro?'m-oro':'m-'+esc)},[esc]);
   if(!x&&!en)return html`<${NoAlb}/>`;
-  const contacto=d=>{const id=x?.nid||c.nota;if(id)return api.putFirmaContacto(id,d).then(()=>trae('contactos'))};
+  const contacto=d=>{const id=x?.nid||c.nota;if(id)return api.putFirmaContacto(id,d).then(()=>mel||trae('contactos'))};
   const da=async(k,valor)=>{if(!x&&k!=='papel'&&k!=='no')return avisa('Esta entrega no tiene albarán: imprime la hoja');if(k==='whatsapp'&&!c.tel&&!valor||k==='correo'&&!c.correo&&!valor)return sp(k);
     let win=null;try{if(k==='whatsapp')win=window.open('','_blank');se(k);
       if(k==='papel'){if(x){await imprime(Array.from({length:x.pags},(_,i)=>pagina(x,i+1,200)));await api.marcarFirma(x.nid,{copia:true})}else fuera(api.hojaEntregaUrl(en.e.id))}
@@ -124,14 +131,15 @@ export function Firmado({p}){const x=v(p),en=x?S.cargas.flatMap(c=>c.ent.map(e=>
       if(k==='no'&&x){await api.updateFirma(x.nid,{nota:'No quiso copia'});await api.marcarFirma(x.nid,{copia:true})}
       if(x&&k!=='no'&&/^No quiso/.test(x.nota))await api.updateFirma(x.nid,{nota:''});
       if(x){x.copia=k;if(k!=='no')c.copia=k}sw(k);sp(null);sf('hecho');trae('firmas','contactos')}catch(e){win?.close();avisa(e.response||!e.message?api.describeApiError(e):e.message,null,true)}se(null)};
-  const O=[['papel','imp','Imprimir','Sale por la impresora'],['whatsapp','wa','WhatsApp',c.tel?tel(c.tel):'Pide el móvil'],['correo','mail','Correo',c.correo||'Pide el correo'],['no','ok','No quiere copia','Solo queda guardado']];const ord=c.copia?[...O.filter(o=>o[0]===c.copia),...O.filter(o=>o[0]!==c.copia)]:O;
+  /* Desde el camión no hay impresora: o se le manda, o se la da la tienda (queda «Sin copia» y Patricia la ve) */
+  const O=mel?[['whatsapp','wa','WhatsApp',c.tel?tel(c.tel):'Pide el móvil'],['correo','mail','Correo',c.correo||'Pide el correo']]:[['papel','imp','Imprimir','Sale por la impresora'],['whatsapp','wa','WhatsApp',c.tel?tel(c.tel):'Pide el móvil'],['correo','mail','Correo',c.correo||'Pide el correo'],['no','ok','No quiere copia','Solo queda guardado']];const ord=c.copia?[...O.filter(o=>o[0]===c.copia),...O.filter(o=>o[0]!==c.copia)]:O;
   const T={papel:['Recoge la copia','Está saliendo por la impresora.'],whatsapp:['Copia preparada',`En WhatsApp, para el ${tel(c.tel)}. Dale a enviar.`],correo:['Copia mandada',`Al correo ${c.correo}.`],no:['Listo','Queda guardado, sin copia.']}[via]||[];
   return html`<section class="hecho-f"><div class="hecho-in"><${Escena} key=${f} k=${esc} img=${yo_?recien.img:null} firma=${yo_?recien.trazos:null} oro=${yo_&&recien.oro} quieto=${!nueva}/><h1>${f==='hecho'?T[0]:g?'Entregado':'Firmado'}</h1>
    ${f==='copia'?html`<p>${(yo_?recien.quien:x?.firmado?.quien||en?.e.hecho?.quien)||c.n} · ${num}</p>
      ${esp?html`<${Girando} t=${{papel:'Preparando la copia…',whatsapp:'Preparando el enlace…',correo:'Mandando el correo…',no:'Guardando…'}[esp]}/>`:pide?html`<form class="pide" onSubmit=${e=>{e.preventDefault();const d=dato.trim();if(pide==='correo'?/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d):d.replace(/\D/g,'').length>=9)da(pide,pide==='correo'?d:d.replace(/\D/g,''));else avisa(pide==='correo'?'Ese correo no está completo':'Faltan cifras en el móvil')}}><label class="campo"><span>${pide==='correo'?'Su correo':'Su móvil'}</span><input id="dato" autofocus inputmode=${pide==='correo'?'email':'tel'} value=${dato} onInput=${e=>sd(e.target.value)}/></label><div class="bts"><button type="button" class="bt" onClick=${()=>sp(null)}>Atrás</button><button class="bt f">Mandar</button></div></form>`
      :html`<h2>¿Cómo quiere la copia?</h2><div class="copias">${ord.map(([k,i,t,d],j)=>html`<button class=${c.copia===k&&j===0?'pref':''} onClick=${()=>da(k)}><${Ico} n=${i} t=${26}/><b>${t}</b><span>${c.copia===k&&j===0?'Como siempre':d}</span></button>`)}</div>`}
-     ${!esp&&html`<button class="bt lin" onClick=${sal}>Dejarlo para luego</button><${Cuenta} s=${60} k=${'a'+pide}/>`}`
-   :html`<p>${f==='cola'?'No hay cobertura: la firma está guardada en este aparato y se envía sola en cuanto vuelva.':T[1]}</p><div class="hecho-b">${sig&&html`<button class="bt f g t" onClick=${()=>cambia(g?'carga-'+g.id:'firma-'+sig.id)}>${g?'Siguiente entrega':'Firmar el siguiente'}</button>`}<button class="bt g t" onClick=${sal}>Volver a la lista</button></div><${Cuenta} s=${f==='cola'?12:8} k="b"/>`}</div></section>`}
+     ${!esp&&(mel&&!pide?html`<button class="bt f g t" onClick=${sal}>${pend.length?'Seguir: se la da la tienda':'Terminar: se la da la tienda'}</button>`:html`<button class="bt lin" onClick=${sal}>Dejarlo para luego</button>`)}${!esp&&html`<${Cuenta} s=${60} k=${'a'+pide}/>`}`
+   :html`<p>${f==='cola'?'No hay cobertura: la firma está guardada en este aparato y se envía sola en cuanto vuelva.':T[1]}</p><div class="hecho-b">${sig&&html`<button class="bt f g t" onClick=${()=>cambia(g?'carga-'+g.id:'firma-'+sig.id)}>${g?'Siguiente entrega':'Firmar el siguiente'}</button>`}<button class="bt g t" onClick=${sal}>${mel?'Volver a Hoy':'Volver a la lista'}</button></div><${Cuenta} s=${f==='cola'?12:8} k="b"/>`}</div></section>`}
 
 /* ── Todo lo de un cliente ── */
 export function Clientes(){const [q,sq]=useState('');const L=S.clientes.filter(c=>!q||casa(c.n+' '+c.tel+' '+c.obras.join(' '),q)).map(c=>[c,Object.values(pendDe(c)).reduce((a,x)=>a+x.length,0)]).sort((a,b)=>!!b[1]-!!a[1]||a[0].n.localeCompare(b[0].n,'es')).map(a=>a[0]);return html`<${Cab} atras="Más" padre="mas" t="Clientes"/><div class="pag main"><div class="cuerpo"><div class="bus"><label><${Ico} n="lupa" t=${20}/><input id="buscacli" type="text" aria-label="Buscar un cliente" placeholder="Nombre, teléfono u obra" value=${q} onInput=${e=>sq(e.target.value)}/></label></div>${S.listo?html`<div class="pila"><${Largo} key=${q} items=${L} n=${30} cols pinta=${c=>html`<${FilaCli} key=${c.id} c=${c}/>`}/></div>`:html`<${Girando} t="Buscando los clientes…"/>`}</div></div>`}

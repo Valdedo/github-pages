@@ -3,6 +3,7 @@
 import { html, S, U, pon, Cab, Seccion, momento, avisa, cierra, ir, Ico, pl, fCorta, useState, useEffect, useRef, api } from './nucleo.js';
 import { arranque, conArranque, SORPRESAS } from './pegatinas.js';
 import { FAMILIAS, TODAS, POR, HUECO, foto } from './coleccion.js';
+import { enTienda } from './nucleo.js';
 import './album.css';
 
 /* ── Lo que lleva cada uno. En el aparato: { v: veces, f: día, a: sobre abierto }; antes era un 1 ── */
@@ -11,8 +12,9 @@ const manda = d => api.api.post('/api/v27/album', d).catch(() => { /* sin cobert
 const cambiaA = (k, d) => pon(s => { s.album = { ...s.album, [k]: { ...de(k), ...d } }; });
 export const cerrados = () => TODAS.filter(x => de(x.k) && !de(x.k).a);
 export const pegadas = () => TODAS.filter(x => de(x.k)?.a).length;
+/* El álbum es de Andrés y de la tienda. A Melchor y a Manolo les salen las animaciones, pero no sobres: menos cosas en la pantalla */
 export const pega = k => {
-  if (!POR.has(k)) return; const x = de(k);
+  if (!POR.has(k) || !enTienda()) return; const x = de(k);
   cambiaA(k, x ? { v: x.v + 1 } : { v: 1, a: 0, f: new Date().toISOString() }); manda({ clave: k, suma: 1 });
   if (!x) { U.sobre = k; U.pinta(); }
   if (/^m-(firmado|oro|entregado)$/.test(k)) { const n = ['m-firmado', 'm-oro', 'm-entregado'].reduce((a, y) => a + (de(y)?.v || 0), 0); if (n >= 25) una('firmas25'); if (n >= 100) una('firmas100'); }
@@ -27,6 +29,7 @@ export const deshizo = () => { if (toca(6)) una('trasgu'); };
 /* Lo del servidor y lo del aparato se juntan una vez, al abrir */
 let juntando = null;
 const junta = () => juntando ||= (async () => {
+  if (!enTienda()) return;
   try {
     const L = (await api.api.get('/api/v27/album')).data, M = new Map(L.map(x => [x.clave, x]));
     for (const k of Object.keys(S.album || {})) { const x = de(k), y = M.get(k); if (POR.has(k) && (!y || y.veces < x.v || x.a && !y.abierta)) await manda({ clave: k, veces: x.v, abierta: !!x.a }); }
@@ -35,13 +38,13 @@ const junta = () => juntando ||= (async () => {
 })();
 
 /* ── Cuándo sale cada una ── */
-/* Al abrir la app: la animación que toque y, a veces, algo más */
-export const alAbrir = () => {
+/* Al abrir la app: la animación que toque y, a veces, algo más. fin: cuando la animación ya no tapa la pantalla */
+export const alAbrir = fin => {
   let ya = false; try { ya = sessionStorage.getItem('cfArrancado27') === '1'; sessionStorage.setItem('cfArrancado27', '1'); } catch { /* nada */ }
-  junta(); if (ya) return;
+  junta(); if (ya) return fin?.();
   const luego = () => { const d = new Date(), h = d.getHours(), w = d.getDay(); if (h >= 5 && h < 8) una('gallo'); if (h >= 23 || h < 5) una('buho'); if (w === 5 && h >= 17) una('viernes'); if (w === 6 && h >= 8 && h < 14) una('sabado'); if (matchMedia('(prefers-color-scheme: dark)').matches) una('luna'); if (toca(18)) una('gato'); if (toca(30)) una('xana'); if (toca(30)) una('nuberu'); };
   const f = () => junta().then(luego);
-  if (conArranque()) arranque({ fin: k => { pega(k); f(); } }); else f();
+  if (conArranque()) arranque({ fin: k => { pega(k); f(); fin?.(); } }); else { f(); fin?.(); }
 };
 /* Con cada repaso de los datos: ¿no queda nada pendiente?, ¿se acaba de terminar una compra? */
 let porColocar = null;

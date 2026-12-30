@@ -3,7 +3,7 @@ import * as api from '../api/client';
 import { getPersona, getYo, getRol } from '../auth';
 import { armar } from './datos.js';
 
-export const U = { hoja: null, aviso: null, momento: null, pinta: () => {} };
+export const U = { hoja: null, aviso: null, momento: null, hola: null, pinta: () => {} };
 
 /* ── Lo de este aparato: la cuenta, lo último mirado, las etiquetas y el álbum ── */
 const CLAVE = 'cf27';
@@ -48,7 +48,7 @@ const PIDE = {
   reparaciones: async () => { R.reparaciones = (await api.listRepairs()).data; },
   notas: async () => { R.notas = (await api.api.get('/api/v27/notas')).data; },
   patatas: async () => { R.patatas = (await api.getPatatas()).data; },
-  cargas: async () => { R.cargas = (await api.listarCargas()).data; },
+  cargas: async () => { R.cargas = (await (getRol() === 'reparto' ? api.paraCargar() : api.listarCargas())).data; },
   compras: async () => { R.compras = (await api.listDocuments()).data; },
   basura: async () => { R.basura = (await api.api.get('/api/v27/papelera')).data; },
   turnos: async () => {
@@ -66,12 +66,16 @@ export const verTramo = desde => {
   leeCuadrante(desde).then(() => { armar(R, S); U.pinta(); }).catch(() => {}).finally(() => pidiendo.delete(desde));
 };
 
-export const TODO = Object.keys(PIDE);
+/* Cada uno pide solo lo suyo (el servidor no le daría lo demás) */
+const LO_SUYO = { reparto: ['firmas', 'cargas', 'notas', 'turnos'], consulta: ['venc'], tienda: Object.keys(PIDE).filter(k => k !== 'venc') };
+export const TODO = LO_SUYO[getRol()] || Object.keys(PIDE);
 let ultima = 0;
+/* Vuelve a armar las pantallas con lo guardado en el aparato (marcas y firmas sin cobertura), sin pedir nada */
+export const reponCola = () => { armar(R, S); U.pinta(); };
 export const haceDe = () => Date.now() - ultima;
 /* Trae del servidor lo que se le diga y repinta. Si algo falla, se queda lo que ya había. */
 export async function trae(...que) {
-  const k = que.length ? que : TODO;
+  const k = que.length ? que.filter(x => TODO.includes(x)) : TODO;
   const r = await Promise.allSettled(k.map(x => PIDE[x]()));
   const mal = r.filter(x => x.status === 'rejected');
   if (k.length === TODO.length) {

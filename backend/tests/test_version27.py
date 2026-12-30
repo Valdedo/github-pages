@@ -117,12 +117,71 @@ def test_quitar_repetida_y_volver(venc, db):
     assert client.post("/api/v27/vencimientos/corregir", json={"file_id": "zz", "estado": "ok"}).status_code == 404
 
 
-def test_solo_andres(client, monkeypatch):
-    monkeypatch.setattr(acc, "config", lambda: {"x": 1})
-    for rol, bien in (("tienda", 403), ("admin", 200)):
-        monkeypatch.setattr(acc, "sesion", lambda t, rol=rol: {"rol": rol, "persona": rol})
-        for r in ("notas", "papelera", "contactos", "vencimientos", "album"):
-            assert client.get(f"/api/v27/{r}").status_code == bien, (rol, r)
-    for rol in ("reparto", "consulta", "pda"):
-        monkeypatch.setattr(acc, "sesion", lambda t, rol=rol: {"rol": rol, "persona": rol})
-        assert client.get("/api/v27/notas").status_code == 403
+GENTE = {"andres": "admin", "patricia": "tienda", "oscar": "tienda", "tienda": "tienda", "melchor": "reparto", "manolo": "consulta", "pda": "pda"}
+
+
+@pytest.fixture
+def como(client, monkeypatch):
+    """`como("melchor")`: las peticiones van con su código. Apunta los avisos al móvil en vez de mandarlos."""
+    monkeypatch.setattr(acc, "config", lambda fresh=False: {"x": 1})
+    client.avisos = []
+    monkeypatch.setattr(version27.push_service, "avisar", lambda filtro, titulo, texto, *a, **k: client.avisos.append((filtro, titulo, texto)))
+
+    def soy(p):
+        monkeypatch.setattr(acc, "sesion", lambda t: {"rol": GENTE[p], "persona": p})
+        return client
+    return soy
+
+
+def test_cada_uno_lo_suyo(como):
+    puede = {"notas": "andres patricia oscar tienda melchor", "papelera": "andres patricia oscar tienda", "contactos": "andres patricia oscar tienda",
+             "album": "andres patricia oscar tienda", "vencimientos": "andres manolo", "lanzamiento": "andres"}
+    for p in GENTE:
+        for r, quienes in puede.items():
+            assert como(p).get(f"/api/v27/{r}").status_code == (200 if p in quienes.split() else 403), (p, r)
+    for p in ("patricia", "melchor", "manolo"):
+        c = como(p)
+        assert c.post("/api/v27/vencimientos/corregir", json={"file_id": "a", "estado": "ok"}).status_code == 403
+        assert c.put("/api/v27/lanzamiento", json={"persona": "melchor", "modo": "no"}).status_code == 403
+    for p in ("melchor", "manolo"):
+        assert como(p).post("/api/v27/notas", json={"tipo": "falta", "texto": "x"}).status_code == 403
+        assert como(p).post("/api/v27/papelera/1/recuperar").status_code == 403
+
+
+def test_recados_a_quien_van(como):
+    manda = lambda de, para, txt: como(de).post("/api/v27/notas", json={"tipo": "recado", "texto": txt, "para": para}).json()
+    ve = lambda p: {n["texto"] for n in como(p).get("/api/v27/notas").json()}
+    manda("andres", None, "mío")
+    r = manda("andres", "melchor", "gasoil")
+    manda("patricia", "oscar", "llaves")
+    manda("oscar", "tienda", "todos")
+    como("andres").post("/api/v27/notas", json={"tipo": "falta", "texto": "espuma"})
+    assert ve("andres") == {"mío", "gasoil", "todos", "espuma"}
+    assert ve("patricia") == {"llaves", "todos", "espuma"}
+    assert ve("tienda") == {"llaves", "todos", "espuma"}        # el ordenador compartido
+    assert ve("melchor") == {"gasoil"}
+    # Al móvil le suena a quien va, no a quien lo manda; lo propio no avisa
+    c = como("andres")
+    assert [(t, x) for _, t, x in c.avisos] == [("Recado de Andrés", "gasoil"), ("Recado de Patricia", "llaves"), ("Recado de Oscar", "todos")]
+    sub = lambda p: type("S", (), {"persona": None if p == "tienda" else p, "rol": GENTE[p]})()
+    assert [p for p in GENTE if c.avisos[0][0](sub(p))] == ["melchor"]
+    assert [p for p in GENTE if c.avisos[2][0](sub(p))] == ["andres", "patricia", "tienda"]
+    # Melchor lo marca hecho, pero no lo cambia ni toca los de otros
+    m = como("melchor")
+    assert m.put(f"/api/v27/notas/{r['id']}", json={"texto": "otra cosa"}).status_code == 403
+    assert m.put(f"/api/v27/notas/{r['id']}", json={"hecho": True}).status_code == 200
+    assert ve("melchor") == set()
+    ajeno = next(n for n in como("oscar").get("/api/v27/notas").json() if n["texto"] == "todos")
+    assert como("melchor").put(f"/api/v27/notas/{ajeno['id']}", json={"hecho": True}).status_code == 404
+    assert como("andres").post("/api/v27/notas", json={"tipo": "recado", "texto": "x", "para": "nadie"}).status_code == 422
+
+
+def test_lanzamiento(como, db):
+    assert version27.lanzamiento_de(db, "patricia") == {"desde": "2027-01-02", "modo": None}
+    c = como("andres")
+    assert [p["id"] for p in c.get("/api/v27/lanzamiento").json()["personas"]] == ["patricia", "oscar", "tienda", "melchor", "manolo"]
+    for modo in ("ya", "no", "no", None, None):
+        d = c.put("/api/v27/lanzamiento", json={"persona": "melchor", "modo": modo}).json()
+        assert {p["id"]: p["modo"] for p in d["personas"]} == {"patricia": None, "oscar": None, "tienda": None, "melchor": modo, "manolo": None}
+        assert version27.lanzamiento_de(db, "melchor")["modo"] == modo
+    assert c.put("/api/v27/lanzamiento", json={"persona": "andres", "modo": "no"}).status_code == 422

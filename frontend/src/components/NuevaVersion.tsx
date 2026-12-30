@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { cola } from '../lib/offline';
 import { colaCargas } from '../lib/offlineCargas';
+import { accesoEstado } from '../api/client';
+import { getToken } from '../auth';
+import { guardarLanzamiento, version27 } from '../lib/version27';
 
 /** El archivo principal de la app que está cargado ahora (cambia de nombre con cada versión). */
 const actual = () => (document.querySelector('script[type="module"][src*="/assets/"]') as HTMLScriptElement | null)?.getAttribute('src') || '';
@@ -25,7 +28,8 @@ function sePuedeRecargar() {
   if (document.fullscreenElement) return false; // la tableta a pantalla completa: recargar la sacaría
   if (document.querySelector('.modal-overlay, .upload-overlay, [role="dialog"], .tuto')) return false;
   const a = document.activeElement;
-  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return false;
+  // El buscador de Inicio tiene siempre el cursor puesto en el ordenador: vacío no cuenta como estar escribiendo
+  if (a && (a.tagName === 'SELECT' || ((a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && (a as HTMLInputElement).value))) return false;
   return cola().length === 0 && colaCargas().length === 0;
 }
 
@@ -33,9 +37,11 @@ function sePuedeRecargar() {
  * Los ordenadores de la tienda tienen la app abierta todo el día: si se publica algo nuevo,
  * no lo verían hasta recargar. Cada pocos minutos (y al volver a la pestaña) se mira si hay
  * versión nueva y, si la hay, sale una barra para actualizar. Recarga sola si la app está en Inicio sin nada a medias.
+ * Lo mismo el día que le toca la versión 2027 (o si Andrés se la da o se la quita): también con la app abierta de la víspera.
  */
 export function NuevaVersion() {
   const [hay, setHay] = useState(false);
+  const conLa27 = useRef(version27.puesta());
   useEffect(() => {
     if (import.meta.env.DEV) return;
     const mia = actual();
@@ -43,16 +49,16 @@ export function NuevaVersion() {
     let parar = false;
     const mirar = async () => {
       if (parar || document.visibilityState !== 'visible' || !navigator.onLine) return;
+      const cambia = () => { if (sePuedeRecargar()) window.location.reload(); else setHay(true); };
+      if (getToken()) await accesoEstado().then(({ data }) => { if (data.rol) guardarLanzamiento(data.v27); }).catch(() => { /* a la próxima */ });
+      if (version27.puesta() !== conLa27.current) return cambia();
       try {
         const r = await fetch('/', { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
         if (!r.ok) return;
         const html = await r.text();
         const nueva = html.match(/<script[^>]+type="module"[^>]+src="([^"]*\/assets\/[^"]+)"/)?.[1]
           || html.match(/src="(\/assets\/index-[^"]+\.js)"/)?.[1];
-        if (nueva && nueva !== mia) {
-          if (sePuedeRecargar()) window.location.reload();
-          else setHay(true);
-        }
+        if (nueva && nueva !== mia) cambia();
       } catch { /* sin red: ya se mirará */ }
     };
     const t = setInterval(mirar, 5 * 60000);

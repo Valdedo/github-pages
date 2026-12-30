@@ -96,7 +96,7 @@ Usuarios (poco técnicos — todo debe entenderse sin explicación):
   se releyó la obra de todos los albaranes ya subidos (arreglo puntual `obra_v2` en `database.py`).
 
 ## Novedades y tutorial
-- `components/Novedades.tsx`: aviso que sale una vez por dispositivo al abrir la app (clave `cfNovedadesVistas` = `VERSION`);
+- (Versión de siempre; en la 2027 es la presentación de `v27/hola.js`.) `components/Novedades.tsx`: aviso que sale una vez por dispositivo al abrir la app (clave `cfNovedadesVistas` = `VERSION`);
   para avisar de cosas nuevas, cambiar `VERSION` y la lista `COSAS`. Última: `2026-12-16` (patatas de siembra; el botón grande lleva allí
   y el tutorial queda solo en el menú). Antes: `2026-11-19` (albaranes de compra nuevos para
   todos: subir varios, recibir mercancía, archivar o borrar varios). Antes: `2026-11-04` (entregar sin firma) y `2026-10-23` (tarifa de Inyectometal para todos;
@@ -881,11 +881,34 @@ código, para consultar precios y lo de compras.
   si el Android es anterior al 7.1 puede que ni abra la página (certificado de la web); si el lector no escribe en el cuadro, mirar
   en los ajustes del lector el modo «teclado» / «salida al foco».
 
-## Versión 2027 entera «En pruebas» (25/12/2026, **solo con el código de Andrés**)
+## Lanzamiento de la versión 2027 para todos (preparado el 30/12/2026; **cambia sola el 2 de enero de 2027**)
+Andrés: «prepara el lanzamiento para todos los usuarios, cada uno con sus características, para el dos de enero. Añade una breve introducción de los cambios».
+- **Cuándo y quién**: `lib/version27.ts` (`puesta()`), con el día que da el servidor en `/api/acceso/estado` y `/entrar` (`v27: {desde, modo}`; `DESDE` en
+  `api/version27.py`), guardado en el aparato (`cfV27`) para que valga sin cobertura. La misma cuenta está en el guion de `index.html`: cambiar los dos.
+  Con la app abierta de la víspera, `NuevaVersion` lo mira cada 5 min: recarga sola en Inicio sin nada a medias o saca la barra.
+- **Vuelta atrás sin publicar**: Andrés, Más → «Quién tiene la 2027» (`Lanza` en `mas.js`; tabla `version27_personas`, `GET/PUT /api/v27/lanzamiento`): a cada
+  uno se la adelanta («ya»), se la quita («no») o la deja para su día, y ve la presentación que le sale. Además, por aparato: Más → «Volver a la versión de siempre» (Andrés y la tienda).
+- **Qué ve cada uno** (`SUYO` y `menu` en `App27.js`; `rol()`, `enTienda()`, `esMelchor()`, `esManolo()` en `nucleo.js`; qué datos pide, `LO_SUYO` en `estado.js`). Lo que no es suyo lleva a su
+  primera pantalla, y el servidor tampoco se lo da (`_solo(...)` en `api/version27.py`, listas de `main.py`; pruebas en `test_version27.py`):
+  - **Patricia, Oscar y la tienda**: todo menos Vencimientos, Códigos, Márgenes y «Quién tiene la 2027». Los turnos, solo verlos. El código compartido no es de nadie («La tienda»).
+  - **Melchor** (`reparto.js`): Hoy (su turno en grande, sus cargas con un solo botón, recados, horario de esta semana y la que viene, firmar otro albarán), Turnos y Más. En la carga solo marca,
+    confirma, firma, «No está», llama y «Cómo llegar». La copia, por WhatsApp o correo, o «se la da la tienda» (queda «Sin copia»). Sin importes.
+  - **Manolo**: Precios (sin piensos; con coste) y Vencimientos, solo mirar. No le sale lo de «Para revisar».
+  - El álbum y los sobres, solo Andrés y la tienda; las animaciones, todos.
+- **La presentación** (`hola.js`, `cada-uno.css`): una vez por persona y aparato (`cf27hola`), después de la animación de abrir. Cuatro láminas la tienda, tres Melchor, dos Manolo y dos la tableta del
+  mostrador. A Andrés no le sale sola. Se repite desde Más. Si cambia el nombre de un apartado, cambiarlo ahí.
+- **Recados para otros**: en Apuntar, «Para quién» (uno mismo, otro o la tienda); les suena el móvil si tienen los avisos. Cada uno ve los suyos; en los aparatos compartidos salen también los de Patricia y Oscar.
+- **Sin cobertura (Melchor)**: `datos.js` pone encima de lo del servidor lo marcado en la cola (antes, al marcar sin red, la marca se borraba a los segundos) y el service worker guarda los recados, el logotipo y la letra.
+- Si alguien entra con otro código sin cerrar la página, se recarga (`AccessGate`): los datos y las pantallas son de cada uno.
+- La versión de siempre sigue entera en el código. Borrarla cuando lleve un tiempo sin usarse.
+- Probado en local con datos inventados y Chrome: cada persona en 320, 390, 860, 1366 px y tableta, de noche, sin cobertura de principio a fin, el cambio a medianoche y la vuelta atrás.
+  **Sin probar en los aparatos de verdad**: la Topaz y la impresora con esta versión, la tableta de la tienda y los móviles de Patricia, Oscar, Melchor y Manolo.
+
+## Versión 2027 entera (25/12/2026; hasta el 01/01/2027 «En pruebas», solo con el código de Andrés)
 Andrés la aprobó en una prueba aparte y pidió: «actívame esta nueva versión, pero a mí solo de momento», con modo tableta y «el diseño
 nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos datos**: lo que él hace en ella lo ve el resto en la suya.
-- **Marca**: `frontend/src/lib/version27.ts` (`VERSION_27_PARA_TODOS = false`; `cfVersion27 = siempre` en el aparato → la de siempre).
-  Volver: Más → «Volver a la versión de siempre». Ponerla: en la de siempre, el círculo → «Probar la versión 2027». Si la nueva fallase,
+- **Marca**: `frontend/src/lib/version27.ts` (ver «Lanzamiento»; `cfVersion27 = siempre` en el aparato → la de siempre).
+  Volver: Más → «Volver a la versión de siempre». Ponerla: en la de siempre, el círculo → «Ir a la versión 2027». Si la nueva fallase,
   la pantalla de error lleva «Abrir la versión de siempre». `AppShell` (`App.tsx`) la carga aparte (`lazy`): el resto no la descarga al abrir.
 - **Código**: `frontend/src/v27/`, en JavaScript con plantillas `htm` (`h.js` las pasa a React). `App27.js` marco y menú · `estado.js` datos
   (`S`, `trae(...)`, `haz({ya, msg, api, des, toca})` = cambia en pantalla, guarda y ofrece «Deshacer») · `datos.js` pasa lo del servidor a
@@ -957,12 +980,11 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
   tableta y «Añadir algo a mano» en la cuenta (también en el móvil y el ordenador; la cuenta se abre aunque esté vacía). Lo puesto a mano es una línea más de `S.cuenta`
   (`id: 'mano~…'`, `q` nombre, `v` precio con IVA, `d` la operación, que no se guarda si lleva % para no enseñar el margen) y `deId` la da como un artículo; tocarla la
   cambia. Va siempre al 21 %. Al cerrar la calculadora, lo que había se guarda cinco minutos.
-- **Servidor**: `api/version27.py` (`/api/v27`, `solo_andres`): faltas de la tienda y recados (`notas_tienda`), papelera de 30 días (`papelera`),
+- **Servidor**: `api/version27.py` (`/api/v27`; quién puede cada cosa, con `_solo`): faltas de la tienda y recados (`notas_tienda`), papelera de 30 días (`papelera`),
   teléfonos y correos, facturas de 14 meses y corregir un vencimiento mal leído (`venc_notas`; `importar` lo respeta). **Borrar un pedido, una
-  reparación o un encargo de patatas guarda copia en la papelera lo borre quien lo borre** (recuperar, de momento, solo Andrés).
+  reparación o un encargo de patatas guarda copia en la papelera lo borre quien lo borre** (recuperar, Andrés y la tienda).
 - Quitado en la nueva (dicho a Andrés, pantalla «Qué cambia»): Consultar precio, Catálogo, Etiquetas 100×50, Análisis, tutorial y el correo en Inicio.
-- **Para pasarla a todos falta**: las pantallas de Melchor y Manolo, repasar qué ve la tienda (vencimientos y códigos no), quitar `solo_andres`
-  y que los recados lleguen a otros (hoy solo se los apunta él mismo).
+- Para pasarla a todos: hecho el 30/12/2026 (ver «Lanzamiento»).
 - Probado en local a 320, 390, 860, 1366, 1920 px y tableta tumbada y de pie: firmar (también sin cobertura), copia, facturar, pedidos, reparaciones,
   patatas, cargas, entregado sin firma, compras, precios, etiquetas, turnos (1.736 días comparados con el cuadrante del servidor) y
   vencimientos; con los códigos de Patricia, la tienda, Melchor y Manolo sigue la de siempre. **Sin probar**: la tableta de firma Topaz, la impresora, el

@@ -1,4 +1,6 @@
 // De lo que manda el servidor a lo que enseñan las pantallas. Los días van contados desde hoy (0 = hoy, -3 = hace tres).
+import { colaCargas } from '../lib/offlineCargas';
+
 const cero = () => { const d = new Date(); d.setHours(12, 0, 0, 0); return d; };
 export const dias = s => { if (!s) return null; const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round((new Date(y, m - 1, d, 12) - cero()) / 864e5); };
 
@@ -80,10 +82,12 @@ export function armar(R, S) {
     S.patatas = R.patatas.encargos.map(x => ({ id: x.id, cli: cli(x.client_name, x.client_phone).id, nombre: x.client_name, tel: x.client_phone || '', notas: x.notes || '', dia: dias(x.created_at) ?? 0, lin: x.lineas }));
   }
 
-  // Cargas
+  // Cargas. Lo marcado sin cobertura sigue marcado aunque lo del servidor (o la copia guardada) aún no lo sepa
+  const cola = new Map(); for (const x of colaCargas()) cola.set(x.tipo + (x.lineaId ?? x.entregaId), x);
+  const marca = l => cola.get('marca' + l.id), lista = e => { const x = cola.get('lista' + e.id); return x ? x.lista : !!e.lista_at; };
   S.cargas = R.cargas.map(o => ({ id: String(o.id), nid: o.id, nom: nomCarga(o), enviada: !!o.enviada_at, dia: dias(o.created_at) ?? 0, estado: o.estado,
-    ent: o.entregas.map(e => ({ id: e.id, v: e.albaran_id ? 'v' + e.albaran_id : null, num: e.albaran_numero || e.numero || '', cli: cli(e.cliente, e.telefono).id, cliente: bonito(e.cliente), obra: e.lugar || '', notas: [e.notas, e.dudas].filter(Boolean).join('. '),
-      lin: e.lineas.map(l => ({ id: l.id, c: l.cantidad, u: l.unidad || '', d: l.descripcion, k: l.codigo, ok: l.cargado_ok, parte: l.cargado, duda: l.duda })), lista: !!e.lista_at, firmantes: e.firmantes || [], cambiado: !!e.albaran_cambiado,
+    ent: o.entregas.map(e => ({ id: e.id, v: e.albaran_id ? 'v' + e.albaran_id : null, num: e.albaran_numero || e.numero || '', cli: cli(e.cliente, e.telefono).id, cliente: bonito(e.cliente), obra: e.lugar || '', notas: e.notas || '', dudas: e.dudas || '', servir: e.servir, pagado: e.pagado, tel: e.telefono || '',
+      lin: e.lineas.map(l => ({ id: l.id, c: l.cantidad, u: l.unidad || '', d: l.descripcion, k: l.codigo, ok: marca(l)?.ok ?? l.cargado_ok, parte: marca(l) ? null : l.cargado, duda: l.duda })), lista: lista(e), firmantes: e.firmantes || [], cambiado: !!e.albaran_cambiado,
       hecho: e.estado === 'entregada' ? { quien: e.firmado_por, sin: e.sin_firma, dia: dias(e.firmado_at) ?? 0, foto: e.foto_entrega } : null })) }));
 
   // Compras

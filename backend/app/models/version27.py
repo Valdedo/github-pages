@@ -49,6 +49,15 @@ class PegatinaAlbum(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class Version27(Base):
+    """Quién se sale de la fecha del lanzamiento: «ya» (la tiene antes) o «no» (sigue con la de siempre). Lo pone Andrés."""
+    __tablename__ = "version27_personas"
+
+    persona: Mapped[str] = mapped_column(String(20), primary_key=True)
+    modo: Mapped[str] = mapped_column(String(5))                          # ya | no
+    at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 class VencNota(Base):
     """Lo que Andrés dice de una factura de proveedor: revisada, repetida (no cuenta) o con otra fecha de cargo.
     Va por el PDF (`file_id`), así que aguanta aunque el script vuelva a mandar la factura."""

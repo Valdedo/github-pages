@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 import { accesoEstado, accesoEntrar, accesoConfigurar, accesoMiCodigo, describeApiError } from '../api/client';
 import { CodigoInput } from './CodigoInput';
 import { getToken, getRol, getPersona, setSesion, cerrarSesion, type Rol } from '../auth';
 import { aplicarDiseno } from '../lib/diseno';
 import { setReparto } from '../reparto';
+import { guardarLanzamiento } from '../lib/version27';
 import { Logo } from './Logo';
 import { PegatinaDefs, CamionPegatina } from './Pegatinas';
 
@@ -31,6 +32,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
         if (!data.configurado) setFase('crear');
         else if (data.rol && getToken()) {
           setSesion(getToken(), data.rol, data.persona);
+          guardarLanzamiento(data.v27);
           aplicarDiseno();
           if (data.rol === 'reparto') setReparto(true);
           setFase('dentro');
@@ -47,6 +49,15 @@ export function AccessGate({ children }: { children: ReactNode }) {
         } else setFase('sin-conexion');
       });
   };
+
+  // Si ya se había entrado con otro código en esta misma página, se recarga: cada uno tiene sus datos y sus pantallas
+  const quien = useRef<string | null>(null);
+  useEffect(() => {
+    if (fase !== 'dentro') return;
+    const yo = getPersona();
+    if (quien.current !== null && quien.current !== yo) window.location.replace('/');
+    quien.current = yo;
+  }, [fase]);
 
   useEffect(() => {
     comprobar();
@@ -69,6 +80,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
     setEnviando(true); setError(null);
     try {
       const { data } = await accesoEntrar(codigo.trim());
+      guardarLanzamiento(data.v27);
       entrarCon(data.token, data.rol, data.persona);
       // Primera vez con el código que le dieron: se le ofrece poner el suyo
       if (!data.codigo_propio && data.persona !== 'tienda') { setEntrada(codigo.trim()); setCodigo(''); setFase('propio'); }

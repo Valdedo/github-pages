@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios';
 import { getToken, withToken, cerrarSesion, type Rol } from '../auth';
+import type { Lanzamiento } from '../lib/version27';
 import type { Tarifa, TarifaResumen, FichaTarifa } from '../lib/tarifas';
 import type { PatatasCampana, PatataEncargo, PatataEncargoIn, Article, AppSettings, DocumentListItem, Document, Supplier, ProductInfo, PriceHistoryEntry, SupplierComparisonEntry, TopProduct, Repair, SupplierOrder, SupplierOrderListItem, SupplierOrderLine, DashboardStats, CatalogArticle, PriceAlert, ClientDeliveryNote, Recepcion } from '../types';
 
@@ -367,8 +368,8 @@ export const getFirmasAvisos = () => api.get<FirmasAvisos>('/api/firmas/avisos')
 
 // Acceso
 export interface PersonaAcceso { id: string; nombre: string; rol: Rol; tiene_codigo: boolean }
-export interface EstadoAcceso { configurado: boolean; rol: Rol | null; persona: string | null; codigo_propio?: boolean; reparto: boolean; encargado: boolean; personas?: PersonaAcceso[] }
-export interface SesionAcceso { token: string; rol: Rol; persona: string; codigo_propio?: boolean }
+export interface EstadoAcceso { configurado: boolean; rol: Rol | null; persona: string | null; codigo_propio?: boolean; reparto: boolean; encargado: boolean; personas?: PersonaAcceso[]; v27?: Lanzamiento }
+export interface SesionAcceso { token: string; rol: Rol; persona: string; codigo_propio?: boolean; v27?: Lanzamiento }
 export const accesoEstado = () => api.get<EstadoAcceso>('/api/acceso/estado');
 export const accesoEntrar = (codigo: string) => api.post<SesionAcceso>('/api/acceso/entrar', { codigo });
 export const accesoConfigurar = (tienda: string, reparto: string) =>

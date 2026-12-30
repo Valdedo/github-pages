@@ -465,8 +465,7 @@ function AppShell() {
   }, []);
   // El código de la PDA solo vale para su pantalla (una página aparte, muy ligera)
   if (getRol() === 'pda') { window.location.replace('/pda/'); return null; }
-  if (getRol() === 'consulta') return <><ConsultaShell /><AvisosGlobales /><NuevaVersion /></>;
-  // Versión 2027 (en pruebas: solo el código de Andrés). Recibir mercancía y márgenes son las pantallas de siempre, vestidas.
+  // Versión 2027 (todos desde el 02/01/2027; cada uno, lo suyo). Recibir mercancía y márgenes son las pantallas de siempre, vestidas.
   if (version27.puesta()) {
     return <><ErrorPantalla><Suspense fallback={<div className="v27-abre"><img src="/brand/logo-pegatina.png" alt="Casa Fonso" /></div>}>
       <App27 antes={(
@@ -474,13 +473,14 @@ function AppShell() {
           <Routes>
             <Route path="/documento/:id" element={<RecibirPage />} />
             <Route path="/documento/:id/tabla" element={<DocumentPage />} />
-            <Route path="/ajustes" element={<AjustesPage />} />
+            {getRol() === 'admin' && <Route path="/ajustes" element={<AjustesPage />} />}
             <Route path="*" element={null} />
           </Routes>
         </Suspense>
       )} />
     </Suspense></ErrorPantalla><AvisosGlobales /><NuevaVersion /></>;
   }
+  if (getRol() === 'consulta') return <><ConsultaShell /><AvisosGlobales /><NuevaVersion /></>;
   // Mostrador (tableta junto al ordenador de ventas): a pantalla completa, sin el menú. Encargado y tienda (19/10/2026).
   if (location.pathname === '/mostrador' && (getRol() === 'admin' || getRol() === 'tienda')) {
     return <><ErrorPantalla><Suspense fallback={<Cargando />}><MostradorPage /></Suspense></ErrorPantalla><AvisosGlobales /><NuevaVersion /></>;

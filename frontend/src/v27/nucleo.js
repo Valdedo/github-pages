@@ -29,9 +29,14 @@ export const fuera=url=>{const w=window.open(url,'_blank');if(!w)location.href=u
 /* ── Quién es quién ── */
 /* c = su color, cl = el mismo muy claro. Son los colores que cada uno tiene ya en los turnos */
 export const GENTE={andres:{n:'Andrés',rol:'admin',c:'#23935A',cl:'var(--a1)',o:'var(--a1o)'},patricia:{n:'Patricia',rol:'tienda',c:'#C75089',cl:'var(--a4)',o:'var(--a4o)'},oscar:{n:'Oscar',rol:'tienda',c:'#DE8D28',cl:'var(--a3)',o:'var(--a3o)'},melchor:{n:'Melchor',rol:'reparto',c:'#3C7FCB',cl:'var(--a2)',o:'var(--a2o)'},manolo:{n:'Manolo',rol:'consulta',c:'#7B857E',cl:'var(--a5)',o:'var(--a5o)'}};
-export const yo=()=>GENTE[S.quien]||GENTE.andres;
+/* El ordenador y el teléfono compartidos entran con el código de la tienda: no son de nadie en concreto */
+const TIENDA={n:'La tienda',rol:'tienda',c:'#23935A',cl:'var(--a1)',o:'var(--a1o)'};
+export const yo=()=>GENTE[S.quien]||(getRol()==='tienda'?TIENDA:GENTE.andres);
 export const nomDe=k=>GENTE[k]?.n||(k==='tienda'?'La tienda':'alguien');
 export const esAdmin=()=>getRol()==='admin';
+/* Qué es cada uno: admin (Andrés), tienda, reparto (Melchor) o consulta (Manolo). De aquí sale lo que ve: `App27.js` */
+export const rol=()=>getRol()||'admin';
+export const enTienda=()=>['admin','tienda'].includes(rol()),esMelchor=()=>rol()==='reparto',esManolo=()=>rol()==='consulta';
 
 /* ── Fechas: en los datos van en días desde hoy (0 = hoy, -3 = hace tres) ── */
 const D=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];

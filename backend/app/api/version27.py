@@ -1,6 +1,10 @@
-"""Lo que necesita la versión 2027 de la app y no estaba (dic. 2026; de momento solo la ve Andrés).
+"""Lo que necesita la versión 2027 de la app y no estaba (dic. 2026; para todos desde el 02/01/2027).
 
-- `notas`: lo que se acaba en la tienda («faltas») y los recados.
+Cada ruta dice quién puede (`_solo`): Andrés, todo; la tienda, todo menos los vencimientos y el lanzamiento; Melchor, sus recados;
+Manolo, ver los vencimientos. (Lo que pueden pedir Melchor y Manolo se filtra antes en `main.py`.)
+
+- `lanzamiento`: desde qué día la ve cada uno (`DESDE`) y a quién se la adelanta o se la quita Andrés.
+- `notas`: lo que se acaba en la tienda («faltas») y los recados, cada uno los suyos.
 - `album`: las pegatinas que le han salido a cada uno.
 - `papelera`: pedidos, reparaciones y patatas borrados en los últimos 30 días.
 - `contactos`: móvil y correo de cada cliente de los albaranes, de una vez.
@@ -23,21 +27,65 @@ from app.api.vencimientos import ajustes, hoy, _unicas
 from app.database import get_db
 from app.models.client_delivery_note import ClientContact
 from app.models.vencimiento import Vencimiento
-from app.models.version27 import Borrado, NotaTienda, PegatinaAlbum, VencNota
+from app.models.version27 import Borrado, NotaTienda, PegatinaAlbum, VencNota, Version27
 from app.services import access_service as acc
 from app.services import papelera_service as pap
+from app.services import push_service
 
 
-def solo_andres(request: Request):
-    if acc.config() and getattr(request.state, "rol", None) != "admin":
-        raise HTTPException(403, "La versión nueva todavía está en pruebas")
+def _rol(request: Request) -> str:
+    """El rol de la sesión; con la app todavía sin códigos, todo abierto (como en el resto)."""
+    return (getattr(request.state, "rol", None) or "") if acc.config() else "admin"
 
 
-router = APIRouter(prefix="/api/v27", tags=["version27"], dependencies=[Depends(solo_andres)])
+def _solo(*roles: str):
+    def mira(request: Request):
+        if _rol(request) not in roles:
+            raise HTTPException(403, "Esto no se puede hacer con este código")
+    return Depends(mira)
+
+
+ANDRES, TIENDA = _solo("admin"), _solo("admin", "tienda")
+router = APIRouter(prefix="/api/v27", tags=["version27"])
 
 
 def _persona(request: Request) -> Optional[str]:
     return getattr(request.state, "persona", None)
+
+
+# ── El lanzamiento ─────────────────────────────────────────────
+DESDE = date(2027, 1, 2)                       # Andrés, 30/12/2026: para todos el 2 de enero
+CON_LA_NUEVA = ("patricia", "oscar", "tienda", "melchor", "manolo")
+
+
+def lanzamiento_de(db: Session, persona: Optional[str]) -> dict:
+    """Lo que necesita el aparato para saber qué versión abre (también sin cobertura): el día y, si Andrés lo ha tocado, su modo."""
+    x = db.get(Version27, persona) if persona else None
+    return {"desde": DESDE.isoformat(), "modo": x.modo if x else None}
+
+
+class Modo(BaseModel):
+    persona: Literal["patricia", "oscar", "tienda", "melchor", "manolo"]
+    modo: Optional[Literal["ya", "no"]] = None  # None: el día del lanzamiento
+
+
+@router.get("/lanzamiento", dependencies=[ANDRES])
+def lanzamiento(db: Session = Depends(get_db)):
+    return {"desde": DESDE.isoformat(), "personas": [{"id": p, "nombre": acc.PERSONAS[p][1], "modo": lanzamiento_de(db, p)["modo"]} for p in CON_LA_NUEVA]}
+
+
+@router.put("/lanzamiento", dependencies=[ANDRES])
+def cambiar_lanzamiento(d: Modo, db: Session = Depends(get_db)):
+    x = db.get(Version27, d.persona)
+    if d.modo is None:
+        if x:
+            db.delete(x)
+    elif x:
+        x.modo = d.modo
+    else:
+        db.add(Version27(persona=d.persona, modo=d.modo))
+    db.commit()
+    return lanzamiento(db)
 
 
 # ── Faltas y recados ───────────────────────────────────────────
@@ -60,26 +108,48 @@ def _nota(n: NotaTienda) -> dict:
             "created_at": n.created_at.isoformat()}
 
 
-@router.get("/notas")
-def notas(db: Session = Depends(get_db)):
-    return [_nota(n) for n in db.query(NotaTienda).filter(NotaTienda.hecho_at.is_(None)).order_by(NotaTienda.id.desc()).all()]
+def _la_ve(n: NotaTienda, rol: str, persona: Optional[str]) -> bool:
+    """Las faltas, toda la tienda. Un recado, quien lo recibe y quien lo mandó; los de «tienda», todos menos Melchor. En el ordenador
+    y el teléfono compartidos salen también los de Patricia y Oscar, que es donde están."""
+    if n.tipo == "falta":
+        return rol in ("admin", "tienda")
+    if not persona:
+        return True                                                      # sin códigos puestos
+    para = n.para or n.de
+    return persona in (para, n.de) or (rol in ("admin", "tienda") and para == "tienda") or (persona == "tienda" and para in ("patricia", "oscar"))
 
 
-@router.post("/notas")
+@router.get("/notas", dependencies=[_solo("admin", "tienda", "reparto")])
+def notas(request: Request, db: Session = Depends(get_db)):
+    rol, yo = _rol(request), _persona(request)
+    return [_nota(n) for n in db.query(NotaTienda).filter(NotaTienda.hecho_at.is_(None)).order_by(NotaTienda.id.desc()).all() if _la_ve(n, rol, yo)]
+
+
+@router.post("/notas", dependencies=[TIENDA])
 def nueva_nota(d: NotaIn, request: Request, db: Session = Depends(get_db)):
     if not d.texto.strip():
         raise HTTPException(422, "Falta escribir qué es")
-    n = NotaTienda(tipo=d.tipo, texto=d.texto.strip(), proveedor=(d.proveedor or "").strip() or None, para=d.para, de=_persona(request))
+    de = _persona(request)
+    para = (d.para or de) if d.tipo == "recado" else None
+    if para and para not in acc.PERSONAS:
+        raise HTTPException(422, "Falta decir para quién es")
+    n = NotaTienda(tipo=d.tipo, texto=d.texto.strip(), proveedor=(d.proveedor or "").strip() or None, para=para, de=de)
     db.add(n)
     db.commit()
+    if para and para != de:                                              # le suena en el móvil a quien sea, menos a quien lo manda
+        quien = "la tienda" if de in (None, "tienda") else acc.PERSONAS[de][1]
+        push_service.avisar((lambda s: s.rol in ("tienda", "admin") and (s.persona or "tienda") != de) if para == "tienda" else push_service.a_persona(para),
+                            f"Recado de {quien}", n.texto, "/", f"recado-{n.id}")
     return _nota(n)
 
 
-@router.put("/notas/{nid}")
-def cambiar_nota(nid: int, d: NotaCambio, db: Session = Depends(get_db)):
+@router.put("/notas/{nid}", dependencies=[_solo("admin", "tienda", "reparto")])
+def cambiar_nota(nid: int, d: NotaCambio, request: Request, db: Session = Depends(get_db)):
     n = db.get(NotaTienda, nid)
-    if not n:
+    if not n or not _la_ve(n, _rol(request), _persona(request)):
         raise HTTPException(404, "Eso ya no está apuntado")
+    if _rol(request) == "reparto" and (d.texto is not None or d.proveedor is not None):
+        raise HTTPException(403, "Desde el camión solo se marca como hecho")
     if d.hecho is not None:
         n.hecho_at = datetime.utcnow() if d.hecho else None
     if d.texto and d.texto.strip():
@@ -102,12 +172,12 @@ def _pega(x: PegatinaAlbum) -> dict:
     return {"clave": x.clave, "veces": x.veces, "abierta": bool(x.abierta), "created_at": x.created_at.isoformat()}
 
 
-@router.get("/album")
+@router.get("/album", dependencies=[TIENDA])
 def album(request: Request, db: Session = Depends(get_db)):
     return [_pega(x) for x in db.query(PegatinaAlbum).filter(PegatinaAlbum.persona == (_persona(request) or "")).order_by(PegatinaAlbum.id).all()]
 
 
-@router.post("/album")
+@router.post("/album", dependencies=[TIENDA])
 def pegar(d: PegaIn, request: Request, db: Session = Depends(get_db)):
     """Apunta una pegatina de quien pregunta. Nunca quita: ni veces ni el sobre abierto."""
     quien = _persona(request) or ""
@@ -129,14 +199,14 @@ def pegar(d: PegaIn, request: Request, db: Session = Depends(get_db)):
 
 
 # ── Papelera ───────────────────────────────────────────────────
-@router.get("/papelera")
+@router.get("/papelera", dependencies=[TIENDA])
 def papelera(db: Session = Depends(get_db)):
     desde = datetime.utcnow() - timedelta(days=pap.DIAS)
     return [{"id": b.id, "tipo": b.tipo, "titulo": b.titulo, "cliente": b.cliente, "quien": b.quien, "borrado_at": b.borrado_at.isoformat()}
             for b in db.query(Borrado).filter(Borrado.borrado_at >= desde).order_by(Borrado.id.desc()).all()]
 
 
-@router.post("/papelera/{bid}/recuperar")
+@router.post("/papelera/{bid}/recuperar", dependencies=[TIENDA])
 def recuperar(bid: int, db: Session = Depends(get_db)):
     b = db.get(Borrado, bid)
     if not b:
@@ -146,7 +216,7 @@ def recuperar(bid: int, db: Session = Depends(get_db)):
 
 
 # ── Contactos de los clientes de los albaranes ─────────────────
-@router.get("/contactos")
+@router.get("/contactos", dependencies=[TIENDA])
 def contactos(db: Session = Depends(get_db)):
     return [{"codigo": c.codigo_cliente, "email": c.email, "telefono": c.telefono, "auto_email": bool(c.auto_email)}
             for c in db.query(ClientContact).all()]
@@ -162,7 +232,7 @@ def _nombres(filas) -> dict:
     return {k: c.most_common(1)[0][0] for k, c in g.items()}
 
 
-@router.get("/vencimientos")
+@router.get("/vencimientos", dependencies=[_solo("admin", "consulta")])
 def vencimientos(db: Session = Depends(get_db)):
     from app.config import settings
     from app.services.drive_proveedor import clave
@@ -204,7 +274,7 @@ def _filas(db: Session, file_id: str) -> list:
     return db.query(Vencimiento).filter(Vencimiento.file_id == file_id).order_by(Vencimiento.plazo).all()
 
 
-@router.post("/vencimientos/corregir")
+@router.post("/vencimientos/corregir", dependencies=[ANDRES])
 def corregir(d: Correccion, db: Session = Depends(get_db)):
     filas = _filas(db, d.file_id)
     n = db.get(VencNota, d.file_id)

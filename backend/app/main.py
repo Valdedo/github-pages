@@ -130,6 +130,8 @@ def _reparto_puede(method: str, path: str) -> bool:
         return method == "GET"
     if path.startswith("/api/cargas"):
         return True  # solo las órdenes que se le han enviado; lo comprueba app/api/cargas.py
+    if path == "/api/v27/notas" or path.startswith("/api/v27/notas/"):
+        return method in ("GET", "PUT")  # sus recados: verlos y marcarlos hechos (se comprueba en version27.py)
     return any(m == method and rx.match(path) for m, rx in _REPARTO_FIRMAS)
 
 
@@ -138,6 +140,7 @@ _CONSULTA = (
     ("GET", re.compile(r"^/api/tarifas(/.*)?$")),
     ("POST", re.compile(r"^/api/tarifas/[^/]+/actualizar$")),  # volver a leer la hoja; no cambia datos
     ("GET", re.compile(r"^/api/vencimientos(/detalle)?/?$")),
+    ("GET", re.compile(r"^/api/v27/vencimientos$")),
 )
 
 
