@@ -24,6 +24,8 @@
 /* la espera */
 .a27 .p-esp{flex:none;position:relative;display:block;width:42px;height:24px}.a27 .p-esp canvas{position:absolute;left:-8%;top:-14.5%;width:116%;height:129%}
 
+/* la hora del salvapantallas: Urbanist Thin (licencia OFL), solo las cifras */
+@font-face{font-family:RelojCF;font-weight:100;font-display:block;src:url(../fuentes/reloj.woff2) format('woff2')}
 /* el salvapantallas (salva.js): va por encima de todo. De noche de verdad (`no`), oscuro aunque el aparato esté en claro */
 .a27 .salva{position:fixed;z-index:190;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:none;background:radial-gradient(70% 60% at 0 0,#D2EBDD,transparent),radial-gradient(70% 60% at 100% 0,#D5E6F5,transparent),#EEF2EF;color:#101512;animation:pVer .7s both}
 .a27 .salva.no{background:radial-gradient(70% 60% at 0 0,#123424,transparent),radial-gradient(70% 60% at 100% 0,#13293C,transparent),#0C0F0E;color:#EDF0EC}

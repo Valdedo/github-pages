@@ -79,15 +79,23 @@ const LM = 2400, monte = (b, A) => u => -(b + A.reduce((s, [a, n, f]) => s + a *
 const MONTES = [{ v: .16, al: 214, f: monte(104, [[58, 2, .4], [30, 5, 1.9], [11, 11, .7]]), z: 3.2, ln: .42, ma: .34 }, { v: .42, al: 128, f: monte(24, [[52, 3, 2.2], [22, 7, .3], [7, 17, 2.1]]), z: 3.8, ln: .62, ma: .62 }];
 const MOLINOS = [330, 452, 560, 1360, 1476, 1610, 2010];
 /* Un lienzo aparte con algo ya dibujado, para no volver a hacerlo en cada fotograma */
-const plancha = (w, h, k, pinta) => { const e = document.createElement('canvas'); e.width = Math.ceil(w * k); e.height = Math.ceil(h * k); const x = e.getContext('2d'); x.scale(k, k); x.lineJoin = 'round'; pinta(x); return e; };
+const plancha = (w, h, k, pinta) => { const e = document.createElement('canvas'); e.width = Math.ceil(w * k - .01); e.height = Math.ceil(h * k - .01); const x = e.getContext('2d'); x.scale(k, k); x.lineJoin = 'round'; pinta(x); return e; };
 /* Pega una plancha en X, Y sin escalarla ni medio píxel: es lo que más cuesta en un aparato lento */
 const pega = (x, e, X, Y) => { const m = x.getTransform(), a = round(m.a * X + m.e), b = round(m.d * Y + m.f); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(e, a, b); x.setTransform(m); };
 const trozo = (m, i, k, p) => { const a = i * LM / 2, w = LM / 2; return plancha(round(w * k) / k, m.al + 4, k, x => { x.translate(-a, m.al); const P = []; for (let u = a - 24; u <= a + w + 24; u += 6) P.push([u, m.f(u)]); const g = x.createLinearGradient(0, -m.al, 0, 0); g.addColorStop(0, p.m); g.addColorStop(1, p.m + '00'); x.globalAlpha = m.ma; x.fillStyle = g; x.beginPath(); x.moveTo(a - 30, 0); for (const [u, v] of P) x.lineTo(u - 6, v + 7); x.lineTo(a + w + 30, 0); x.fill(); x.globalAlpha = m.ln; pincel(x, P, { c: p.tinta, z: m.z, punta: 0 }); }); };
 
 /* ── El reloj ── */
-const HUECO = 36, CS = 3.3, cifra = c => CIF[c].split('|').map(l => L(l.split(' ').map(q => { const [a, b] = q.replace('!', '').split(','); return `${a * CS},${b * CS}${q.endsWith('!') ? '!' : ''}`; }).join(' '))), CIFRAS = Object.fromEntries(Object.keys(CIF).map(c => [c, cifra(c)]));
-const ANCHO = c => (c === '1' ? 24 : 34) * CS;
-function pintaCifra(x, c, X, Y, p, b, a) { const T = CIFRAS[c], n = T.reduce((s, l) => s + l.length, 0); let i = 0; const parte = (l, f, z, col, dx, dy) => { const u = c01((b * n - i) / l.length), v = c01((a * n - i) / l.length); if (u > v) pincel(x, mueve(l, X + dx, Y + dy), { c: col, fr: f, z, a: v, b: u }); }; for (const l of T) { parte(l, 0, 15, p.m, -6, 6); i += l.length; } i = 0; for (const l of T) { parte(l, p.fr, 10.5, p.tinta, 0, 0); i += l.length; } }
+/* Letra muy fina (Andrés, 30/12/2026): Urbanist Thin, solo las cifras (`fuentes/reloj.woff2`). Cada una se escribe y se borra sola: se va
+   destapando por el camino que haría el lápiz (las cifras a pincel de `album.js`), y ese camino se ajusta a lo que mide la letra */
+export const LETRA = '100 226px RelojCF, Figtree';
+const ALTO = 160, SEP = 20, CAMINO = Object.fromEntries(Object.entries(CIF).map(([c, s]) => { const T = s.split('|').map(L), P = T.flat(), X = P.map(q => q[0]), Y = P.map(q => q[1]), a = min(...X), b = min(...Y), w = max(...X) - a, h = max(...Y) - b; return [c, T.map(l => l.map(q => [(q[0] - a) / w, (q[1] - b) / h]))]; }));
+const mide = (x, c) => { x.font = LETRA; x.textAlign = 'left'; const m = x.measureText(c), a = m.actualBoundingBoxLeft; return { a, w: m.actualBoundingBoxRight + a, h: m.actualBoundingBoxAscent }; };
+let TAPA; function pintaCifra(x, c, X, Y, p, b, a) {
+  const m = mide(x, c), pinta = (y, u, v) => { y.font = LETRA; y.textAlign = 'left'; y.fillStyle = p.tinta; y.fillText(c, u + m.a, v + ALTO); }; if (b >= 1 && a <= 0) return pinta(x, X, Y); if (b <= 0 || a >= 1) return;
+  const M = x.getTransform(), k = M.a, G = 26, T = CAMINO[c], n = T.reduce((s, l) => s + l.length, 0), y = (TAPA ||= document.createElement('canvas')).getContext('2d'); TAPA.width = (m.w + 2 * G) * k; TAPA.height = (ALTO + 2 * G) * k; y.setTransform(k, 0, 0, k, G * k, G * k);
+  y.lineWidth = 34; y.lineCap = y.lineJoin = 'round'; let i = 0; for (const l of T) { const u = floor(c01((a * n - i) / l.length) * (l.length - 1)), v = floor(c01((b * n - i) / l.length) * (l.length - 1)); i += l.length; if (v <= u) continue; y.beginPath(); for (let j = u; j <= v; j++) y.lineTo(l[j][0] * m.w, l[j][1] * ALTO); y.stroke(); }
+  y.globalCompositeOperation = 'source-in'; pinta(y, 0, 0); x.drawImage(TAPA, X - G, Y - G, TAPA.width / k, TAPA.height / k);
+}
 
 const SITIOS = ['Boal', 'Doiras', 'Serandinas', 'Villayón', 'Arbón', 'Oneta', 'Navia', 'Coaña', 'Illano', 'Tapia'];
 const CAMPO = ['horreo', 'arboles', 'pinar', 'castano', 'vacas', 'fardos', 'cantera', 'puente'];
@@ -167,10 +175,12 @@ export function crea(im) {
       if (nieva) for (const [a, b, , i] of COPO) punto(x, ((a * W + 14 * sin(t * .7 + i) - cam * .25) % W + W) % W, ((b + t * (.035 + i % 5 * .008)) % 1) * (Y0 + 30), 2 + i % 3, p.osc ? '#EDF0EC' : '#A9C6B7');
       else if (lluvia > 0) { x.save(); x.globalAlpha *= .5 * lluvia; for (const [a, b, , i] of COPO) { const y = ((b + t * (.5 + i % 4 * .05)) % 1) * Y0, X1 = ((a * W + y * .16 - cam * .5) % W + W) % W; pincel(x, recta([X1, y], [X1 + 2.4, y + 15], 5), { c: p.tinta, z: 3 }); } x.restore(); }
       /* el reloj, y debajo el día */
-      const hh = String(d.getHours()), mm = String(d.getMinutes()).padStart(2, '0'), N = [...hh, ':', ...mm], sep = 9 * CS, tot = N.reduce((s, c) => s + (c === ':' ? 34 : ANCHO(c) + sep), 0) - sep + 0, Y = 118 + max(0, alto) * .34; let u = W / 2 - tot / 2; if (cif.length !== N.length) cif.length = 0;
-      N.forEach((c, i) => { let q = cif[i]; if (!q) q = cif[i] = { c, t: quieto ? -9 : t + .25 + i * .16 }; if (q.c !== c) { q.antes = q.c; q.c = c; q.t = quieto ? -9 : t; } if (c === ':') { const f = seg(t - q.t, 0, .3); for (const y of [15, 32]) { punto(x, u + 8, Y + y * CS + 4, 9 * f, p.m); punto(x, u + 12, Y + y * CS, 7 * f, p.tinta); } u += 34 + sep * .55; return; }
-        const h = quieto ? 9 : t - q.t; if (q.antes && h < .55) pintaCifra(x, q.antes, u + (ANCHO(c) - ANCHO(q.antes)) / 2, Y, p, 1, suave(seg(h, 0, .5))); else pintaCifra(x, c, u, Y, p, suave(seg(h - (q.antes ? .5 : 0), 0, .75)), 0); u += ANCHO(c) + sep; });
-      const f = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', ''); x.globalAlpha *= suave(seg(ent, 1.1, 1.7)) * .72; x.fillStyle = p.tinta; x.textAlign = 'center'; x.font = '600 28px Figtree, sans-serif'; x.fillText(f[0].toUpperCase() + f.slice(1), W / 2, Y + 44 * CS + 56); x.globalAlpha = 1;
+      const hh = String(d.getHours()), mm = String(d.getMinutes()).padStart(2, '0'), N = [...hh, ':', ...mm], an = N.map(c => (c === ':' ? 10 : mide(x, c).w)), hu = N.map((c, i) => (i ? c === ':' || N[i - 1] === ':' ? 28 : c === '1' && N[i - 1] === '1' ? SEP * 1.7 : SEP : 0)), tot = an.reduce((s, w, i) => s + w + hu[i], 0), Y = 116 + max(0, alto) * .34; let u = W / 2 - tot / 2; if (cif.length !== N.length) cif.length = 0;
+      N.forEach((c, i) => { u += hu[i]; let q = cif[i]; if (!q) q = cif[i] = { c, x: u - W / 2, t: quieto ? -9 : t + .25 + i * .16 }; if (q.c !== c) { q.antes = q.c; q.c = c; q.t = quieto ? -9 : t; }
+        /* al cambiar una cifra, las demás se corren despacio */ q.x += (u - W / 2 - q.x) * (quieto ? 1 : min(1, dt * 6)); const X1 = W / 2 + q.x; u += an[i];
+        if (c === ':') { const f = seg(t - q.t, 0, .3); for (const y of [.32, .72]) punto(x, X1 + 5, Y + y * ALTO, 5 * f, p.osc ? p.a : p.b); return; }
+        const h = quieto ? 9 : t - q.t; if (q.antes && h < .55) pintaCifra(x, q.antes, X1, Y, p, 1, suave(seg(h, 0, .5))); else pintaCifra(x, c, X1, Y, p, suave(seg(h - (q.antes ? .5 : 0), 0, .8)), 0); });
+      const f = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', ''); x.globalAlpha *= suave(seg(ent, 1.1, 1.7)) * .8; x.fillStyle = p.tinta; x.textAlign = 'center'; x.font = '400 27px Figtree, sans-serif'; x.fillText(f[0].toUpperCase() + f.slice(1), W / 2, Y + ALTO + 52); x.globalAlpha = 1;
     },
     duerme: () => modo === 'duerme', lento: () => modo === 'duerme' && t > 4,
   };

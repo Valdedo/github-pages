@@ -1,7 +1,7 @@
 // El salvapantallas (Andrés, 30/12/2026): en el modo tableta y en el ordenador, al minuto sin tocar nada. Va encima de la pantalla,
 // que sigue debajo tal cual: al tocar se quita y se está donde se estaba. Lo que se ve, en `tejado/ruta.js`.
 import {S,U,ruta} from './nucleo.js';
-import {crea,esNoche,alba} from './tejado/ruta.js';
+import {crea,esNoche,alba,LETRA} from './tejado/ruta.js';
 import {PALETA} from './tejado/escenas.js';
 import {imagenes} from './pegatinas.js';
 import {fiestaDe} from '../components/fiestas';
@@ -50,5 +50,5 @@ export function salva({siempre,fin}={}){
     const c='salva'+(noche?' no':'');if(c!==cls){capa.className=cls=c;if(barra)barra.content=noche?'#101C16':'#DDEEE5'}capa.style.setProperty('--alba',alba(d).toFixed(2));
     x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(k*D,0,0,k*D,0,0);x.globalAlpha=1;mundo.pinta(x,w/k,h/k,dt,k*D,{d,p:{...PALETA(noche),osc:noche,fr:quieto?0:Math.floor(t*6),alfa:1},noche,abierta:ab,fiesta:fiestaDe(d)?.f,quieto});
     if(mundo.duerme()&&ab==='cerrada'){dormido||=ahora();if(!descansa.si&&ahora()-dormido>3e5){descansa.si=true;dispatchEvent(new Event('cf-duerme'))}}else dormido=0};
-  imagenes().then(im=>{if(quita!==suelta)return;if(!im)return suelta();mundo=crea(im);raf=requestAnimationFrame(paso)});
+  Promise.all([imagenes(),document.fonts?.load?.(LETRA,'0').catch(()=>{})]).then(([im])=>{if(quita!==suelta)return;if(!im)return suelta();mundo=crea(im);raf=requestAnimationFrame(paso)});
 }
