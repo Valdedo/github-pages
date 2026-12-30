@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef, useMemo } from './h.js';
 import { S, U, R, pon, avisa, quitaAviso, haz, trae, api } from './estado.js';
 import { getRol } from '../auth';
 import { I } from './iconos.js';
-import { Ilus, Dormido } from './pegatinas.js';
+import { Ilus, Dormido, Espera } from './pegatinas.js';
 export { html, useState, useEffect, useRef, useMemo, S, U, R, pon, avisa, quitaAviso, haz, trae, api };
 
 /* Una pegatina a pantalla completa que se va sola (o al tocar) */
@@ -80,7 +80,7 @@ export const tel=t=>(t||'').replace(/\D/g,'').replace(/(\d{3})(?=\d)/g,'$1 ').tr
 /* Teléfono para llamar y para WhatsApp */
 export const waUrl=(t,txt)=>{const n=(t||'').replace(/\D/g,'').replace(/^00/,'');return `https://wa.me/${n.length===9?'34'+n:n}${txt?'?text='+encodeURIComponent(txt):''}`};
 /* Una espera que dice qué está pasando */
-export const Girando=({t})=>html`<p class="gira" role="status"><i></i>${t}</p>`;
+export const Girando=({t})=>html`<p class="gira" role="status"><${Espera}/>${t}</p>`;
 /* Imprimir unas páginas (imágenes): se esperan a que estén y se manda a la impresora */
 /* En algunos móviles el sistema no avisa de que ha terminado: se sigue a los 8 s y la copia se deja preparada un rato más */
 export async function imprime(urls){document.getElementById('firma-print')?.remove();const d=document.createElement('div');d.id='firma-print';document.body.append(d);

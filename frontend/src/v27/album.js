@@ -74,8 +74,9 @@ const Peg = ({ x, grande }) => {
   const quieta = () => { ['--rx', '--ry', '--hx'].forEach(k => e.current?.style.removeProperty(k)); };
   return html`<span ref=${e} class=${'peg' + (x.rara ? ' rara' : '') + (grande ? ' grande' : '')} style=${`--im:url(${foto(x.k)})`} ...${grande ? { onPointerMove: mueve, onPointerLeave: quieta, onPointerUp: quieta } : {}}><img src=${foto(x.k)} alt="" width="420" height="420" loading=${grande ? 'eager' : 'lazy'} draggable=${false}/></span>`;
 };
-const TXT = { 'm-firmado': ['firmado', { t: 'Firmado', d: '' }], 'm-oro': ['firmado', { t: '¡De oro!', d: '', oro: true }], 'm-entregado': ['entregado', { t: 'Entregado', d: '' }], 'm-foto': ['foto', { t: 'Entregado', d: '', img: '/v27/camion.svg' }], 'm-avion': ['avion', { t: 'Copia mandada', d: '' }], 'm-impreso': ['impreso', { t: 'Recoge la copia', d: '' }] };
-const anima = k => TXT[k] ? () => momento(TXT[k][0], TXT[k][1], 4200) : ['circ', 'onda'].includes(POR.get(k).f) && conArranque() ? () => arranque({ q: k }) : null;
+const TXT = { 'm-firmado': ['firmado', { t: 'Firmado', d: '' }], 'm-oro': ['firmado', { t: '¡De oro!', d: '', oro: true }], 'm-entregado': ['entregado', { t: 'Entregado', d: '' }], 'm-foto': ['foto', { t: 'Entregado', d: '', img: foto('m-entregado') }], 'm-avion': ['avion', { t: 'Copia mandada', d: '' }], 'm-impreso': ['impreso', { t: 'Recoge la copia', d: '' }] };
+/* Volver a verla: las de abrir la app y las fiestas, enteras; las de firmar, entregar…, su escena; las demás se dibujan solas */
+const anima = k => matchMedia('(prefers-reduced-motion: reduce)').matches ? null : TXT[k] ? () => momento(TXT[k][0], TXT[k][1], 4600) : ['circ', 'onda'].includes(POR.get(k).f) ? () => arranque({ q: k }) : () => momento('peg:' + k, { t: POR.get(k).n, d: POR.get(k).d }, 5200);
 
 /* Ver una en grande; si viene en sobre, primero se rasga */
 function Ver({ k, sobre, fuera, sigue }) {

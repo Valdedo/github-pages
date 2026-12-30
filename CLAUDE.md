@@ -890,7 +890,7 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
 - **Código**: `frontend/src/v27/`, en JavaScript con plantillas `htm` (`h.js` las pasa a React). `App27.js` marco y menú · `estado.js` datos
   (`S`, `trae(...)`, `haz({ya, msg, api, des, toca})` = cambia en pantalla, guarda y ofrece «Deshacer») · `datos.js` pasa lo del servidor a
   las pantallas · una por apartado: `hoy`, `precios`, `encargos` (pedidos + reparaciones + patatas + Apuntar), `albaranes` (venta, firma, copias,
-  clientes, cierre del mes), `cargas` (+ compras), `turnos`, `venc`, `mas`, `tableta`, `album` / `pegatinas` (motor y dibujos de `components/`).
+  clientes, cierre del mes), `cargas` (+ compras), `turnos`, `venc`, `mas`, `tableta`, `album` / `pegatinas` (motor y dibujos propios en `v27/tejado/`).
   Pantallas en la dirección `/#precio-…`; las direcciones de siempre (avisos, enlaces) llevan a la suya (`nueva()` en `App27.js`).
 - **Dos pantallas siguen siendo las de siempre, vestidas** con `v27/antes.css` (`.cf-antes`): recibir mercancía (`RecibirPage`) y márgenes
   (`AjustesPage`), más `SubirVarios` y `EscanerCodigo`. Un cambio en ellas vale para las dos versiones. Los estilos nuevos van todos bajo `.a27`;
@@ -930,9 +930,17 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
   (`coleccion.js`; 45 cuando haya `CUMPLES` y `ANIVERSARIO`). Lo que no ha salido es un hueco con su número: ni nombre ni silueta. Al salir una cae un sobre
   (`AvisoSobre`; nunca con el cliente delante: ni en «firma» ni en «Firmado») y se abre en el álbum. Cuándo sale cada una, en `album.js`: `una('clave')` la primera vez,
   `pega('clave')` cada vez (cuenta). Las raras salen al azar y llevan brillo de colores. Cada persona tiene su álbum en el servidor (`album_pegatinas`,
-  `/api/v27/album`), así es el mismo en todos los aparatos. **Dibujos**: SVG en `tools/pegatinas-album/dibujos.mjs` (parche con aro, fondo y figura que se sale; una forma por
-  familia; borde blanco troquelado) → `python3 tools/pegatinas-album.py [nombre…]` → `public/v27/album/*.webp`. `album.js` no puede importar `hoy.js` (vuelta circular:
+  `/api/v27/album`), así es el mismo en todos los aparatos. **Dibujos**: en `v27/tejado/album.js` (ver «El tejado, a pincel»); la misma función pinta la pegatina quieta y la que se dibuja sola →
+  `python3 tools/pegatinas-album.py [nombre…]` → `public/v27/album/*.webp` (al cambiar uno, subir el `?v=` de `foto` en `coleccion.js`). **Todas se pueden volver a ver**
+  desde el álbum («Ver la animación», `anima` en `album.js`): arranques y fiestas enteros, momentos con su escena y el resto con `momento('peg:'+clave)`. `album.js` no puede importar `hoy.js` (vuelta circular:
   la app no arranca). No contarle a Andrés cuáles son: quiere que sean sorpresa.
+- **El tejado, a pincel (30/12/2026, Andrés: «ahora ya me cuadra más»)**: pegatinas, sorpresas, fiestas, momentos, avisos y pantallas vacías de la 2027, en un solo estilo. **La regla**:
+  una línea de pincel del color de la letra (oscura de día, clara de noche) y **una** mancha de color corrida detrás, el verde de la casa salvo lo que tenga color propio. El tejado del logo es el
+  personaje, **dibujado igual que lo demás**: descartado ponerlo liso (parecía «un pegote»), los saltos del camión, las manos y lo de antes (vector a dos tonos). Nada vuela en bloque: se dibuja,
+  se pinta, se dobla o se borra. Código en `v27/tejado/`, sin librerías: `trazo.js` (línea y mancha), `piezas.js` (tejado, camión, casa…), `escenas.js` (firmar, entregar, copia, guardar, avisos,
+  gorros de temporada al firmar), `arranque.js` (6 sorpresas + 10 fiestas; el logo acaba en la cabecera), `album.js` (45 dibujos), `dibuja.js` (se dibujan solas). `pegatinas.js` las lleva a las
+  pantallas. Orden de las sorpresas en `cfSorpresas27` (primero las no vistas, luego 1 de cada 10). Pruebas: `/?sorpresa=…`, `/?fiesta=…`. Al firmar se ve la firma de verdad: con el dedo, los
+  trazos (`recien.trazos`); con la Topaz, la imagen pasada a la tinta del dibujo. Con «Reducir movimiento», nada de esto se mueve. La versión de siempre conserva las suyas (`components/*`).
 - **Al firmar** no queda el albarán: sale «Firmado» con Imprimir, WhatsApp, Correo o «No quiere copia» y vuelve sola a la lista.
 - **Modo tableta** (`tableta.js`): se abre solo en las tabletas (`esTableta()`; «Abrir siempre en modo tableta» en Más, clave `cf27tab`).
   Tocar un artículo de cuadrícula lo suma a la cuenta; la cantidad se puede escribir (`cuantos`, también en el móvil) y ahí salen el palé o el

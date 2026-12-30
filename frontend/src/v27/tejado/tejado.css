@@ -1,0 +1,25 @@
+/* Pegatinas: arranque, escenas de cada momento, avisos y pantallas vacías. Todo se pinta en lienzos (pegatinas.js y este directorio) */
+.a27 .arr{position:fixed;z-index:200;inset:0;touch-action:none}
+.a27 .arr-f{position:absolute;inset:0;background:var(--luz)}
+.a27 .arr canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.a27 .arr button{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 20px;color:var(--g3);font-size:14.5px;animation:pVer .4s 1s both}
+@keyframes pVer{from{opacity:0}}
+/* escenas: 320 × 224. El lienzo sobresale (el suelo llega a los bordes de la pantalla), así que el ancho manda: no poner max-height */
+.a27 .p-esc{position:relative;z-index:1;display:block;aspect-ratio:320/224;width:min(330px,86vw,44vh)}
+.a27 .hecho-f .p-esc{margin-bottom:2px}.a27 .hecho-f,.a27 .mom{overflow-x:clip}
+@media(max-height:820px){.a27 .hecho-f .p-esc{width:min(330px,86vw,34vh)}}@media(max-height:700px){.a27 .hecho-f .p-esc{width:min(330px,86vw,30vh)}}
+@media(min-width:1000px){.a27 .p-esc,.a27 .hecho-f .p-esc{width:min(380px,48vh)}}
+/* momento a pantalla completa: se va solo */
+.a27 .mom{position:fixed;z-index:70;inset:0;display:grid;place-items:center;align-content:center;gap:4px;background:var(--luz);animation:pVer .16s;text-align:center;width:100%}.a27 .mom b{font-size:28px;font-weight:700;letter-spacing:-.02em}.a27 .mom span{color:var(--g)}
+.a27 .mom:has(.p-peg) .p-esc{width:min(330px,80vw,40vh);margin-bottom:26px}
+/* camión: dormido o cruzando */
+.a27 .p-dorm{position:relative;display:block;aspect-ratio:260/120;width:min(270px,78%);margin:0 auto 6px}
+.a27 .p-cruza{position:fixed;z-index:60;left:0;bottom:calc(114px + env(safe-area-inset-bottom));width:200px;pointer-events:none;animation:pCruza 2.1s cubic-bezier(.35,.1,.7,.9) both}@keyframes pCruza{from{transform:translateX(-300px)}to{transform:translateX(calc(100vw + 30px))}}
+@media(min-width:1000px){.a27 .p-cruza{bottom:66px;width:250px}.a27 .p-dorm{width:320px}}
+/* avisos de abajo: el dibujo asoma por encima */
+.a27 .aviso:has(.p-av){padding-left:88px}.a27 .aviso button{flex:none}
+.a27 .p-av{position:absolute;left:12px;top:50%;margin-top:-29px;animation:pAsoma .5s .08s cubic-bezier(.2,1.7,.4,1) both;transform-origin:50% 100%}@keyframes pAsoma{from{transform:translateY(34px) scale(.3) rotate(-24deg);opacity:0}}
+@media(max-width:359px){.a27 .aviso:has(.p-av){padding-left:76px;gap:6px;font-size:14.5px}.a27 .p-av{left:6px}.a27 .aviso button{padding:0 8px}}
+.a27 .vacio .p-ilus{margin-bottom:12px}
+/* la espera */
+.a27 .p-esp{flex:none;position:relative;display:block;width:42px;height:24px}.a27 .p-esp canvas{position:absolute;left:-8%;top:-14.5%;width:116%;height:129%}

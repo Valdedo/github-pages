@@ -1470,6 +1470,6 @@ button.tc:hover .tc-lapiz { opacity: 1; }
 .carga-desbloquear { color: var(--text-3) !important; }
 
 /* Mientras se abre la versión 2027 */
-.v27-abre { min-height: 100vh; display: grid; place-items: center; background: #fff; }
-.v27-abre img { width: min(52vw, 260px); }
-@media screen and (prefers-color-scheme: dark) { .v27-abre { background: #111312; } }
+.v27-abre { min-height: 100vh; display: grid; place-items: center; background: #EEF2EF; }
+.v27-abre img { width: min(52vw, 260px); opacity: 0; animation: cf-asoma .3s 1.2s forwards; }
+@media screen and (prefers-color-scheme: dark) { .v27-abre { background: #0C0F0E; } }

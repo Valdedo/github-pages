@@ -88,8 +88,6 @@ html.v27{background:#EEF2EF}html.v27 body{background:none}
 .a27 .tb-tar img:is([src*="/catalogo/tor/"],[src*="/catalogo/sab/"],[src*="/catalogo/iny/"],[src*="/catalogo/silva/"]){mix-blend-mode:multiply}
 
 /* El arranque (camión, sorpresas, fiestas) empieza ya sobre el mismo fondo, sin fogonazo blanco */
-.a27 .arr{background:var(--luz)}.a27 .arr-v{background:none}
-@media(min-width:760px){.a27 .arr-v{background:var(--tj)}}
 
 /* La tableta de la tienda es justa: ahí el desenfoque se queda en el buscador y la cesta; lo demás, casi macizo (medido: con todo iba a 40 imágenes por segundo) */
 .a27 .tb .meds::before{background:color-mix(in srgb,var(--fondo) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}

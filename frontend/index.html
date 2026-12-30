@@ -25,6 +25,9 @@
       /* La versión 2027 se abre ya en claro o en oscuro, según esté el móvil (src/v27/fondo.css) */
       html.v27-carga body { background: #EEF2EF; }
       @media screen and (prefers-color-scheme: dark) { html.v27-carga, html.v27-carga body { background: #0C0F0E; } }
+      /* Su arranque empieza sin logotipo (lo trae el camión): aquí solo sale si tarda en cargar */
+      html.v27-carga .cf-cargando-logo { opacity: 0; animation: cf-asoma .3s 1.2s forwards; }
+      @keyframes cf-asoma { to { opacity: 1; } }
     </style>
       <!-- La PDA del almacén es otra página (public/pda/): si se escribe sin la barra final, se lleva allí -->
     <script>if (location.pathname === '/pda') { location.replace('/pda/'); }
