@@ -3,9 +3,10 @@
 import { html, S, U, pon, ir, cambia, volver, cierra, Ico, Logo, Seccion, Largo, Girando, eur, useState, useEffect, pl } from './nucleo.js';
 import { DB, TAB, TARIFAS, Buscador, ResPrecios, Lista, NoEsta, Art, Foto, Uso, Escalas, nomTar, precioTxt, porUd, detalle, eur3, suma, enCuenta, cuantos, nCuenta, entero, verCuenta, total, lineas, faltaHoja, yaFalta, PROV, etiquetaHoja, costeHoja, sumaMano } from './precios.js';
 import { calculadora } from './calc.js';
+import { descansa } from './salva.js';
 
 /* La pantalla no se apaga mientras se usa (donde el navegador deja) */
-const despierta = () => { let l = null; const pide = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then(x => { l = x; }).catch(() => {}); }; pide(); document.addEventListener('visibilitychange', pide); return () => { document.removeEventListener('visibilitychange', pide); l?.release().catch(() => {}); }; };
+const despierta = () => { let l = null; const pide = () => { if (!document.hidden && !descansa.si) navigator.wakeLock?.request('screen').then(x => { l = x; }).catch(() => {}); }; const suelta = () => l?.release().catch(() => {}); pide(); document.addEventListener('visibilitychange', pide); addEventListener('cf-despierta', pide); addEventListener('cf-duerme', suelta); return () => { document.removeEventListener('visibilitychange', pide); removeEventListener('cf-despierta', pide); removeEventListener('cf-duerme', suelta); suelta(); }; };
 const entera = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen?.().catch(() => {}); };
 const vibra = () => { try { navigator.vibrate?.(12); } catch { /* nada */ } };
 const uno = x => { if (x.p == null) return; suma(x.id, 1); vibra(); };

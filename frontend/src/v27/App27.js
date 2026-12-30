@@ -14,6 +14,7 @@ import { Hoy, cosas } from './hoy.js';
 import { Tableta } from './tableta.js';
 import { Album, alAbrir, logoTocado, repasa, deshizo, AvisoSobre } from './album.js';
 import { PegAviso, Escena } from './pegatinas.js';
+import { vigila } from './salva.js';
 import { esTableta } from '../lib/dispositivo';
 import { getDashboardStats } from '../api/client';
 import './v27.css';
@@ -90,6 +91,7 @@ export function App27({ antes }) {
     addEventListener('keydown', k); addEventListener('click', c); return () => { removeEventListener('keydown', k); removeEventListener('click', c); };
   }, []);
   useEffect(() => { document.querySelectorAll('.a27 .pes .on').forEach(e => { const p = e.parentNode; p.scrollLeft = e.offsetLeft - p.offsetLeft - 20; }); });
+  useEffect(() => vigila(), []);
   useEffect(() => { repasa(cosas); });
   const M = menu(), pf = porFirmar().length; useEffect(() => { document.title = pf > 0 ? `(${pf}) Casa Fonso` : 'Casa Fonso'; }, [pf]);
   let [s, ...q] = r.split('-'); if (vieja) s = vieja[1]; else if (!P[s]) { s = 'hoy'; q = []; }

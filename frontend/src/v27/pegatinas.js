@@ -60,7 +60,7 @@ function eligeSorpresa(){const q=new URLSearchParams(location.search).get('sorpr
   if(getRol()==='admin')try{const v=JSON.parse(localStorage.getItem('cfSorpresas27')||'[]'),n=SORPRESAS.find(x=>!v.includes(x));if(n){localStorage.setItem('cfSorpresas27',JSON.stringify([...v,n]));return n}}catch{/* sin sitio: solo al azar */}
   return Math.random()<.1?SORPRESAS[Math.floor(Math.random()*SORPRESAS.length)]:null}
 let puesto=null,IM=null;
-const imagenes=()=>IM||=new Promise(ok=>{const i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#EDF0EC';x.fillRect(0,0,c.width,c.height);ok({palabra:i,claro:c})};i.onerror=()=>{IM=null;ok(null)};i.src='/brand/logo-palabra.png'});
+export const imagenes=()=>IM||=new Promise(ok=>{const i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#EDF0EC';x.fillRect(0,0,c.width,c.height);ok({palabra:i,claro:c})};i.onerror=()=>{IM=null;ok(null)};i.src='/brand/logo-palabra.png'});
 /* q: cuál (del álbum); sin q, la que toque hoy. fin(clave): al acabar */
 export function arranque({q,nombre='Andrés',fin}={}){
   puesto?.();const fi=q?null:eligeFiesta();if(fi){q=fi.f;nombre=fi.nombre||nombre}q||=eligeSorpresa()||'normal';if(!ARR[q])q='normal';

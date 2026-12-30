@@ -1,6 +1,7 @@
 // Albaranes de venta: firmar, dar la copia, facturar. Después de firmar NO se queda el albarán en pantalla.
 import { Escena, tocaOro } from './pegatinas.js';
 import { pega, facturo } from './album.js';
+import { haySalva } from './salva.js';
 import { html, S, U, pon, haz, trae, avisa, hoja, cierra, pregunta, fijaHoja, ir, volver, cambia, ruta, fuera, api, Ico, Cab, Enc, Fila, Seccion, Largo, Vacio, Girando, useState, useRef, useEffect, cli, pl, ud, fCorta, fecha, mes, hace, casa, tel, eur, yo, copiar, waUrl, imprime } from './nucleo.js';
 import { FilaEnc } from './encargos.js';
 import { agruparObras } from '../lib/obras';
@@ -52,7 +53,7 @@ const pagina=(x,n,dpi)=>api.firmaPageUrl(x.nid,n,dpi,`${x.status}-${x.firmado?.a
 export const Papel=({x})=>html`<div class="papeles">${Array.from({length:Math.min(x.pags,6)},(_,i)=>html`<${Hoja1} key=${i+x.status} src=${pagina(x,i+1,110)} n=${i+1}/>`)}${x.pags>6&&html`<a class="bt" href=${api.firmaPdfUrl(x.nid)} target="_blank" rel="noopener">Ver las ${x.pags} hojas en el PDF</a>`}</div>`;
 const Hoja1=({src,n})=>{const [e,se]=useState(0);return html`<div class=${'papel-i'+(e===1?' ya':'')}>${e===2?html`<p class="nota">No se pudo ver la hoja ${n}. Comprueba la conexión.</p>`:html`<img src=${src} alt=${'Hoja '+n+' del albarán'} onLoad=${()=>se(1)} onError=${()=>se(2)}/>`}</div>`};
 /* Si alguien deja un albarán abierto y se va, a los dos minutos vuelve solo a la lista */
-export function useReposo(seg,fn,k){useEffect(()=>{let t;const r=()=>{clearTimeout(t);t=setTimeout(fn,seg*1000)};const ev=['pointerdown','keydown','scroll','input'];ev.forEach(e=>addEventListener(e,r,{passive:true}));r();return()=>{clearTimeout(t);ev.forEach(e=>removeEventListener(e,r))}},[k])}
+export function useReposo(seg,fn,k){useEffect(()=>{let t;const r=()=>{clearTimeout(t);t=setTimeout(()=>haySalva()?r():fn(),seg*1000)};/* con el salvapantallas puesto, espera: al tocar se vuelve a lo que se estaba viendo */const ev=['pointerdown','keydown','scroll','input','cf-despierta'];ev.forEach(e=>addEventListener(e,r,{passive:true}));r();return()=>{clearTimeout(t);ev.forEach(e=>removeEventListener(e,r))}},[k])}
 const NoAlb=({t='Albaranes',p='albaranes'})=>html`<${Cab} atras=${t} padre=${p} t=""/><div class="pag main"><p class="tar">${S.listo?'Ese albarán ya no está.':'Buscando…'}</p></div>`;
 const sinCliente=x=>x.cli==='sin_nombre';
 export function Albaran({p}){const x=v(p);const [ver,sv]=useState(false);useReposo(120,()=>{if(!U.hoja)cambia('albaranes')},p);if(!x)return html`<${NoAlb}/>`;const c=cli(x.cli);const L=porFirmar(),i=L.findIndex(y=>y.id===x.id),sig=L[i+1]||L.find(y=>y.id!==x.id),g=guardada(x);

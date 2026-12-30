@@ -96,7 +96,7 @@ const GOR = {
   reyes: ['#F3CB62', '-23,9! -27,-17! -11,-5! 0,-26! 12,-5! 27,-18! 23,8!', ['-23,9! -27,-17! -11,-5! 0,-26! 12,-5! 27,-18! 23,8! -21,9']],
   halloween: ['#A98BD0', '-34,5 -15,-2! 4,-40 10,-42! 17,-3! 34,3 0,12', ['-34,5 -15,-2! 4,-40 10,-42! 17,-3! 34,3 0,12 -33,6', '-13,-4 0,-1 16,-5']],
 };
-const DONDE = { firmado: [242, 15, .42, .95, 1.5], entregado: [74, 68, -.3, .62, 2.35], foto: [160, 40, 0, .9, 1.3] };
+const DONDE = { firmado: [242, 15, .42, .95, 1.5], entregado: [74, 68, -.3, .62, 2.35], foto: [160, 40, 0, .9, 1.3], suelto: [0, 0, .2, .56, 0] };
 export function gorro(x, k, f, t, p, im) { const G = GOR[f], D = DONDE[k]; if (!G || !D || t < D[4]) return; const o = { c: p.tinta, fr: p.fr, z: 4.4 }, b = suave(seg(t, D[4], D[4] + .4)), m = suave(seg(t, D[4] + .15, D[4] + .5)); x.save(); x.translate(D[0], D[1] - (k === 'foto' && im ? 26 : 0)); x.rotate(D[2] + .12 * muelle(t - D[4] - .4, 1.6, 4)); x.scale(D[3], D[3]); const M = curva(G[1]); papel(x, M, p.papel, m); mancha(x, M.map(q => [q[0] - 2, q[1] + 3]), G[0], m); for (const l of G[2]) pincel(x, L(l), { ...o, b }); G[3]?.(x, p, o, m); x.restore(); }
 
 /* ── Los pequeños: la cosa dibujada y su mancha. Miden 120 × 110, con el centro en 0,0 ── */

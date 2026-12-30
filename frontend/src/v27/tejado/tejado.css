@@ -23,3 +23,11 @@
 .a27 .vacio .p-ilus{margin-bottom:12px}
 /* la espera */
 .a27 .p-esp{flex:none;position:relative;display:block;width:42px;height:24px}.a27 .p-esp canvas{position:absolute;left:-8%;top:-14.5%;width:116%;height:129%}
+
+/* el salvapantallas (salva.js): va por encima de todo. De noche de verdad (`no`), oscuro aunque el aparato esté en claro */
+.a27 .salva{position:fixed;z-index:190;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:none;background:radial-gradient(70% 60% at 0 0,#D2EBDD,transparent),radial-gradient(70% 60% at 100% 0,#D5E6F5,transparent),#EEF2EF;color:#101512;animation:pVer .7s both}
+.a27 .salva.no{background:radial-gradient(70% 60% at 0 0,#123424,transparent),radial-gradient(70% 60% at 100% 0,#13293C,transparent),#0C0F0E;color:#EDF0EC}
+/* el amanecer y el atardecer */
+.a27 .salva i{position:absolute;inset:0;opacity:var(--alba,0);background:linear-gradient(transparent 22%,rgba(246,190,150,.62) 58%,rgba(247,214,190,.3) 78%,transparent)}.a27 .salva.no i{background:linear-gradient(transparent 25%,rgba(196,98,74,.34) 60%,transparent 82%)}
+.a27 .salva canvas{position:absolute;inset:0;width:100%;height:100%}
+.a27 .salva span{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:14.5px;opacity:0;animation:sPista 6s 1.6s both}@keyframes sPista{0%,100%{opacity:0}12%,80%{opacity:.62}}

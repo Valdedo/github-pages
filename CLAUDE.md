@@ -941,6 +941,14 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
   gorros de temporada al firmar), `arranque.js` (6 sorpresas + 10 fiestas; el logo acaba en la cabecera), `album.js` (45 dibujos), `dibuja.js` (se dibujan solas). `pegatinas.js` las lleva a las
   pantallas. Orden de las sorpresas en `cfSorpresas27` (primero las no vistas, luego 1 de cada 10). Pruebas: `/?sorpresa=…`, `/?fiesta=…`. Al firmar se ve la firma de verdad: con el dedo, los
   trazos (`recien.trazos`); con la Topaz, la imagen pasada a la tinta del dibujo. Con «Reducir movimiento», nada de esto se mueve. La versión de siempre conserva las suyas (`components/*`).
+- **Salvapantallas (30/12/2026, Andrés: «algo salvapantallas para el modo tableta o el ordenador… que nos cuidamos los detalles»)**: al minuto sin tocar nada, en tabletas y ordenadores (en el móvil no
+  sale solo; se ve desde Más → Salvapantallas). `salva.js` decide cuándo; `tejado/ruta.js` es lo que se ve: el camión sale de la tienda con el tejado, cruza el occidente, se lo pone a una casa y vuelve a por
+  otro, con reloj a pincel. El sol, la luna (con su fase), el atardecer y la noche son los de la hora y el día en Boal (`sol()`); árboles según la época, orbayu a ratos, gorro y nieve en las fiestas. A la hora
+  de comer y con la tienda cerrada (`tienda()`: horario de Boal y festivos de Turnos) el camión duerme. No enseña datos: lo ven los clientes.
+  La pantalla sigue debajo tal cual, y al tocar se vuelve a ella; ese toque no aprieta nada. Una letra o el lector de códigos despierta y además se escribe. **No sale** firmando ni en «Firmado», con la cámara,
+  ni en el ordenador si se está en otro programa (TreyFACT delante). Con él puesto, `useReposo` espera: el albarán abierto no se cierra. Cerrada la tienda, a los cinco minutos suelta la pantalla de la tableta
+  (`descansa`, `cf-duerme` / `cf-despierta`) y se apaga según tenga puesto el aparato. Si el aparato va justo, baja detalle y fotogramas solo. Se quita por aparato (`cf27salva`). Prueba: `/?salva=3`.
+  Una parada nueva del camino: añadirla a `ESTACION` y a `CAMPO`. Los montes y las piezas se pegan con `pega` (sin escalar): escalados iba a la mitad de velocidad.
 - **Al firmar** no queda el albarán: sale «Firmado» con Imprimir, WhatsApp, Correo o «No quiere copia» y vuelve sola a la lista.
 - **Modo tableta** (`tableta.js`): se abre solo en las tabletas (`esTableta()`; «Abrir siempre en modo tableta» en Más, clave `cf27tab`).
   Tocar un artículo de cuadrícula lo suma a la cuenta; la cantidad se puede escribir (`cuantos`, también en el móvil) y ahí salen el palé o el
