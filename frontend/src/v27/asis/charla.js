@@ -1,7 +1,7 @@
 // La conversación (31/12/2026): se toca una vez el micro y se habla normal. Se da cuenta de cuándo se acaba de hablar, contesta con voz y
 // vuelve a escuchar, sin tocar nada. Andrés: «quiero tener una conversación como la que tengo contigo en la aplicación de Claude».
 // Mientras habla no escucha: así no se oye a sí mismo y suena a su volumen (en el iPhone, con el eco quitado, la voz sale muy baja). Para
-// cortarlo se toca el tejado. `est`: abre · oye · piensa · habla · pausa.
+// cortarlo se toca su cara. `est`: abre · oye · piensa · habla · pausa.
 import {U,avisa} from '../nucleo.js';
 import {elTipo,aTexto,prepara,habla,calla,toque,sesion,audio,volumen} from './voz.js';
 import {seAcaba} from './dicho.js';
@@ -13,7 +13,7 @@ let f=null,an=null,fuente=null,r=null,trozo=[],reloj=0,luz=null,manda=null,v=nul
 const datos=new Float32Array(1024);
 let suelo=.006;                                  // el ruido de fondo del sitio, que se va aprendiendo
 const pinta=est=>{C.est=est;U.pinta()};
-const nivel=x=>document.querySelector('.as-orbe')?.style.setProperty('--niv',x.toFixed(2));
+const nivel=x=>{C.niv=x;document.querySelector('.as-orbe')?.style.setProperty('--niv',x.toFixed(2))};
 const noche=()=>{if(document.hidden&&C.en&&C.est!=='pausa')pausa('')};
 
 const nuevo=()=>{v={t0:Date.now(),voz:0,mudo:0,hablo:false,pico:0,min:[],}};

@@ -64,7 +64,7 @@ export function Apuntes({p}){const f=LISTA[p]?p:null,A=abiertos(),H=hechos(),[v,
   return html`<${Cab} atras="Hoy" padre="hoy" t="Mis apuntes" sub="Solo los ves tú" der=${html`<button class="bt b" onClick=${()=>nuevo(f)}><${Ico} n="mas" g=${2.4}/>Apunte</button>`}/><div class="pag main"><div class="cuerpo">
    ${A.length>0&&html`<div class="pes" role="group" aria-label="Qué lista">${[[null,'Todo',A.length],...Object.entries({traer:'Traer',llevar:'Llevar',hacer:'Por hacer'}).map(([k,t])=>[k,t,de(k).length])].map(([k,t,c])=>html`<button class=${f===k?'on':''} aria-pressed=${f===k} onClick=${()=>ir(k&&k!==f?'apuntes-'+k:'apuntes')}>${t} <em>${c}</em></button>`)}</div>`}
    ${Object.entries(LISTA).filter(([k])=>(!f||f===k)&&de(k).length).map(([k,t])=>html`<section class="tar apus" key=${k}><h2 class="h2">${t}<small>${de(k).length}</small></h2><${Largo} items=${de(k)} n=${f?12:6} pinta=${a=>html`<${Apu} key=${a.id} a=${a}/>`}/></section>`)}
-   ${!(f?de(f):A).length&&html`<${Vacio} p="nota" t=${f?`Nada en «${LISTA[f]}»`:'No tienes nada apuntado'} d="Díselo al asistente, abajo a la derecha: «Tengo que traer de Valdedo dos sacos de cal»."/>`}
+   ${!(f?de(f):A).length&&html`<${Vacio} p="nota" t=${f?`Nada en «${LISTA[f]}»`:'No tienes nada apuntado'} d="Díselo a Javi, abajo a la derecha: «Tengo que traer de Valdedo dos sacos de cal»."/>`}
    ${H.length>0&&html`<section class="pila"><h2 class="h2">Hechos <button class="bt lin" onClick=${()=>sv(!v)}>${v?'Esconder':`Ver ${H.length===1?'el último':`los ${H.length}`}`}</button></h2>${v&&html`<div class="tar apus"><${Largo} items=${H} n=${8} pinta=${a=>html`<${Apu} key=${a.id} a=${a} conLista/>`}/></div>`}</section>`}</div></div>`}
 
 /* En Hoy: lo que toca, cinco como mucho */

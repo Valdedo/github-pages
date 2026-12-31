@@ -10,15 +10,15 @@ import {seAcaba} from './dicho.js';
 const HACE=['apuntar','ver_apuntes','cambiar_apuntes','buscar_precio','ensenar_precio','ultima_compra','mirar','ensenar','preparar','guardar','abrir'];
 let s=null,m=null,reloj=0,modo='',espera=0,ultimo='',adios=false,mal='',habloYo=false;
 const pinta=e=>{if(C.est===e)return;C.est=e;U.pinta()};
-const nivel=x=>document.querySelector('.as-orbe')?.style.setProperty('--niv',x.toFixed(2));
+const nivel=x=>{C.niv=x;document.querySelector('.as-orbe')?.style.setProperty('--niv',x.toFixed(2))};
 const trae=()=>import('./linea.js');
 /* Al abrir la ventana, para que al tocar el micro no haya que esperar a que baje */
 export const calienta=()=>{trae().catch(()=>{})};
 const noche=()=>{if(document.hidden&&C.en&&C.suya&&C.est!=='pausa')pausa('')};
 
-const MOTIVO=[[/quota|credit|payment|balance/i,'Se ha acabado el saldo de este mes en ElevenLabs.'],[/origin/i,'Desde esta dirección no se puede hablar con el asistente.'],
+const MOTIVO=[[/quota|credit|payment|balance/i,'Se ha acabado el saldo de este mes en ElevenLabs.'],[/origin/i,'Desde esta dirección no se puede hablar con Javi.'],
   [/daily|concurren|limit|too many/i,'Se ha llegado al tope de conversaciones de hoy.'],[/NotAllowed|permission denied|denied permission/i,'No hay permiso para el micrófono. Ponlo en los ajustes del móvil.'],
-  [/NotFound|requested device|NotReadable/i,'No se pudo abrir el micrófono.'],[/not[_ ]found|404/i,'El asistente de voz ya no está en ElevenLabs.']];
+  [/NotFound|requested device|NotReadable/i,'No se pudo abrir el micrófono.'],[/not[_ ]found|404/i,'La voz de Javi ya no está en ElevenLabs.']];
 const motivo=e=>{const t=`${e?.name||''} ${e?.message||e||''}`;return MOTIVO.find(x=>x[0].test(t))?.[1]||(navigator.onLine===false?'No hay cobertura para hablar.':'No se pudo conectar para hablar. Prueba otra vez.')};
 
 function mira(){if(!s)return;try{nivel(Math.min(1,(C.est==='habla'?s.getOutputVolume():C.est==='oye'?s.getInputVolume():0)*2.4))}catch{/* nada */}
@@ -55,5 +55,5 @@ export async function empieza(n){if(n)m=n;calla();suelta();const yo=C.vez=(C.vez
 /* Se queda abierta, con el micrófono cerrado y sin gastar, hasta que se toque */
 export function pausa(por){if(!C.en)return;C.vez++;suelta();m?.fin();C.por=por||'';C.est='';pinta('pausa')}
 export function termina(){if(!C.en)return;C.en=false;C.vez++;suelta();m?.fin();sesion('auto');C.est='x';pinta('')}
-/* El toque en el tejado: que se calle, parar de escuchar o seguir después de una pausa */
+/* El toque en su cara: que se calle, parar de escuchar o seguir después de una pausa */
 export function toca(){if(C.est==='habla'){mudo(true);espera=0;return pinta('oye')}if(C.est==='pausa')return empieza();if(C.est==='oye')pausa('')}

@@ -1,4 +1,4 @@
-// El asistente de Andrés (forma A, «De cristal», elegida el 30/12/2026): el botón, la conversación y la escucha.
+// Javi, el asistente de Andrés (forma A, «De cristal», elegida el 30/12/2026): el botón, la conversación y la escucha. Su cara, en `javi.js`.
 // Tocar = escribir; mantener pulsado = decir una cosa (hacia arriba se queda fijo, hacia la izquierda se deja, como en WhatsApp).
 // El micro de la ventana, de un toque, abre la conversación: hablar y que conteste, sin tocar nada más (`charla.js`).
 // Una pregunta puede llevar varias vueltas: la IA pide algo (`manos.js`), aquí se hace y se le devuelve. Diseño en `asis.css`.
@@ -14,12 +14,15 @@ import {puedeGrabar,graba,para,tira,segundos,aTexto,di,habla,calla,prepara,lee,p
 import {hablado} from './dicho.js';
 import * as propia from './charla.js';
 import * as agente from './agente.js';
+import {Javi} from './javi.js';
 /* Con el agente de voz puesto habla él; si no, la conversación hecha aquí, que necesita `VOZ_CLAVE` en el servidor */
 const {C}=propia,quienHabla=()=>(C.en?C.suya:A.est?.agente)?agente:propia,termina=()=>quienHabla().termina(),toca=()=>quienHabla().toca();
 
 /* Para quién: de momento, solo Andrés. El servidor lo comprueba también (`api/asistente.py`) */
 export const conAsistente=()=>esAdmin();
-const A={abierto:false,M:[],ult:0,est:null,oye:null,texto:''};
+const A={abierto:false,M:[],ult:0,est:null,oye:null,texto:'',alegre:0};
+/* Algo ha quedado apuntado o guardado: sonríe un momento */
+const sonrie=()=>{A.alegre=Date.now()+2300};
 const baja=()=>{const e=document.querySelector('.as-m');if(!e)return;const q=[...e.querySelectorAll('.as-yo')].pop(),fin=e.scrollHeight-e.clientHeight;e.scrollTop=q?Math.min(fin,q.offsetTop-e.offsetTop-10):fin};
 const repinta=()=>{U.pinta();requestAnimationFrame(()=>requestAnimationFrame(()=>{baja()}))};
 const estado=async()=>{try{A.est=(await api.api.get('/api/v27/asistente')).data;try{localStorage.setItem('cf27asis',JSON.stringify({voz:A.est.voz,habla:A.est.habla,agente:A.est.agente}))}catch{/* nada */}}catch{try{A.est||=JSON.parse(localStorage.getItem('cf27asis')||'null')}catch{/* nada */}}ponPersona(A.est?.habla);U.pinta();return A.est};
@@ -50,7 +53,7 @@ export async function pregunta(t,{voz,charla}={}){t=t.trim();if(!t)return;
     if(!uso.length){dichos.push(suelto);break}
     let sigue=false;const res=[];
     for(const u of uso){let o;try{o=MANOS[u.name]?await MANOS[u.name](u.input||{},turno):{sigue:true,texto:'Eso no existe.'}}catch(e){o={sigue:true,texto:'No se ha podido: '+api.describeApiError(e)}}
-      res.push({id:u.id,texto:o.texto||'Hecho.'});if(o.sigue)sigue=true;if(o.parte)m.partes.push(o.parte);if(o.dice)dichos.push(o.dice);if(o.r)m.r.push(o.r);if(o.va)va=o.va}
+      res.push({id:u.id,texto:o.texto||'Hecho.'});if(o.sigue)sigue=true;if(o.parte)m.partes.push(o.parte);if(/^(apuntado|cambiado)$/.test(o.parte?.k))sonrie();if(o.dice)dichos.push(o.dice);if(o.r)m.r.push(o.r);if(o.va)va=o.va}
     if(m.partes.length){m.dice=dichos.join(' ');repinta()}
     if(!sigue)break;
     if(++cuantas>=5){if(!m.partes.length)dichos.push('No he sabido encontrarlo. Dímelo de otra forma.');break}
@@ -61,7 +64,7 @@ export async function pregunta(t,{voz,charla}={}){t=t.trim();if(!t)return;
   if(charla){if(va)setTimeout(()=>{cierraAsis();va()},0);return{dice:m.dice,va:!!va,otra:!!m.otra}}
   if(m.dice&&(lee()==='si'||voz&&lee()!=='no'))di(m.dice);
   if(va)setTimeout(()=>{cierraAsis();va()},m.dice?900:0);
-  else if(!A.abierto&&m.dice)avisa(m.dice.length>90?'El asistente ya te ha contestado':m.dice);
+  else if(!A.abierto&&m.dice)avisa(m.dice.length>90?'Javi ya te ha contestado':m.dice);
 }
 
 /* ── Abrir y cerrar ── */
@@ -92,7 +95,7 @@ function verVoz({lista,texto,hechos:H}){const T=(H?hechos().slice(0,40):abiertos
 const visto={nada:[],n:0};
 async function manoVoz(n,p){const m=deElla();let o;try{o=n==='ver_apuntes'?verVoz(p):MANOS[n]?await MANOS[n](p,visto):{texto:'Eso no existe.'}}catch(e){return'No se ha podido: '+api.describeApiError(e)}
   if(o.parte?.k==='prepara')for(const x of A.M)if(x.partes)x.partes=x.partes.filter(p=>p.k!=='prepara'||p.ok||p.hace);     // la de antes ya no vale: queda la corregida
-  if(o.parte)m.partes.push(o.parte);if(o.r)m.r.push(o.r);A.ult=Date.now();repinta();
+  if(o.parte)m.partes.push(o.parte);if(/^(apuntado|cambiado)$/.test(o.parte?.k))sonrie();if(o.r)m.r.push(o.r);A.ult=Date.now();repinta();
   if(o.va){setTimeout(()=>{cierraAsis();o.va()},0);return'Abierto.'}if(n==='buscar_precio')return o.texto+(/ \| /.test(o.texto)?'\n\nAhora enséñalos con ensenar_precio, antes de contestar.':'');if(o.sigue||n==='ver_apuntes')return o.texto;
   if(n==='apuntar')return`Apuntado:\n${porId(o.parte.ids).map(lin).join('\n')}`;if(n==='cambiar_apuntes')return`Hecho:\n${porId(o.parte.ids).map(lin).join('\n')}`;
   if(n==='ensenar_precio'&&o.parte.L.length>1&&!o.parte.con)return`Enseñados ${o.parte.L.length} en la pantalla, con su precio. Pregúntale cuál, diciendo solo en qué se diferencian.`;
@@ -106,7 +109,7 @@ const conAgente=()=>({id:A.est.agente,datos:alEmpezar,mano:manoVoz,
   yo:t=>{acaba();visto.n++;A.M.push({q:'yo',t},{q:'app',dice:'',partes:[],r:[],piensa:true});A.ult=Date.now();repinta()},
   ella:t=>{const m=deElla();m.piensa=false;m.dice=[m.dice,t].filter(Boolean).join(' ');A.ult=Date.now();repinta()},
   fin:()=>{acaba();if(visto.n)api.api.post('/api/v27/asistente/hablado',{preguntas:visto.n,nada:visto.nada.slice(0,8)}).catch(()=>{});visto.n=0;visto.nada=[]}});
-/* La conversación: se queda abierta la ventana y las tarjetas van saliendo encima del tejado */
+/* La conversación: se queda abierta la ventana y las tarjetas van saliendo encima de él */
 const conversa=()=>{A.pista=false;document.activeElement?.blur?.();if(A.est?.agente)return agente.empieza(conAgente());C.suya=false;propia.empieza({pregunta:(t,seg)=>pregunta(t,{voz:seg,charla:true}),falla:(x,e)=>{A.M.push({q:'yo',t:api.describeApiError(e),voz:x.seg,x,mal:true});repinta()}})};
 const hayVoz=()=>!!(A.est?.agente?navigator.mediaDevices?.getUserMedia:A.est?.voz&&puedeGrabar());
 const puedeHablar=()=>!!navigator.mediaDevices?.getUserMedia;
@@ -127,8 +130,10 @@ function gesto(desde,espera){const g=gesto;return{
   onContextMenu:e=>e.preventDefault(),
   onClick:e=>{if(Date.now()-(g.hecho||0)<600)return;e.preventDefault();if(A.oye?.fijo)return mandaVoz();if(desde==='app')abreAsis();else if(hayVoz())conversa();else falta()}}}
 
-/* ── El dibujo: el tejado del logotipo, con la voz debajo ── */
-const Cara=({w=37,piensa})=>html`<svg class="as-cara" width=${w} height=${Math.round(w*181/208)} viewBox="0 0 208 181" aria-hidden="true"><path d="M103 0 132 28 0 160V103Z" fill="#2BAD70"/><path class="as-c2" d="M136 33 208 104V159L109 60Z"/>${piensa?html`<g class="as-pts"><circle cx="66" cy="160" r="12"/><circle cx="104" cy="160" r="12"/><circle cx="142" cy="160" r="12"/></g>`:html`<path class="as-voz" d="M70 146V166M104 112V174M138 146V166"/>`}</svg>`;
+/* ── Cómo está Javi en cada sitio ── */
+const pensando=()=>A.M.some(m=>m.piensa||m.oyendo),enBoton=()=>({est:A.oye?'oye':pensando()?'piensa':'calma',niv:A.oye?.6:0,hasta:A.alegre,duerme:true});
+const enChat=()=>({est:pensando()?'piensa':'calma',hasta:A.alegre}),pensativo=()=>({est:'piensa'});
+const hablando=()=>({est:{oye:'oye',piensa:'piensa',habla:'habla',pausa:'duerme'}[C.est]||'calma',niv:C.niv||0,hasta:A.alegre});
 const ALT=[2,3,5,11,3,7,4,2,22,21,14,13,8,20,34,4,33,9,4,37,26,34,33,7,16,34,13,38,15,9,20,12,31,28,6,4,11,10,18,5,7,3,3,7,5];
 const Escucha=()=>{const o=A.oye,[,p]=useState(0);useEffect(()=>{const t=setInterval(()=>p(x=>x+1),500);return()=>clearInterval(t)},[]);const s=Math.floor(segundos());
   return html`<div class="as-oye" role="status"><h2>Te escucho${s>0&&html`<small>${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</small>`}</h2><p>${o.fijo?'Ya puedes soltar. Toca la flecha para mandarlo.':'Suelta para mandarlo.'}</p>
@@ -153,7 +158,7 @@ const UnaRef=({r})=>{const o=deRef(r);if(!o)return null;const {k,x}=o;
   if(k==='doc')return html`<${Fila} i="compra" t=${x.prov||'Sin proveedor'} d=${`${x.num} · ${fCorta(x.dia)}`} on=${()=>abre('/documento/'+x.id)}/>`;
   return html`<${Fila} i="banco" t=${x.p} d=${`${eur(x.t)} · ${x.num||'sin número'}`} on=${()=>{cierraAsis();verFac(x.id)}}/>`};
 /* Guardar lo preparado: con el botón o diciendo que sí */
-async function guardaP(p){const g=comoGuardar(p.d);if(g.error)return g.error;p.hace=true;U.pinta();const v=await haz({api:g.api,toca:g.toca});p.hace=false;if(v){p.v=v;p.ok=true}repinta();return v?'':'no ha contestado el servidor'}
+async function guardaP(p){const g=comoGuardar(p.d);if(g.error)return g.error;p.hace=true;U.pinta();const v=await haz({api:g.api,toca:g.toca});p.hace=false;if(v){p.v=v;p.ok=true;sonrie()}repinta();return v?'':'no ha contestado el servidor'}
 MANOS.guardar=async({decir})=>{const p=A.M.flatMap(m=>m.partes||[]).filter(x=>x.k==='prepara').pop();if(!p)return{sigue:true,texto:'No hay nada preparado. Usa preparar.'};if(p.ok)return{texto:'Ya estaba guardado.',dice:'Ya estaba guardado.'};
   const e=await guardaP(p);return e?{texto:e,dice:`No se ha podido guardar: ${e.toLowerCase()}.`}:{texto:'Guardado.',dice:decir||'Guardado.',r:'Guardé lo que estaba preparado'}};
 const TIPO={pedido:['encargos','Pedido nuevo'],reparacion:['her','Reparación nueva'],falta:['falta','Falta en la tienda'],recado:['nota','Recado']};
@@ -163,13 +168,13 @@ function Prepara({p}){const d=p.d,[i,t]=TIPO[d.tipo],F=[d.cli&&['Cliente',cli(d.
    ${p.ok?html`<div class="as-ok"><${Ico} n="ok" g=${2.4}/><span>Guardado</span><button onClick=${no}>Deshacer</button></div>`:html`${g.error&&html`<p class="nota">${g.error}.</p>`}<${Bts}><button class="v" disabled=${!!g.error||p.hace} onClick=${va}>${p.hace?'Guardando…':'Guardar'}</button><button onClick=${()=>rellena(d)}>${g.error?'Completarlo':'Cambiar'}</button><//>`}</div>`}
 const PARTE={precio:Precio,compra:Compra,compras:Compras,apuntado:({p})=>html`<${Lista} ids=${p.ids} p=${p}/>`,lista:({p})=>html`<${Lista} ids=${p.ids} p=${p}/>`,cambiado:({p})=>html`<${Lista} ids=${p.ids} p=${p}/>`,filas:({p})=>html`<div class="as-tj l">${p.refs.map(r=>html`<${UnaRef} key=${r} r=${r}/>`)}</div>`,prepara:Prepara};
 
-/* ── Hablando: el tejado grande, que late con la voz ── */
+/* ── Hablando: Javi en grande, que mueve la boca con su voz ── */
 const DICE={abre:'Un momento…',oye:'Te escucho',piensa:'Mirándolo…',habla:'Toca para cortarme',pausa:'Toca para seguir hablando'},QUE={abre:'Abriendo el micrófono',oye:'Tócalo si ya has acabado',piensa:'Mirándolo',habla:'Cortar y hablar',pausa:'Seguir hablando'};
-const Charla=()=>html`<div class=${'as-ch '+C.est}><p role="status">${C.est==='pausa'&&C.por?html`${C.por}<br/>`:''}${C.suya&&C.est==='habla'?'Puedes cortarme hablando':DICE[C.est]}</p><button class="as-l" onClick=${()=>{flushSync(termina);document.getElementById('asis-t')?.focus()}}><${Ico} n="edi" t=${21} g=${2}/><span>Escribir</span></button><button class="as-orbe" aria-label=${C.suya&&C.est==='oye'?'Dejar de escuchar':C.suya&&C.est==='habla'?'Cortar':QUE[C.est]} onClick=${toca}><i/><i/><b><${Cara} w=${46} piensa=${C.est==='piensa'}/></b></button><button class="as-l" onClick=${termina}><${Ico} n="x" t=${22} g=${2.2}/><span>Terminar</span></button></div>`;
+const Charla=()=>html`<div class=${'as-ch '+C.est}><p role="status">${C.est==='pausa'&&C.por?html`${C.por}<br/>`:''}${C.suya&&C.est==='habla'?'Puedes cortarme hablando':DICE[C.est]}</p><button class="as-l" onClick=${()=>{flushSync(termina);document.getElementById('asis-t')?.focus()}}><${Ico} n="edi" t=${21} g=${2}/><span>Escribir</span></button><button class="as-orbe" aria-label=${C.suya&&C.est==='oye'?'Dejar de escuchar':C.suya&&C.est==='habla'?'Cortar':QUE[C.est]} onClick=${toca}><i/><i/><${Javi} lee=${hablando}/></button><button class="as-l" onClick=${termina}><${Ico} n="x" t=${22} g=${2.2}/><span>Terminar</span></button></div>`;
 
 /* ── La conversación ── */
 const Msg=({m})=>m.q==='yo'?html`<div class=${'as-yo'+(m.mal?' mal':'')}>${m.voz&&html`<small><${Ico} n="mic" t=${15} g=${2.2}/>Hablado, ${pl(Math.max(1,Math.round(m.voz)),'segundo')}</small>`}${m.oyendo?html`<span class="as-pts2"><i/><i/><i/></span>`:m.t}${m.mal&&html`<button onClick=${()=>repiteVoz(m)}>Probar otra vez</button>`}</div>`
-  :html`${m.dice&&html`<p class="as-di">${m.dice}</p>`}${m.partes.map((p,i)=>{const P=PARTE[p.k];return html`<${P} key=${i} p=${p}/>`})}${m.fallo&&html`<p class="nota as-pie">${m.fallo}</p>`}${m.otra&&html`<button class="as-otra" onClick=${()=>pregunta(m.otra)}>Preguntar otra vez</button>`}${m.piensa&&html`<div role="status" aria-label="Mirándolo" style="padding-left:4px"><${Cara} w=${48} piensa/></div>`}`;
+  :html`${m.dice&&html`<p class="as-di">${m.dice}</p>`}${m.partes.map((p,i)=>{const P=PARTE[p.k];return html`<${P} key=${i} p=${p}/>`})}${m.fallo&&html`<p class="nota as-pie">${m.fallo}</p>`}${m.otra&&html`<button class="as-otra" onClick=${()=>pregunta(m.otra)}>Preguntar otra vez</button>`}${m.piensa&&html`<div role="status" aria-label="Mirándolo" style="padding-left:4px">${C.en?html`<span class="as-pts2"><i/><i/><i/></span>`:html`<${Javi} lee=${pensativo} clase="mini"/>`}</div>`}`;
 function ejemplos(d){if(d?.x)return[['reloj','¿Cuándo se compró por última vez?'],['precios','¿A cuánto salen 50?'],['falta','Apunta que falta en la tienda']];if(d?.q)return[['gente',`¿Qué tiene pendiente ${d.q}?`],['nota',`Apúntame llamar a ${d.q} mañana`]];
   const L=abiertos();return[L.length?['nota','¿Qué tengo pendiente?']:['nota','Traer de Valdedo dos sacos de cal'],L.some(a=>a.lista==='traer')?['nota','¿Qué tenía que traer de Valdedo?']:['nota','Manolo me pidió que llame a Roca'],['precios','¿A cómo está el saco de cemento?']]}
 function Chat(){const [t,st]=useState(A.texto),d=donde(),r=useRef(),pc=matchMedia('(min-width:1000px)').matches,[leer,sl]=useState(lee()==='si');
@@ -178,23 +183,23 @@ function Chat(){const [t,st]=useState(A.texto),d=donde(),r=useRef(),pc=matchMedi
   useEffect(()=>{const k=e=>{if(e.key==='Escape'){e.stopPropagation();cierraAsis()}};addEventListener('keydown',k,true);return()=>removeEventListener('keydown',k,true)},[]);
   const va=()=>{const x=t.trim();if(!x)return;prepara();st('');A.pista=false;const e=document.getElementById('asis-t');if(e)e.style.height='';pregunta(x)};
   const crece=e=>{st(e.target.value);A.texto=e.target.value;e.target.style.height='';e.target.style.height=Math.min(132,e.target.scrollHeight)+'px'};
-  return html`<div class="as-velo" onClick=${cierraAsis}/><section class="asis" ref=${r} role="dialog" aria-label="Asistente"><header><${Cara} w=${38}/><h1>Asistente${d?.x?html`<span>Sobre ${entero(d.x)}</span>`:d?.q?html`<span>Sobre ${d.q}</span>`:''}</h1>${!C.en&&html`<button aria-label=${leer?'Dejar de leer en alto':'Leer en alto lo que contesta'} aria-pressed=${leer} onClick=${()=>{prepara();ponLee(!leer);sl(!leer);avisa(leer?'Ya no lee en alto':'Te lo leerá en alto')}}><${Ico} n=${leer?'voz':'novoz'} t=${20} g=${2}/></button>`}<button aria-label="Cerrar" onClick=${cierraAsis}><${Ico} n="x" t=${20} g=${2.2}/></button></header>
-   <div class="as-m" aria-live="polite">${A.M.length?A.M.map((m,i)=>html`<${Msg} key=${i} m=${m}/>`):html`<div class="as-ini">${d?.x&&html`<span class="im"><${Foto} x=${d.x}/></span>`}<h2>${C.en?'Cuéntame':'¿Qué necesitas?'}</h2><p>${C.en?C.suya?'Háblame normal, como a una persona. Si me enrollo, córtame.':'Háblame normal. Cuando te calles un momento, te contesto.':d?.x?'Pregunta por este artículo sin nombrarlo, o por cualquier otra cosa.':'Dime qué te apunto, o pregunta un precio, una compra o lo que tienes pendiente.'}</p></div>${!C.en&&html`<div class="as-tj l as-ej">${ejemplos(d).map(([i,x])=>html`<button key=${x} onClick=${()=>{prepara();pregunta(x)}}><${Ico} n=${i}/><span>${x}</span></button>`)}</div>`}`}</div>
-   ${C.en?html`<${Charla}/>`:html`<form class="as-pie-f" onSubmit=${e=>{e.preventDefault();va()}}>${A.pista&&html`<p class="nota">Para hablar, toca el micrófono del teclado.</p>`}<div class="as-caja"><textarea id="asis-t" rows="1" aria-label="Escribe al asistente" enterkeyhint="send" autocomplete="off" placeholder=${puedeHablar()?'Escribe o toca el micro':'Escribe o dicta'} value=${t} onInput=${crece} onKeyDown=${e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent?.isComposing){e.preventDefault();va()}}}></textarea>${t.trim()?html`<button class="v" key="m" aria-label="Mandar"><${Ico} n="arr" t=${22} g=${2.4}/></button>`:puedeHablar()?html`<button type="button" class="mic" key="h" aria-label=${A.est?.agente?'Hablar':'Hablar. Mantén pulsado para decir solo una cosa'} ...${gesto('chat',260)}><${Ico} n="mic" t=${22} g=${2.1}/></button>`:html`<span class="as-hu" key="s"/>`}</div></form>`}</section>`}
+  return html`<div class="as-velo" onClick=${cierraAsis}/><section class="asis" ref=${r} role="dialog" aria-label="Javi, el asistente"><header>${!C.en&&A.M.length>0&&html`<span class="as-jv"><${Javi} lee=${enChat} clip=${[27,31.5,20]}/></span>`}<h1>Javi${d?.x?html`<span>Sobre ${entero(d.x)}</span>`:d?.q?html`<span>Sobre ${d.q}</span>`:''}</h1>${!C.en&&html`<button aria-label=${leer?'Dejar de leer en alto':'Leer en alto lo que contesta'} aria-pressed=${leer} onClick=${()=>{prepara();ponLee(!leer);sl(!leer);avisa(leer?'Ya no lee en alto':'Te lo leerá en alto')}}><${Ico} n=${leer?'voz':'novoz'} t=${20} g=${2}/></button>`}<button aria-label="Cerrar" onClick=${cierraAsis}><${Ico} n="x" t=${20} g=${2.2}/></button></header>
+   <div class="as-m" aria-live="polite">${A.M.length?A.M.map((m,i)=>html`<${Msg} key=${i} m=${m}/>`):html`<div class="as-ini">${d?.x&&html`<span class="im"><${Foto} x=${d.x}/></span>`}<h2>${!C.en&&d?.x?'¿Qué quieres saber?':'¿Qué hay, Andrés?'}</h2><p>${C.en?C.suya?'Háblame normal, como a una persona. Si me enrollo, córtame.':'Háblame normal. Cuando te calles un momento, te contesto.':d?.x?'Pregunta por este artículo sin nombrarlo, o por cualquier otra cosa.':'Tú dirás: un apunte, un precio, una compra o lo que tienes pendiente.'}</p>${!C.en&&!d?.x&&html`<${Javi} lee=${enChat} clase="asoma"/>`}</div>${!C.en&&html`<div class="as-tj l as-ej">${ejemplos(d).map(([i,x])=>html`<button key=${x} onClick=${()=>{prepara();pregunta(x)}}><${Ico} n=${i}/><span>${x}</span></button>`)}</div>`}`}</div>
+   ${C.en?html`<${Charla}/>`:html`<form class="as-pie-f" onSubmit=${e=>{e.preventDefault();va()}}>${A.pista&&html`<p class="nota">Para hablar, toca el micrófono del teclado.</p>`}<div class="as-caja"><textarea id="asis-t" rows="1" aria-label="Escribe a Javi" enterkeyhint="send" autocomplete="off" placeholder=${puedeHablar()?'Escribe o toca el micro':'Escribe o dicta'} value=${t} onInput=${crece} onKeyDown=${e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent?.isComposing){e.preventDefault();va()}}}></textarea>${t.trim()?html`<button class="v" key="m" aria-label="Mandar"><${Ico} n="arr" t=${22} g=${2.4}/></button>`:puedeHablar()?html`<button type="button" class="mic" key="h" aria-label=${A.est?.agente?'Hablar':'Hablar. Mantén pulsado para decir solo una cosa'} ...${gesto('chat',260)}><${Ico} n="mic" t=${22} g=${2.1}/></button>`:html`<span class="as-hu" key="s"/>`}</div></form>`}</section>`}
 
 /* Se esconde al bajar una lista y vuelve al subir. No sale al firmar, con la cámara, en el modo tableta ni con otra ventana abierta */
 export function Asistente({pantalla,llena}){const [baja,sb]=useState(false);
   useEffect(()=>{estado();let y0=scrollY;const f=()=>{const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight)),d=y-y0;if(Math.abs(d)<6&&y>8)return;y0=y;sb(d>0&&y>30)};addEventListener('scroll',f,{passive:true});return()=>removeEventListener('scroll',f)},[]);
   useEffect(()=>{sb(false);if(A.abierto)cierraAsis();if(A.oye)dejaVoz();
     /* El enlace que pone la voz («/#hablar-agent_…»): se toca una vez y vale para todos los aparatos */
-    const id=/^hablar-(agent_\w+)$/.exec(pantalla)?.[1];if(id)api.api.put('/api/v27/asistente/agente',{id}).then(estado).then(()=>avisa('Hecho. Ya puedes hablar con el asistente')).catch(e=>avisa(api.describeApiError(e),null,true)).finally(()=>ir('hoy'))},[pantalla]);
+    const id=/^hablar-(agent_\w+)$/.exec(pantalla)?.[1];if(id)api.api.put('/api/v27/asistente/agente',{id}).then(estado).then(()=>avisa('Hecho. Ya puedes hablar con Javi')).catch(e=>avisa(api.describeApiError(e),null,true)).finally(()=>ir('hoy'))},[pantalla]);
   const tapa=llena||U.hoja||U.camara||U.momento||U.hola,oye=!!A.oye;if(tapa&&!A.abierto&&!oye)return null;
-  return html`${A.abierto&&html`<${Chat}/>`}${oye&&html`<${Escucha}/>`}${(!A.abierto||oye)&&html`<div class=${'as-b'+(baja&&!oye?' baja':'')+(oye?' oye':'')+(U.aviso?' con-av':'')} key="b">${oye&&html`<i class="as-onda"/>`}<button aria-label=${oye&&A.oye.fijo?'Mandar':'Asistente. Toca para escribir, mantén pulsado para hablar'} ...${gesto('app',320)}>${oye&&A.oye.fijo?html`<${Ico} n="arr" t=${30} g=${2.3}/>`:html`<${Cara}/>`}</button></div>`}`}
+  return html`${A.abierto&&html`<${Chat}/>`}${oye&&html`<${Escucha}/>`}${(!A.abierto||oye)&&html`<div class=${'as-b'+(baja&&!oye?' baja':'')+(oye?' oye':'')+(U.aviso?' con-av':'')} key="b">${oye&&html`<i class="as-onda"/>`}<button aria-label=${oye&&A.oye.fijo?'Mandar':'Javi, el asistente. Toca para escribir, mantén pulsado para hablar'} ...${gesto('app',320)}>${oye&&A.oye.fijo?html`<${Ico} n="arr" t=${30} g=${2.3}/>`:html`<${Javi} lee=${enBoton} clip=${[40,48,31]}/>`}</button></div>`}`}
 
 /* ── En Más: lo que gasta y lo que no encontró ── */
-export const verAsis=()=>hoja('Asistente',()=>{const [e,se]=useState(A.est);useEffect(()=>{estado().then(se)},[]);if(!e||e.gasto==null)return html`<p class="nota">Mirándolo…</p>`;const g=e.gasto<.01&&e.gasto>0?'menos de 0,01 $':`${e.gasto.toFixed(2).replace('.',',')} $`;
+export const verAsis=()=>hoja('Javi, el asistente',()=>{const [e,se]=useState(A.est);useEffect(()=>{estado().then(se)},[]);if(!e||e.gasto==null)return html`<p class="nota">Mirándolo…</p>`;const g=e.gasto<.01&&e.gasto>0?'menos de 0,01 $':`${e.gasto.toFixed(2).replace('.',',')} $`;
   return html`<div class="pila"><dl class="datos"><div class="dato"><dt>Preguntas este mes</dt><dd>${e.preguntas}</dd></div><div class="dato"><dt>Gastado este mes</dt><dd>${g} de ${String(e.tope).replace('.',',')}</dd></div><div class="dato"><dt>Hablarle</dt><dd>${e.agente||e.voz?'Puesto':'Falta un paso'}</dd></div>${!e.agente&&html`<div class="dato"><dt>Su voz</dt><dd>${e.habla?e.voz_nombre||'La primera de la lista':'La del aparato'}</dd></div>`}</dl>${!e.agente&&!e.voz&&html`<button class="bt g t" onClick=${falta}>Ponerlo</button>`}${e.agente&&html`<p class="nota">Lo gastado es de lo que le escribes. Hablar va en tu plan de ElevenLabs.</p>`}${!e.agente&&e.habla&&html`<button class="bt t" onClick=${()=>{prepara();verVoces()}}>Elegir su voz</button>`}${!e.ia&&html`<p class="tar">Falta la clave de la IA en el servidor.</p>`}
-   ${e.nada.length>0&&html`<section class="pila"><h2 class="h2">Lo que buscaste y no está</h2><p class="nota">Por si conviene meterlo en alguna tarifa.</p><div>${e.nada.map(t=>html`<div class="par"><span style="color:var(--t)">${t}</span></div>`)}</div></section>`}<p class="nota">El asistente y tus apuntes solo salen con tu código.</p></div>`});
+   ${e.nada.length>0&&html`<section class="pila"><h2 class="h2">Lo que buscaste y no está</h2><p class="nota">Por si conviene meterlo en alguna tarifa.</p><div>${e.nada.map(t=>html`<div class="par"><span style="color:var(--t)">${t}</span></div>`)}</div></section>`}<p class="nota">Javi y tus apuntes solo salen con tu código.</p></div>`});
 
 /* Elegir la voz: se oye la muestra y, al ponerla, saluda con ella */
 const EDAD={young:'joven',middle_aged:'de mediana edad',old:'mayor'};

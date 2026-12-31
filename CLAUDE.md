@@ -993,6 +993,9 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
 ## Asistente y «Mis apuntes» (31/12/2026, «En pruebas»: solo con el código de Andrés)
 Andrés: «ahora uso el WhatsApp para anotar las cosas, tengo un grupo conmigo mismo… quiero decírselas al asistente, que las guarde, y que cuando le pregunte qué tenía que traer me lo diga y me lo
 enseñe». Y: «es algo mío personal, solo verlo yo», distinto de las faltas y los recados de la tienda. Plan y decisiones en `claude/asistente-plan.md` (proyecto); diseño, forma A «De cristal».
+- **Se llama Javi (31/12/2026)**. El icono de antes (el tejado con las rayas de la voz) Andrés lo veía «muy frío» y quería «algo de personalidad». Es un personaje: profesor de historia que a veces echa una mano en la tienda. Su cara está en
+  `asis/javi.js`, dibujada con el pincel de `v27/tejado`; no hay ninguna imagen. `<Javi lee={() => ({est, niv, hasta, duerme})}>`: `est` calma · oye · piensa · habla · duerme, `niv` el volumen (mueve la boca), `hasta` sonríe hasta esa hora. Quieto en el botón
+  solo se repinta al parpadear, así no gasta batería. En el botón, el círculo le corta el busto y la cabeza asoma (`clip`). Descartados: la casa con cara y el petirrojo en el tejado, y él mismo con boina.
 - **Los apuntes son de una persona y de nadie más**: tabla `apuntes` (no `notas_tienda`), `GET/POST/PUT /api/v27/apuntes`, filtrados por `persona` y, además, solo admin (`router` de `api/asistente.py`). No
   salen con otro código, ni los pide la app (`LO_SUYO` en `estado.js`). Listas: `traer` (de Valdedo a Boal), `llevar` (de Boal a Valdedo), `hacer`; con quién lo pide, día y hora. Van en la copia
   diaria de la base de datos al Drive de casafonsomc, como todo lo demás. Lo que Andrés se apunta a sí mismo en «Apuntar» también va aquí.
