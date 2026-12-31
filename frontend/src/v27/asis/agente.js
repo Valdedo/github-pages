@@ -51,7 +51,9 @@ export async function empieza(n){if(n)m=n;calla();suelta();const yo=C.vez=(C.vez
       onDisconnect:d=>{if(!sigo()||!s)return;s=null;if(adios||seAcaba(ultimo))return termina();pausa(d?.reason==='error'?/quota|credit|limit/i.test(mal)?motivo(mal):'Se ha cortado.':'')}}});
     if(!aqui()){x.endSession()?.catch?.(()=>{});return}
     s=x;clearInterval(reloj);reloj=setInterval(mira,70);if(C.est==='abre')pinta(modo==='speaking'?'habla':'oye')}
-  catch(e){if(!aqui())return;console.warn('Asistente de voz:',e);termina();avisa(motivo(e),null,true)}}
+  catch(e){if(!aqui())return;console.warn('Asistente de voz:',e);C.sinPermiso=/NotAllowed/.test(`${e?.name}`);termina();avisa(motivo(e),null,true)}}
+/* Si el iPhone no le dejó sonar al empezar, con este toque sí */
+export const suenaYa=()=>{try{const r=s?.connection?.getRoom?.();if(r&&!r.canPlaybackAudio)r.startAudio().catch(()=>{})}catch{/* nada */}};
 /* Se queda abierta, con el micrófono cerrado y sin gastar, hasta que se toque */
 export function pausa(por){if(!C.en)return;C.vez++;suelta();m?.fin();C.por=por||'';C.est='';pinta('pausa')}
 export function termina(){if(!C.en)return;C.en=false;C.vez++;suelta();m?.fin();sesion('auto');C.est='x';pinta('')}

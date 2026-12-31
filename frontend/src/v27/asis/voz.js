@@ -46,6 +46,13 @@ export const volumen=()=>{if(!salida||!suenan.length)return 0;salida.getByteTime
 export function calla(){turno++;corta?.abort();corta=null;for(const s of suenan.splice(0)){try{s.stop()}catch{/* ya acabó */}}if('speechSynthesis' in window)speechSynthesis.cancel()}
 /* Un aviso corto y suave: ya escucho (sube) o ya te he oído (baja) */
 export function toque(sube){if(!ac||ac.state!=='running')return;try{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(sube?520:660,t);o.frequency.exponentialRampToValueAtTime(sube?760:440,t+.09);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.18)}catch{/* nada */}}
+/* El sonido de mantener pulsado, en su propia salida. El iPhone solo deja sonar lo que se ha abierto con un toque: `abreSonido` se llama en el primero
+   que se dé en la app y al poner el dedo en el botón. Se vuelve a dormir enseguida, para no quitarle el sitio al micrófono ni a la música */
+let sc=null,duerme=0;
+export function abreSonido(ms=1500){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;sc||=new C();if(sc.state!=='running')sc.resume().catch(()=>{});clearTimeout(duerme);duerme=setTimeout(()=>sc.suspend().catch(()=>{}),ms)}catch{/* sin sonido */}}
+export function salta(){if(!sc)return;const t0=Date.now(),suena=()=>{if(sc.state!=='running'||Date.now()-t0>250)return;const t=sc.currentTime+.005,g=sc.createGain();g.connect(sc.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.15);
+    const o=sc.createOscillator();o.type='sine';o.frequency.setValueAtTime(430,t);o.frequency.exponentialRampToValueAtTime(880,t+.07);o.connect(g);o.start(t);o.stop(t+.16);salta.n=(salta.n||0)+1};
+  try{abreSonido(500);if(sc.state==='running')suena();else sc.resume().then(suena).catch(()=>{})}catch{/* sin sonido */}}
 const laVoz=()=>{const V=speechSynthesis.getVoices().filter(v=>/^es[-_]ES/i.test(v.lang));return V.find(v=>/premium|enhanced|mejorada|natural/i.test(v.name+v.voiceURI))||V.find(v=>/m[oó]nica|marisol/i.test(v.name))||V[0]};
 const robot=t=>new Promise(ok=>{if(!('speechSynthesis' in window))return ok();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.06;const v=laVoz();if(v)u.voice=v;u.onend=u.onerror=()=>ok();setTimeout(ok,2500+t.length*110);speechSynthesis.speak(u)});
 const baja=async(t,señal)=>{const d=(await api.api.post('/api/v27/asistente/habla',{texto:t},{responseType:'arraybuffer',timeout:30000,signal:señal})).data;return new Promise((ok,mal)=>{const p=ac.decodeAudioData(d,ok,mal);p?.catch?.(mal)})};

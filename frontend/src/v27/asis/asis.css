@@ -28,6 +28,17 @@
 .a27 .as-b.oye{z-index:47;bottom:calc(max(8px,env(safe-area-inset-bottom) - 14px) + 80px)!important}.a27 .as-b.oye>button{transform:scale(1.22)}
 .a27 .as-onda{position:absolute;inset:-8px;border-radius:50%;background:#2BAD70;opacity:.18;animation:asOnda 1.5s ease-out infinite}@keyframes asOnda{from{transform:scale(1);opacity:.45}to{transform:scale(1.7);opacity:0}}
 
+/* Al poner el dedo se hunde y se va cerrando un aro; al cerrarse, salta y le salen ondas. Quien lo mantiene lo tapa con el dedo: lo que se ve es lo de alrededor */
+.a27 .as-aro{position:absolute;inset:-7px;width:76px;height:76px;transform:rotate(-90deg);pointer-events:none}.a27 .as-aro circle{fill:none;stroke:var(--v);stroke-width:5;stroke-linecap:round;stroke-dasharray:220;stroke-dashoffset:220;opacity:0}
+.a27 .as-b.va .as-aro circle{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .22s linear .08s,opacity .05s linear .08s}
+.a27 .as-b.va>button{transform:scale(.92)}
+.a27 .as-b.pulsa,.a27 .as-b.se-va{z-index:47}.a27 .as-b.pulsa>button{transform:scale(1.42);transition:transform .34s cubic-bezier(.3,2.1,.5,1)}.a27 .as-b.pulsa .as-aro circle{opacity:1;stroke-dashoffset:0}
+.a27 .as-b.pulsa .as-onda{inset:-6px;opacity:0;animation:asSalto .95s ease-out infinite}@keyframes asSalto{from{transform:scale(1.1);opacity:.6}to{transform:scale(2.7);opacity:0}}
+.a27 .as-b.se-va>button{transform:scale(.5);opacity:0;transition:transform .2s,opacity .2s}
+.a27 .asis.brota{transform-origin:calc(100% - 46px) calc(100% - var(--suelo) - 25px);animation:asBrota .36s cubic-bezier(.2,1.12,.35,1)}@keyframes asBrota{from{transform:scale(.2);opacity:0}45%{opacity:1}}
+.a27 .as-caja .mic{transition:transform .18s,background .12s,color .12s}.a27 .as-caja .mic.va{transform:scale(.88)}
+.a27 .as-caja .mic.pulsa{background:var(--vf);color:#fff;transform:scale(1.45);transition:transform .34s cubic-bezier(.3,2.1,.5,1),background .12s;animation:asLatido .95s ease-out infinite}@keyframes asLatido{from{box-shadow:0 0 0 0 rgba(43,173,112,.55)}to{box-shadow:0 0 0 24px rgba(43,173,112,0)}}
+
 /* ── El bocadillo: Javi cuenta algo si nadie le hace caso ── */
 .a27 .as-bo{position:absolute;right:-5px;bottom:87px;width:max-content;max-width:min(276px,calc(100vw - 44px));filter:drop-shadow(0 0 .7px rgba(16,30,21,.35)) drop-shadow(0 7px 16px rgba(16,30,21,.17));transform-origin:calc(100% - 38px) calc(100% + 12px);animation:asBo .34s cubic-bezier(.3,1.5,.5,1)}
 .a27 .as-bo button{display:block;padding:12px 16px 13px;border-radius:20px;background:var(--e);color:var(--t);text-align:left;font-size:15.5px;line-height:21px;text-wrap:pretty}.a27 .as-bo i{font-style:normal;visibility:hidden}
@@ -66,7 +77,7 @@
 .a27 .as-otra{align-self:flex-end;min-height:44px;padding:0 16px;border-radius:22px;background:var(--tj);color:var(--v2);font-weight:600;box-shadow:var(--tarj2)}
 .a27 .as-tj{padding:12px;border-radius:24px;background:var(--tj);box-shadow:var(--tarj);display:grid;gap:12px;font-size:15.5px}.a27 .as-tj.l{padding:4px 14px 6px;gap:0}.a27 .as-tj.l:has(>.as-bts:last-child){padding-bottom:12px}
 .a27 .as-tj h3{font-size:14px;line-height:18px;font-weight:600;color:var(--g);padding:10px 0 0}
-.a27 .as-tj .par{min-height:44px}.a27 .as-tj .par>:first-child{color:var(--t);text-align:left}.a27 .as-tj .par small{display:block;font-size:14px;line-height:18px;font-weight:400;color:var(--g)}.a27 .as-tj .par small.r{color:var(--r);font-weight:600}.a27 .as-tj .par:has(+.as-bts){border:0}
+.a27 .as-tj .par{min-height:44px}.a27 .as-tj .par>:first-child{color:var(--t);text-align:left}.a27 .as-tj .par small{display:block;font-size:14px;line-height:18px;font-weight:400;color:var(--g)}.a27 .as-tj .par small.r{color:var(--r);font-weight:600}.a27 .as-tj .par:has(+.as-bts){border:0}.a27 .as-tj .par small.cu{font-size:15px;line-height:20px;font-variant-numeric:tabular-nums}
 .a27 .as-tj .par>:last-child{flex:none;white-space:nowrap}.a27 .as-tj.l>:is(.fila,.enc,.art):last-child::after{display:none}
 .a27 .as-tot>:last-child{font-size:22px;line-height:26px;font-weight:700;letter-spacing:-.02em}.a27 .as-tot>:first-child{font-weight:600}
 .a27 .as-art{display:flex;align-items:center;gap:12px}.a27 .as-art .im{flex:none;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;background:var(--im)}.a27 .as-art .im img{max-width:52px;max-height:52px;object-fit:contain;mix-blend-mode:multiply}.a27 .as-tj.l .as-art{padding:10px 0}
@@ -99,7 +110,7 @@
 .a27 .as-voces>div{display:flex;align-items:center;gap:10px;min-height:64px;padding-right:6px;color:var(--v)}.a27 .as-voces>div+div{border-top:1px solid var(--raya)}
 .a27 .as-voces .oir{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--p);color:var(--v2)}.a27 .as-voces .oir:disabled{opacity:.4}
 .a27 .as-voces .pon{flex:1;min-height:60px;text-align:left;display:grid;align-content:center;color:var(--t)}.a27 .as-voces .pon b{font-size:16.5px;line-height:22px}.a27 .as-voces .pon span{font-size:15px;line-height:20px;color:var(--g)}
-@media(prefers-reduced-motion:reduce){.a27 .as-orbe i{transition:none}}
+@media(prefers-reduced-motion:reduce){.a27 .as-orbe i{transition:none}.a27 .asis.brota,.a27 .as-caja .mic.pulsa{animation:none}.a27 .as-b.pulsa .as-onda{animation:none;opacity:.35;transform:scale(1.5)}}
 /* los avisos de abajo taparían lo que se escribe: con la conversación abierta salen arriba */
 .a27:has(.asis) .aviso{top:calc(14px + var(--sube,0px));bottom:auto!important;left:14px;right:14px;z-index:60}
 @media(min-width:1000px){.a27 .asis{left:auto;right:24px;bottom:22px;width:420px;margin:0;max-height:min(760px,calc(100vh - 44px))}.a27 .as-velo{background:none}.a27:has(.asis) .aviso{left:244px;right:24px}}

@@ -122,21 +122,24 @@ const DIAS={
 export const TODAS=[...ZONA,...ASTURIAS,...TIENDA,...CLASE],LAS_DE_DIA=DIAS;
 
 /* ── Cuándo ── */
-/* Tras este rato sin tocar nada; entre una y otra; y cuántas al día en cada aparato */
-export const CALLADO=9,CADA=45,AL_DIA=6;
+/* Una vez cada vez que se abre la app, si en Hoy no se toca nada durante un rato (Andrés, 31/12/2026). Pidió unos 30 segundos; son 20 porque
+   muchos móviles apagan la pantalla a los 30. Volver a ella después de tenerla un rato tapada también es abrirla */
+export const CALLADO=20;const RATO=10*6e4;
 const K='cf27javi',lee=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return{}}},guarda=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch{/* sin guardar: no pasa nada */}};
 const dos=n=>String(n).padStart(2,'0'),clave=t=>{let h=5381;for(const c of t)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
 /* `/?javi=3`: cada tres segundos y sin tope, para verlas */
 const prueba=()=>Number(new URLSearchParams(location.search).get('javi'))||0;
+let dicha=false,tapada=0;
+export const vuelve=(oculta,ahora=Date.now())=>{if(oculta)tapada=ahora;else if(tapada&&ahora-tapada>RATO){dicha=false;tapada=0}};
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>vuelve(document.hidden));
 export const callado=()=>prueba()||CALLADO;
 export const quiereSabias=()=>!lee().no;
 export const ponSabias=si=>guarda({...lee(),no:!si});
-export function toca(d=new Date()){const o=lee();if(o.no)return false;if(prueba())return true;const hoy=`${d.getFullYear()}-${dos(d.getMonth()+1)}-${dos(d.getDate())}`;
-  return!(o.t&&Math.abs(d-o.t)<CADA*6e4)&&(o.d!==hoy||(o.n||0)<AL_DIA)}
+export const toca=()=>!lee().no&&(!!prueba()||!dicha);
 /* La que toca: la primera de todas, luego la del día si la hay, y si no una que no haya dicho. Dichas todas, vuelve a empezar */
-export function siguiente(d=new Date()){const o=lee(),hoy=`${d.getFullYear()}-${dos(d.getMonth()+1)}-${dos(d.getDate())}`,del=DIAS[hoy.slice(5)];let v=new Set(o.v||[]),t;
+export function siguiente(d=new Date()){dicha=true;const o=lee(),hoy=`${d.getFullYear()}-${dos(d.getMonth()+1)}-${dos(d.getDate())}`,del=DIAS[hoy.slice(5)];let v=new Set(o.v||[]),t;
   if(!v.size)t=PRIMERA;else if(del&&o.f!==hoy){t=del;o.f=hoy}
   else{let L=TODAS.filter(x=>!v.has(clave(x)));if(!L.length){const u=o.v[o.v.length-1];v=new Set();L=TODAS.filter(x=>clave(x)!==u)}
     /* Una de cada dos, de la zona o de la tienda: es lo que más gracia tiene */
     const c=L.filter(x=>ZONA.includes(x)||TIENDA.includes(x)),M=c.length&&Math.random()<.5?c:L;t=M[Math.floor(Math.random()*M.length)]}
-  if(t!==del)v.add(clave(t));guarda({...o,v:[...v],t:+d,d:hoy,n:o.d===hoy?(o.n||0)+1:1});return t}
+  if(t!==del)v.add(clave(t));guarda({v:[...v],f:o.f});return t}
