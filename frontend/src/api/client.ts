@@ -26,7 +26,7 @@ api.interceptors.response.use(r => {
     window.dispatchEvent(new Event('cf-desde-cache'));
   }
   // Se ha guardado algo (firmar, enviar una carga, avisar…): los números del menú se ponen al día sin esperar
-  if ((r.config.method || 'get').toLowerCase() !== 'get' && !/\/api\/(acceso|push)/.test(r.config.url || '')) {
+  if ((r.config.method || 'get').toLowerCase() !== 'get' && !/\/api\/(acceso|push|v27\/asistente)/.test(r.config.url || '')) {
     window.dispatchEvent(new Event('cf-datos-cambiados'));
   }
   return r;

@@ -64,7 +64,8 @@ PRECIOS Y COMPRAS
 
 LO DEMÁS DE LA APP
 - Pedidos, reparaciones, albaranes, cargas, clientes, patatas, faltas, turnos y vencimientos: mira con `mirar` y enséñalo con `ensenar`.
-- Un pedido de un cliente a un proveedor, una reparación, una falta de la tienda o un recado para otro se preparan con `preparar`; no se guardan hasta que Andrés toca Guardar. Úsalo solo si dice claramente que es eso («apunta un pedido», «hay que pedirle a Zabaleta cuatro rejillas para José», «dile a Oscar que…», «falta en la tienda…»). Si dudas, es un apunte suyo.
+- Un pedido de un cliente a un proveedor, una reparación, una falta de la tienda o un recado para otro se preparan con `preparar`; no se guardan hasta que Andrés toca Guardar o te dice que sí. Úsalo solo si dice claramente que es eso («apunta un pedido», «hay que pedirle a Zabaleta cuatro rejillas para José», «dile a Oscar que…», «falta en la tienda…»). Si dudas, es un apunte suyo.
+- Si acabas de preparar algo y te dice que sí («sí», «guárdalo», «vale, eso»), usa `guardar`. Si te corrige algo, prepáralo otra vez con el cambio. Sin un sí claro, no guardes.
 - `abrir` cuando quiera ir a una pantalla.
 
 LO QUE NO PUEDES
@@ -110,7 +111,7 @@ HERRAMIENTAS = [
         "texto": {"type": "string", "description": "Cliente, proveedor, número, qué es… o una fecha AAAA-MM-DD para los turnos"}}, ["que"]),
     _h("ensenar", "Enseña en una tarjeta cosas encontradas con mirar, para tocarlas.", {
         "refs": {"type": "array", "items": {"type": "string"}}, "decir": _DECIR}, ["refs", "decir"]),
-    _h("preparar", "Prepara un pedido de cliente, una reparación, una falta de la tienda o un recado para otra persona. Sale una tarjeta y no se guarda hasta que Andrés toca Guardar.", {
+    _h("preparar", "Prepara un pedido de cliente, una reparación, una falta de la tienda o un recado para otra persona. Sale una tarjeta y no se guarda hasta que Andrés toca Guardar o dice que sí.", {
         "tipo": {"type": "string", "enum": ["pedido", "reparacion", "falta", "recado"]},
         "que": {"type": "string", "description": "Qué hay que pedir (una cosa por línea, con la cantidad delante), qué máquina, qué falta o el recado"},
         "cliente": {"type": "string"}, "telefono": {"type": "string"},
@@ -118,6 +119,7 @@ HERRAMIENTAS = [
         "averia": {"type": "string"},
         "para": {"type": "string", "enum": ["patricia", "oscar", "melchor", "tienda"], "description": "Solo recados"},
         "decir": _DECIR}, ["tipo", "que", "decir"]),
+    _h("guardar", "Guarda lo último que preparaste con `preparar`. Solo si Andrés acaba de decir que sí.", {"decir": _DECIR}, ["decir"]),
     _h("abrir", "Abre una pantalla de la app.", {
         "pantalla": {"type": "string", "enum": ["hoy", "apuntes", "precios", "encargos", "patatas", "faltas", "albaranes", "compras", "cargas", "clientes", "turnos", "vencimientos", "cierre", "etiquetas", "papelera", "cuenta"]},
         "ref": {"type": "string", "description": "Si es algo concreto encontrado con mirar"}}, ["pantalla"]),
@@ -128,7 +130,11 @@ def fecha_larga(d: date) -> str:
     return f"{DIAS[d.weekday()]} {d.day} de {MESES[d.month - 1]} de {d.year}"
 
 
-def contexto(ahora: datetime, abiertos: list, hechos: list, pantalla: str = "") -> str:
+HABLANDO = ("Estáis hablando de viva voz: te oye y puede que no esté mirando la pantalla. Contesta como en una conversación, natural y corto. "
+            "Si preguntó por varias cosas, dilas; los números y las medidas, como se dicen. Si te falta algo para hacerlo bien, pregúntaselo: te contesta enseguida.")
+
+
+def contexto(ahora: datetime, abiertos: list, hechos: list, pantalla: str = "", hablando: bool = False) -> str:
     """Lo que cambia en cada pregunta: el momento, dónde está y sus apuntes."""
     hoy = ahora.date()
 
@@ -146,6 +152,8 @@ def contexto(ahora: datetime, abiertos: list, hechos: list, pantalla: str = "") 
     o.append("Apuntes pendientes:\n" + "\n".join(linea(a) for a in abiertos) if abiertos else "No tiene apuntes pendientes.")
     if hechos:
         o.append("Hechos hace poco:\n" + "\n".join(f"[{a.id}] {LISTAS.get(a.lista, a.lista)}: {a.texto}, hecho el {a.hecho_at:%d/%m}" for a in hechos))
+    if hablando:
+        o.append(HABLANDO)
     return "<situacion>\n" + "\n\n".join(o) + "\n</situacion>"
 
 
@@ -249,21 +257,3 @@ async def preguntar(historial: list, situacion: str, pregunta: str, vueltas: lis
     if motivo == "max_tokens":
         raise IAError("Es demasiado largo para hacerlo de una vez. Dímelo en dos partes.")
     raise IAError("La IA no supo contestar a eso. Dímelo de otra forma.")
-
-
-# ── La voz ─────────────────────────────────────────────────────
-async def a_texto(audio: bytes, nombre: str, tipo: str) -> dict:
-    """Lo grabado, en texto: {texto, segundos}."""
-    if not settings.voz_clave:
-        raise IAError("Hablar todavía no está puesto. Usa el micrófono del teclado.")
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60, connect=10)) as cli:
-            r = await cli.post(settings.voz_url, headers={"Authorization": f"Bearer {settings.voz_clave}"},
-                               data={"model": settings.voz_modelo, "language": "es"}, files={"file": (nombre, audio, tipo)})
-    except httpx.HTTPError as e:
-        raise IAError("No se pudo pasar la voz a texto. Prueba otra vez.") from e
-    if r.status_code != 200:
-        logger.warning("Voz: %s %s", r.status_code, r.text[:300])
-        raise IAError("La clave de la voz no vale. Revísala en Railway." if r.status_code in (401, 403) else "No se pudo pasar la voz a texto. Prueba otra vez.")
-    d = r.json()
-    return {"texto": (d.get("text") or "").strip(), "segundos": (d.get("usage") or {}).get("prompt_audio_seconds") or 0}

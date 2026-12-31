@@ -17,11 +17,13 @@ class Settings(BaseSettings):
     claude_model_asistente: str = Field(default="claude-haiku-5-5", env="CLAUDE_MODEL_ASISTENTE")
     asistente_esfuerzo: str = Field(default="medium", env="ASISTENTE_ESFUERZO")
     asistente_tope: float = Field(default=10.0, env="ASISTENTE_TOPE")
-    # Pasar la voz a texto. Sin clave, el botón de hablar abre el teclado (que tiene su micrófono). Vale cualquier servicio
-    # con la dirección «/v1/audio/transcriptions» (Mistral, OpenAI, Groq).
+    # El oído y la voz del asistente (`services/voz_service.py`): clave de ElevenLabs. Sin clave, el botón de hablar abre el teclado
+    # (que tiene su micrófono). Con VOZ_URL, el oído es otro servicio con la dirección «/v1/audio/transcriptions» y no hay voz de persona.
     voz_clave: str = Field(default="", env="VOZ_CLAVE")
-    voz_url: str = Field(default="https://api.mistral.ai/v1/audio/transcriptions", env="VOZ_URL")
-    voz_modelo: str = Field(default="voxtral-mini-latest", env="VOZ_MODELO")
+    voz_url: str = Field(default="", env="VOZ_URL")
+    voz_modelo: str = Field(default="", env="VOZ_MODELO")
+    oido_modelo: str = Field(default="scribe_v3", env="OIDO_MODELO")
+    habla_modelo: str = Field(default="eleven_v4_turbo", env="HABLA_MODELO")
 
     # Database
     database_url: str = Field(default="sqlite:////data/app.db", env="DATABASE_URL")

@@ -30,6 +30,10 @@ class AppSettings(Base):
     # Etiquetas de balda: lo que hay que mover la impresión (mm) para que caiga centrada en la pegatina
     etq_dx: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     etq_dy: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # La voz del asistente (biblioteca de ElevenLabs): cuál, de quién es y cómo se llama
+    voz_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    voz_de: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    voz_nombre: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()
     )

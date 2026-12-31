@@ -2,7 +2,7 @@
 
 - `/api/v27/apuntes`: el cuaderno de cada uno. Van por persona y el servidor no se los da a nadie más, ni con el código de la tienda.
 - `/api/v27/asistente`: puente con la IA. Una llamada por vuelta; las herramientas las ejecuta el aparato y vuelve con el resultado.
-- `/api/v27/asistente/voz`: lo grabado, en texto (si hay `VOZ_CLAVE`).
+- `/api/v27/asistente/voz`: lo grabado, en texto; `/habla`: el texto, dicho; `/voces`: elegir la voz (si hay `VOZ_CLAVE`).
 - `arrancar_recordatorios`: los apuntes con hora avisan a su hora; los que solo tienen día, a las 8 de la mañana, todos juntos.
 """
 import logging
@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -21,9 +21,11 @@ from sqlalchemy.orm import Session
 from app.api.version27 import ANDRES, _persona
 from app.config import settings
 from app.database import get_db
+from app.models.app_settings import get_or_create_settings
 from app.models.asistente import Apunte, AsistenteUso
 from app.services import asistente_service as ia
 from app.services import push_service
+from app.services import voz_service as oido
 
 logger = logging.getLogger(__name__)
 TZ = ZoneInfo("Europe/Madrid")
@@ -190,6 +192,7 @@ class Pregunta(BaseModel):
     vueltas: list[Vuelta] = Field(default_factory=list, max_length=6)
     modelo: Optional[str] = Field(default=None, max_length=60)
     nada: list[str] = Field(default_factory=list, max_length=8)           # precios que buscó y no están
+    hablando: bool = False                                                # está hablando con él, no escribiendo
 
 
 def _gastado(db: Session) -> float:
@@ -203,16 +206,20 @@ def estado(db: Session = Depends(get_db)):
     h = datetime.now(TZ).replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
     n = db.query(func.coalesce(func.sum(AsistenteUso.pregunta), 0)).filter(AsistenteUso.at >= h).scalar() or 0
     nada = [x.nada for x in db.query(AsistenteUso).filter(AsistenteUso.nada.isnot(None)).order_by(AsistenteUso.id.desc()).limit(60).all()]
-    return {"ia": bool(settings.anthropic_api_key), "voz": bool(settings.voz_clave), "preguntas": int(n), "gasto": round(_gastado(db), 4),
+    return {"ia": bool(settings.anthropic_api_key), "voz": oido.oye(), "habla": oido.habla(), "voz_nombre": get_or_create_settings(db).voz_nombre, "preguntas": int(n), "gasto": round(_gastado(db), 4),
             "tope": settings.asistente_tope, "nada": list(dict.fromkeys(t for x in nada for t in x.split(" | ")))[:20]}
+
+
+def _con_saldo(db: Session):
+    if _gastado(db) >= settings.asistente_tope:
+        raise HTTPException(429, f"El asistente ha llegado a su tope de este mes ({settings.asistente_tope:g} $). Los apuntes se pueden seguir poniendo a mano.")
 
 
 @router.post("/asistente")
 async def preguntar(d: Pregunta, request: Request, db: Session = Depends(get_db)):
     yo = _yo(request)
-    if _gastado(db) >= settings.asistente_tope:
-        raise HTTPException(429, f"El asistente ha llegado a su tope de este mes ({settings.asistente_tope:g} $). Los apuntes se pueden seguir poniendo a mano.")
-    situacion = d.situacion if d.vueltas and d.situacion else ia.contexto(datetime.now(TZ), _abiertos(db, yo), _hechos(db, yo, 14, 30), " ".join(d.pantalla.split()))
+    _con_saldo(db)
+    situacion = d.situacion if d.vueltas and d.situacion else ia.contexto(datetime.now(TZ), _abiertos(db, yo), _hechos(db, yo, 14, 30), " ".join(d.pantalla.split()), d.hablando)
     try:
         r = await ia.preguntar([h.model_dump() for h in d.historial], situacion, d.pregunta.strip(), [v.model_dump() for v in d.vueltas], d.modelo)
     except ia.IAError as e:
@@ -232,13 +239,62 @@ async def voz(request: Request, audio: UploadFile = File(...), db: Session = Dep
         raise HTTPException(413, "Es demasiado largo. Dímelo en dos veces.")
     if len(datos) < 600:
         raise HTTPException(422, "No se oyó nada")
+    _con_saldo(db)
     try:
-        r = await ia.a_texto(datos, re.sub(r"[^\w.-]", "", audio.filename or "") or "voz.m4a", (audio.content_type or "audio/mp4").split(";")[0])
+        r = await oido.a_texto(datos, re.sub(r"[^\w.-]", "", audio.filename or "") or "voz.m4a", (audio.content_type or "audio/mp4").split(";")[0])
     except ia.IAError as e:
         raise HTTPException(503, str(e))
-    db.add(AsistenteUso(persona=_yo(request), modelo="voz", coste=r["segundos"] / 60 * 0.0035))
+    db.add(AsistenteUso(persona=_yo(request), modelo="oido", coste=r["segundos"] / 3600 * oido.OIDO_HORA))
     db.commit()
     return {"texto": r["texto"]}
+
+
+class Dilo(BaseModel):
+    texto: str = Field(min_length=1, max_length=oido.MAX_LETRAS)
+
+
+@router.post("/asistente/habla")
+async def habla(d: Dilo, request: Request, db: Session = Depends(get_db)):
+    """El texto, dicho con la voz elegida (MP3)."""
+    if not oido.habla():
+        raise HTTPException(404, "La voz todavía no está puesta")
+    _con_saldo(db)
+    s = get_or_create_settings(db)
+    try:
+        v = {"id": s.voz_id, "de": s.voz_de or "", "nombre": s.voz_nombre or ""} if s.voz_id else await oido.voz_de_serie()
+        audio = await oido.hablar(d.texto.strip(), v["id"], v["de"], v["nombre"])
+    except ia.IAError as e:
+        raise HTTPException(503, str(e))
+    db.add(AsistenteUso(persona=_yo(request), modelo="voz", coste=len(d.texto) / 1000 * oido.VOZ_MIL))
+    db.commit()
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/asistente/voces")
+async def voces(db: Session = Depends(get_db)):
+    if not oido.habla():
+        raise HTTPException(404, "La voz todavía no está puesta")
+    s = get_or_create_settings(db)
+    try:
+        L = await oido.voces()
+        de_serie = None if s.voz_id or not L else (await oido.voz_de_serie())["id"]
+    except ia.IAError as e:
+        raise HTTPException(503, str(e))
+    return {"voces": L, "puesta": s.voz_id or de_serie}
+
+
+class Voz(BaseModel):
+    id: str = Field(pattern=r"^[A-Za-z0-9]{8,64}$")
+    de: str = Field(default="", pattern=r"^[A-Za-z0-9]{0,128}$")
+    nombre: str = Field(default="", max_length=60)
+
+
+@router.put("/asistente/voces")
+async def poner_voz(d: Voz, db: Session = Depends(get_db)):
+    s = get_or_create_settings(db)
+    s.voz_id, s.voz_de, s.voz_nombre = d.id, d.de, d.nombre
+    db.commit()
+    return {"ok": True}
 
 
 # ── Avisos al móvil ────────────────────────────────────────────

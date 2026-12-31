@@ -48,6 +48,9 @@ def _run_migrations():
     """Apply incremental SQLite column additions for existing databases."""
     migrations = [
         ("app_settings", "company_name",        "TEXT DEFAULT ''"),
+        ("app_settings", "voz_id",              "TEXT"),
+        ("app_settings", "voz_de",              "TEXT"),
+        ("app_settings", "voz_nombre",          "TEXT"),
         ("app_settings", "rounding_mode",        "TEXT DEFAULT 'ceil_5cents'"),
         ("app_settings", "rounding_decimals",    "INTEGER DEFAULT 2"),
         ("app_settings", "label_columns",        "INTEGER DEFAULT 2"),

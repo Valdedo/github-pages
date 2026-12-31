@@ -2,6 +2,7 @@
 import asyncio
 from datetime import datetime, timedelta
 
+import httpx
 import pytest
 
 from app.api import asistente
@@ -203,21 +204,86 @@ def test_tope_de_gasto(client, con_ia, db, monkeypatch):
     assert client.get("/api/v27/asistente").json()["gasto"] == 0
 
 
-def test_voz(client, monkeypatch, con_ia):
-    monkeypatch.setattr(settings, "voz_clave", "")
-    audio = {"audio": ("voz.m4a", b"0" * 900, "audio/mp4")}
-    assert "teclado" in client.post("/api/v27/asistente/voz", files=audio).json()["detail"]
-    monkeypatch.setattr(settings, "voz_clave", "v")
+VOCES = {"voices": [
+    {"voice_id": "vozcara0001", "public_owner_id": "du0", "name": "Cara", "gender": "male", "rate": 2, "preview_url": "https://x/0.mp3"},
+    {"voice_id": "vozuno00001", "public_owner_id": "du1", "name": "Martín - Cercano", "gender": "male", "age": "young", "use_case": "narrative_story", "rate": 1,
+     "preview_url": "https://x/en.mp3", "verified_languages": [{"language": "es", "locale": "es-MX", "preview_url": "https://x/mx.mp3"}, {"language": "es", "locale": "es-ES", "preview_url": "https://x/es.mp3"}]},
+    {"voice_id": "vozdos00001", "public_owner_id": "du2", "name": "Lucía", "gender": "female", "use_case": "conversational", "preview_url": "https://x/2.mp3"}]}
 
-    class V(IA):
-        async def post(self, url, headers, data, files):
-            self.pedido.append((url, data, files["file"][0], files["file"][2]))
-            return await IA.post(self, url, data, headers)
-    x = V((200, {"text": " Tengo que traer el Pladur ", "usage": {"prompt_audio_seconds": 6}}))
-    monkeypatch.setattr(ia.httpx, "AsyncClient", lambda **k: x)
-    assert client.post("/api/v27/asistente/voz", files=audio).json() == {"texto": "Tengo que traer el Pladur"}
-    assert x.pedido[0][1] == {"model": settings.voz_modelo, "language": "es"} and x.pedido[0][2:] == ("voz.m4a", "audio/mp4")
+
+@pytest.fixture
+def eleven(monkeypatch):
+    """ElevenLabs de mentira: contesta lo que diga `como` (por ruta) y guarda lo que se le pide."""
+    from app.services import voz_service as v
+    pedido, como = [], {"/v1/shared-voices": (200, VOCES)}
+
+    def contesta(q):
+        pedido.append(q)
+        for k, r in como.items():
+            if q.url.path.startswith(k):
+                r = r(q) if callable(r) else r
+                return httpx.Response(r[0], **({"content": r[1]} if isinstance(r[1], bytes) else {"json": r[1]}))
+        return httpx.Response(404, json={"detail": {"status": "not_found"}})
+    monkeypatch.setattr(settings, "voz_clave", "sk_x")
+    monkeypatch.setattr(v, "_cliente", lambda: httpx.AsyncClient(transport=httpx.MockTransport(contesta)))
+    v._voces.update(at=0.0, L=[])
+    v._sin_modelo.clear()
+    return pedido, como
+
+
+AUDIO = {"audio": ("voz.m4a", b"0" * 900, "audio/mp4")}
+
+
+def test_oido(client, monkeypatch, eleven, db):
+    pedido, como = eleven
+    como["/v1/speech-to-text"] = (200, {"text": " Tengo que traer el Pladur ", "words": [{"text": "Tengo", "end": 0.4}, {"text": "Pladur", "end": 36.0}]})
+    assert client.post("/api/v27/asistente/voz", files=AUDIO).json() == {"texto": "Tengo que traer el Pladur"}
+    q, cuerpo = pedido[0], pedido[0].content.decode("latin1")
+    assert q.headers["xi-api-key"] == "sk_x" and "scribe_v3" in cuerpo and cuerpo.count('name="keyterms"') <= 100 and "Valdedo" in cuerpo
+    assert db.query(AsistenteUso).one().coste == pytest.approx(0.0024)
     assert client.post("/api/v27/asistente/voz", files={"audio": ("v", b"1", "audio/mp4")}).status_code == 422
+    # si no admite algún campo, se pide con lo justo
+    como["/v1/speech-to-text"] = lambda q: (422, {"detail": [{"msg": "keyterms"}]}) if b"keyterms" in q.content else (200, {"text": "Vale"})
+    assert client.post("/api/v27/asistente/voz", files=AUDIO).json() == {"texto": "Vale"}
+    como["/v1/speech-to-text"] = (401, {"detail": {"status": "invalid_api_key"}})
+    assert "Railway" in client.post("/api/v27/asistente/voz", files=AUDIO).json()["detail"]
+    monkeypatch.setattr(settings, "voz_clave", "")
+    assert "teclado" in client.post("/api/v27/asistente/voz", files=AUDIO).json()["detail"]
+
+
+def test_habla_con_la_voz_elegida(client, eleven, db):
+    pedido, como = eleven
+    como["/v1/text-to-speech/"] = (200, b"ID3mp3")
+    r = client.post("/api/v27/asistente/habla", json={"texto": "Apuntado."})
+    assert r.content == b"ID3mp3" and r.headers["content-type"] == "audio/mpeg"
+    assert "vozdos00001" in pedido[-1].url.path          # sin elegir: la primera hecha para conversar
+    d = client.get("/api/v27/asistente/voces").json()
+    assert [(v["nombre"], v["mujer"], v["muestra"]) for v in d["voces"]] == [("Martín", False, "https://x/es.mp3"), ("Lucía", True, "https://x/2.mp3")]
+    assert d["puesta"] == "vozdos00001"
+    client.put("/api/v27/asistente/voces", json={"id": "vozuno00001", "de": "du1", "nombre": "Martín"})
+    assert client.get("/api/v27/asistente").json()["voz_nombre"] == "Martín"
+    # todavía no está en la cuenta: se añade y se repite
+    puestas = set()
+    como["/v1/voices/add/"] = lambda q: (puestas.add(q.url.path.split("/")[-1]) or 200, {"voice_id": "vozuno00001"})
+    como["/v1/text-to-speech/"] = lambda q: (200, b"ID3b") if "vozuno00001" in puestas else (404, {"detail": {"status": "voice_not_found"}})
+    assert client.post("/api/v27/asistente/habla", json={"texto": "Hola"}).content == b"ID3b"
+    assert client.put("/api/v27/asistente/voces", json={"id": "../x"}).status_code == 422
+
+
+def test_habla_cambia_de_modelo_y_dice_lo_que_falla(client, eleven):
+    _, como = eleven
+    como["/v1/text-to-speech/"] = lambda q: (200, b"ID3") if b"flash" in q.content else (400, {"detail": {"status": "model_not_found"}})
+    assert client.post("/api/v27/asistente/habla", json={"texto": "Hola"}).status_code == 200
+    for r, dice in (((402, {"detail": {"code": "paid_plan_required"}}), "Starter"), ((401, {"detail": {"status": "quota_exceeded"}}), "saldo"),
+                    ((401, {"detail": {"status": "missing_permissions"}}), "permisos"), ((500, {}), "Prueba otra vez")):
+        como["/v1/text-to-speech/"] = r
+        assert dice in client.post("/api/v27/asistente/habla", json={"texto": "Hola"}).json()["detail"]
+
+
+def test_hablando_se_lo_dice_a_la_ia(client, con_ia):
+    x = con_ia(ok({"type": "text", "text": "Dime."}, parada="end_turn"))
+    client.post("/api/v27/asistente", json={"pregunta": "hola", "hablando": True})
+    assert ia.HABLANDO in str(x.pedido[0])
 
 
 def test_herramientas_bien_hechas():
