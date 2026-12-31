@@ -27,7 +27,6 @@ html.v27{scroll-padding:80px 0 120px}
 .a27 .main{padding-top:4px;padding-bottom:140px}
 .a27 .nav{position:fixed;z-index:20;left:0;right:0;bottom:0;height:calc(60px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:color-mix(in srgb,var(--s) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--raya);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .a27 .nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--g);font-size:12.5px;font-weight:500}
-.a27 .nav a.on{color:var(--t);font-weight:700}.a27 .nav a.on svg{stroke-width:2.5;fill:color-mix(in srgb,currentColor 12%,transparent)}
 .a27 .nav i,.a27 .lat i{font-style:normal;font-weight:700;font-size:12px;line-height:18px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--vf);color:#fff;text-align:center}
 .a27 .nav i{position:absolute;top:5px;left:calc(50% + 5px);box-shadow:0 0 0 2px var(--s)}
 .a27 .lat{display:none}

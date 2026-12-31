@@ -1,0 +1,26 @@
+/* La burbuja de cristal de la barra de abajo. Cómo va, en barra.js: --i apartado (con decimales), --z levantada (0 a 1), --g y --a lo que crece. */
+@media(max-width:999px){
+ .a27 .nav{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  --i:0;--z:0;--g:0px;--a:0px;--x0:calc(var(--i)*100%/var(--n) - var(--g));--x1:calc((var(--i) + 1)*100%/var(--n) + var(--g));--ra:calc(27px + var(--a))}
+ .a27 .nav-d{position:relative;height:100%}
+ .a27 .nav-f{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+ .a27 .nav a{-webkit-touch-callout:none;-webkit-user-drag:none}
+ /* El hueco: lo que tapa la burbuja no se pinta debajo, que si no se vería doble */
+ .a27 .nav-d>.nav-f{clip-path:polygon(evenodd,-40px -40px,calc(100% + 40px) -40px,calc(100% + 40px) calc(100% + 40px),-40px calc(100% + 40px),-40px -40px,
+  var(--x0) calc(var(--ra) - var(--a)),calc(var(--x0) + var(--ra)*.134) calc(var(--ra)*.5 - var(--a)),calc(var(--x0) + var(--ra)*.5) calc(var(--ra)*.134 - var(--a)),calc(var(--x0) + var(--ra)) calc(0px - var(--a)),
+  calc(var(--x1) - var(--ra)) calc(0px - var(--a)),calc(var(--x1) - var(--ra)*.5) calc(var(--ra)*.134 - var(--a)),calc(var(--x1) - var(--ra)*.134) calc(var(--ra)*.5 - var(--a)),var(--x1) calc(var(--ra) - var(--a)),
+  var(--x1) calc(100% - var(--ra) + var(--a)),calc(var(--x1) - var(--ra)*.134) calc(100% - var(--ra)*.5 + var(--a)),calc(var(--x1) - var(--ra)*.5) calc(100% - var(--ra)*.134 + var(--a)),calc(var(--x1) - var(--ra)) calc(100% + var(--a)),
+  calc(var(--x0) + var(--ra)) calc(100% + var(--a)),calc(var(--x0) + var(--ra)*.5) calc(100% - var(--ra)*.134 + var(--a)),calc(var(--x0) + var(--ra)*.134) calc(100% - var(--ra)*.5 + var(--a)),var(--x0) calc(100% - var(--ra) + var(--a)),
+  var(--x0) calc(var(--ra) - var(--a)),-40px -40px)}
+ .a27 .nav-l{position:absolute;pointer-events:none;left:var(--x0);right:calc(100% - var(--x1));top:calc(0px - var(--a));bottom:calc(0px - var(--a));border-radius:var(--ra)}
+ .a27 .nav-l::before,.a27 .nav-l::after{content:'';position:absolute;inset:0;border-radius:inherit}
+ .a27 .nav-l::before{background:var(--lente);opacity:calc(1 - var(--z)*.85)}
+ .a27 .nav-l::after{opacity:calc(var(--z)*1.6);background:var(--gota);box-shadow:var(--canto)}
+ .a27 .nav-v{position:absolute;inset:0;pointer-events:none;color:var(--v2);clip-path:inset(calc(0px - var(--a)) calc(100% - var(--x1)) calc(0px - var(--a)) var(--x0) round var(--ra))}
+ .a27 .nav-v .nav-f{transform:scale(calc(1 + var(--z)*.15));transform-origin:calc((var(--i) + .5)*100%/var(--n)) 50%}
+ .a27 .nav-v a{color:inherit;font-weight:700}.a27 .nav-v a svg{stroke-width:2.5;fill:color-mix(in srgb,currentColor 12%,transparent)}
+ .a27{--gota:radial-gradient(120% 70% at 50% 0,rgba(255,255,255,.75),rgba(255,255,255,0) 70%),linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.18) 45%,rgba(255,255,255,.40));
+  --canto:inset 0 0 0 .7px rgba(255,255,255,.95),inset 0 2px 2px -.6px #fff,inset 0 -1.6px 2px -.6px rgba(255,255,255,.95),inset 0 -9px 12px -8px rgba(16,40,26,.15),inset 2.4px 0 2.6px -1px rgba(60,190,220,.34),inset -2.4px 0 2.6px -1px rgba(255,150,120,.30),inset 9px 0 11px -9px rgba(16,40,26,.26),inset -9px 0 11px -9px rgba(16,40,26,.26),0 0 0 .6px rgba(16,30,21,.15),0 2px 5px rgba(16,30,21,.09),0 10px 24px rgba(16,30,21,.17)}
+}
+@media screen and (max-width:999px) and (prefers-color-scheme:dark){.a27{--gota:linear-gradient(rgba(255,255,255,.20),rgba(255,255,255,.07) 45%,rgba(255,255,255,.13));
+  --canto:inset 0 0 0 .7px rgba(255,255,255,.26),inset 0 1.6px 1.6px -.6px rgba(255,255,255,.62),inset 0 -1.4px 1.6px -.6px rgba(255,255,255,.34),inset 2.4px 0 2.6px -1px rgba(110,225,255,.34),inset -2.4px 0 2.6px -1px rgba(255,170,140,.30),inset 9px 0 11px -9px rgba(255,255,255,.26),inset -9px 0 11px -9px rgba(255,255,255,.26),0 2px 5px rgba(0,0,0,.3),0 10px 26px rgba(0,0,0,.5)}}
