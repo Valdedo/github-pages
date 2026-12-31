@@ -85,6 +85,11 @@ function usaDatos() {
 }
 
 const POS = {}; let pila = [];
+
+/* Al bajar una lista, la barra de abajo se encoge (cristal.css, `.desl`); al subir o al llegar arriba, vuelve. El botón de Javi se esconde y sale con la misma cuenta.
+   Lo que rebota el iPhone al llegar al final no cuenta, ni lo que mueve la propia app al cambiar de pantalla (`suelta`). La clase va en <html>: sin repintar la app a cada paso */
+let y0 = 0, suelta = 0; const encoge = si => document.documentElement.classList.toggle('desl', si);
+const desliza = () => { const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)), d = y - y0; if (performance.now() < suelta) { y0 = y; return; } if (Math.abs(d) < 6 && y > 8) return; y0 = y; encoge(d > 0 && y > 30); };
 export function App27({ antes }) {
   const loc = useLocation(), [, pinta] = useState(0), va = nueva(loc), vieja = suya(loc.pathname) && ANTES.find(a => a[0].test(loc.pathname));
   const r = vieja ? vieja[1] + loc.pathname : loc.hash.slice(1) || inicio();
@@ -99,7 +104,7 @@ export function App27({ antes }) {
   useEffect(() => { if (va) cambia(va + (va === 'precios' && loc.search ? '' : '')); }, [va]);
   /* Al volver atrás, la lista queda donde estaba */
   useEffect(() => {
-    if (!U.hoja?.fija) cierra();
+    encoge(false); suelta = performance.now() + 450; if (!U.hoja?.fija) cierra();
     const atras = pila.length > 1 && pila.at(-2) === r; if (atras) pila.pop(); else if (pila.at(-1) !== r) pila.push(r);
     const y = atras ? POS[r] || 0 : 0; requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, y)));
     const anota = () => { POS[r] = scrollY; }; let t = setTimeout(() => addEventListener('scroll', anota, { passive: true }), 200);
@@ -113,6 +118,7 @@ export function App27({ antes }) {
     addEventListener('keydown', k); addEventListener('click', c); return () => { removeEventListener('keydown', k); removeEventListener('click', c); };
   }, []);
   useEffect(() => { document.querySelectorAll('.a27 .pes .on').forEach(e => { const p = e.parentNode; p.scrollLeft = e.offsetLeft - p.offsetLeft - 20; }); });
+  useEffect(() => { addEventListener('scroll', desliza, { passive: true }); return () => { removeEventListener('scroll', desliza); encoge(false); }; }, []);
   useEffect(() => vigila(), []);
   useEffect(() => { if (conAsistente()) return vigilaApuntes(); }, []);
   useEffect(() => { if (enTienda()) repasa(cosas); });
@@ -122,7 +128,7 @@ export function App27({ antes }) {
   const go = k => e => { e.preventDefault(); if (ruta() === k) scrollTo({ top: 0, behavior: 'smooth' }); else ir(k); };
   return html`<div class="a27"><div class="techo" aria-hidden="true"/><div class=${llena ? '' : 'app'}>${!llena && html`<aside class="lat"><a class="logo" href=${'/#' + casa()} onClick=${go(casa())}><${Logo}/></a>${M.map(([k, i, n, c]) => html`<a href=${'/#' + k} class=${on === k ? 'on' : ''} onClick=${go(k)}><${Ico} n=${i}/><span>${n}</span>${c > 0 && html`<i>${c}</i>`}</a>`)}<button class="yo" onClick=${() => ir('mas')}><${Av} n=${yo().n}/><span><b>${yo().n}</b><small>${horario(S.quien, 0).c}</small></span></button></aside>`}
    ${vieja ? html`<div class="vieja" key=${r}><${Cab} atras=${vieja[3]} padre=${vieja[4]} t=${vieja[2]}/><div class=${'cf-antes ' + vieja[1]}>${antes}</div></div>` : va ? null : html`<${Pag} key=${s === 'tableta' ? s : r} p=${q.join('-')}/>`}
-   ${!llena && html`${enTienda() && (s === 'hoy' || DE[s] === 'precios') && html`<${Bolsa}/>`}<nav class="nav" aria-label="Apartados">${M.filter(m => !m[4]).map(([k, i, n, c]) => html`<a href=${'/#' + k} class=${onM === k ? 'on' : ''} onClick=${go(k)}><${Ico} n=${i} t=${24}/>${n}${c > 0 && html`<i>${c > 99 ? '99+' : c}</i>`}</a>`)}</nav>`}
+   ${!llena && html`${enTienda() && (s === 'hoy' || DE[s] === 'precios') && html`<${Bolsa}/>`}<nav class="nav" aria-label="Apartados">${M.filter(m => !m[4]).map(([k, i, n, c]) => html`<a href=${'/#' + k} class=${onM === k ? 'on' : ''} onClick=${go(k)}><${Ico} n=${i} t=${24}/><span>${n}</span>${c > 0 && html`<i>${c > 99 ? '99+' : c}</i>`}</a>`)}</nav>`}
    ${conAsistente() && html`<${Asistente} pantalla=${r} llena=${llena || va}/>`}
    ${U.hoja && html`<div class="velo" onClick=${e => { if (e.target === e.currentTarget) cierra(); }}><div class=${'hoja' + (U.hoja.ancha === true ? ' ancha' : U.hoja.ancha ? ' ' + U.hoja.ancha : '')} role="dialog" tabindex="-1" ref=${e => { if (e && !e.dataset.f) { e.dataset.f = 1; e.focus({ preventScroll: true }); } }} aria-modal="true" aria-label=${U.hoja.titulo}><header><h2>${U.hoja.titulo}</h2>${!U.hoja.fija && html`<button aria-label="Cerrar" onClick=${cierra}><${Ico} n="x" t=${20} g=${2.2}/></button>`}</header><${U.hoja.cuerpo}/></div></div>`}
    ${U.camara && html`<${Camara}/>`}

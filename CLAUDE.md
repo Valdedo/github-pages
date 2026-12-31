@@ -949,6 +949,9 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
   `.techo` (`App27.js`, estilos al final de `fondo.css`, solo por debajo de 1000 px). De ese color (`--alto`) pinta también la barra de la hora, así que el fondo empieza liso en `--alto` y la luz sale más
   abajo. No poner nada `fixed` y estrecho arriba en el centro, ni cambiar `apple-mobile-web-app-status-bar-style` (con `black-translucent` vuelve). La cabecera del móvil baja 10 px (8 px las de
   dentro); `.meds` se pega a 67 px. Reglas: github.com/rexdotsh/ios-pwa-top-blur.
+- **La barra de abajo se encoge al bajar (31/12/2026, Andrés: «que se minimice como en Instagram»)**: al bajar una lista queda más baja y estrecha (48 px, solo iconos y números) y al subir, al llegar arriba o al cambiar de
+  pantalla vuelve a 64 px con sus nombres. `desliza` y `encoge` en `App27.js` ponen la clase `desl` en `<html>` (sin repintar la app); el resto es CSS, en `cristal.css`. Lo que va encima (cuenta, avisos, barra de elegir y la de
+  recibir) baja 16 px con ella, con `translate`: no cambiar `--suelo` al deslizar, que obliga a recalcular la lista entera. Botones de 45 px como mínimo a 320 px. El botón de Javi sigue escondiéndose con su propia cuenta, igual.
 - **Álbum de pegatinas coleccionables (27/12/2026, Andrés: «mejor que no pusiese lo que son, sino que se fuesen desbloqueando»)**: 43 en cinco familias
   (`coleccion.js`; 45 cuando haya `CUMPLES` y `ANIVERSARIO`). Lo que no ha salido es un hueco con su número: ni nombre ni silueta. Al salir una cae un sobre
   (`AvisoSobre`; nunca con el cliente delante: ni en «firma» ni en «Firmado») y se abre en el álbum. Cuándo sale cada una, en `album.js`: `una('clave')` la primera vez,
