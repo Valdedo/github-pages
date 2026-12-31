@@ -1,6 +1,7 @@
 // Javi, el asistente (31/12/2026): su cara, dibujada con el mismo pincel que las pegatinas. Andrés veía el icono de antes «muy frío» y quería
 // «algo de personalidad»; eligió este personaje entre tres. Se mueve solo: parpadea, mira a los lados, ladea la cabeza y estira la oreja para
 // oír, levanta la ceja si lo está pensando, abre la boca con el volumen de la voz, sonríe cuando algo queda apuntado y se duerme si nadie le habla.
+// Al contestar se le escurren las gafas y se las sube con el dedo (`GAFAS`): «un gesto muy suyo» (Andrés, 31/12/2026).
 // Gestos: calma · oye · piensa · habla · duerme, y encima `alegre`. En pequeño (menos de 90) va simplificado y con el pincel más gordo.
 import { html, useRef, useEffect } from '../nucleo.js';
 import { L, pincel, lerp, c01, seg, suave, muelle } from '../tejado/trazo.js';
@@ -28,11 +29,24 @@ function ojo(x, cx, cy, rx, ry, o, { cierra = 0, ale = 0, due = 0, br = 1 }) {
 function ondas(x, t, cx, cy, o, a, niv) { x.save(); x.globalAlpha *= a; for (const [i, d] of [[0, 0], [1, 13]]) { const k = c01(niv * 1.6 - i * .35 + .25); pincel(x, L(`${cx + 6 - d},${cy - 12 - i * 7 * k} ${cx - d - 2},${cy} ${cx + 6 - d},${cy + 12 + i * 7 * k}`), { ...o, z: o.z * .62 * (.5 + .5 * k), c: o.verde }); } x.restore(); }
 function zetas(x, t, cx, cy, o, a) { for (let i = 0; i < 2; i++) { const u = (t * .34 + i / 2) % 1, s = .6 + u * .7; x.save(); x.globalAlpha *= sen(u * Math.PI) * a; x.translate(cx + u * 18 + 4 * sen(u * 7), cy - u * 30); x.scale(s, s); pinta(x, '-8,-8! 8,-9! -8,9! 9,8!', { ...o, z: o.z * .72 / s, c: o.fuera }); x.restore(); } }
 
+/* ── Colocarse las gafas ── Se le escurren hasta la punta de la nariz, sube la mano, las empuja con el dedo por el puente y la baja. En segundos */
+export const GAFAS = 1.75;
+const gafas = u => { if (!(u >= 0 && u < GAFAS)) return null; const sube = suave(seg(u, .6, .95)); return { cae: 15 * suave(seg(u, 0, .42)) * (1 - sube) - 2.2 * sen(seg(u, .93, 1.2) * Math.PI), mano: suave(seg(u, .18, .56)) * (1 - suave(seg(u, 1.22, GAFAS))), ojos: suave(seg(u, .08, .3)) * (1 - sube), guino: sen(seg(u, .6, 1) * Math.PI) }; };
+/* La punta del dedo está en 0,0; el brazo baja hacia la derecha */
+const MANO = '-1,33 -6,20 -7,8 -5,0 0,-4 5,-1 7,8 9,19 17,16 26,18 34,24 39,34 39,46 41,60 52,84 70,122 78,150 40,150 32,118 20,88 9,68 -1,57 -5,45 -1,33';
+function mano(x, k, y, o) {
+  x.save(); x.translate(1 + 34 * (1 - k), y + 118 * (1 - k)); x.rotate(.34 * (1 - k)); x.scale(1.14, 1.14); const zm = { ...o, z: o.z * (o.chico ? .7 : .65) }, M = lin(MANO);
+  mancha(x, M, o.piel, 1, 1); pincel(x, M, zm);
+  /* los dedos recogidos y el pulgar */
+  for (const q of ['9,19 11,28 10,37', '18,17 21,28 20,38', '27,19 30,29 29,39']) pincel(x, lin(q), { ...zm, z: zm.z * .62 });
+  pincel(x, lin('2,52 6,44 15,41 24,44 25,51 16,54'), { ...zm, z: zm.z * .7 }); x.restore();
+}
+
 /* ── Él, en una caja de 200 × 200 con el centro en 0,0 ── */
 const caja = (cx, cy, w, h, r) => { const p = []; for (const [sx, sy, a] of [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]]) for (let i = 0; i <= 7; i++) { const b = (a + i * 90 / 7) * Math.PI / 180; p.push([cx + sx * (w - r) + r * Math.cos(b), cy + sy * (h - r) + r * sen(b)]); } p.push(p[0], p[1]); const o = []; for (let i = 0; i < p.length - 1; i++) { const n = Math.max(1, Math.round(Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]) / 2)); for (let j = 0; j < n; j++) o.push([lerp(p[i][0], p[i + 1][0], j / n), lerp(p[i][1], p[i + 1][1], j / n)]); } return o; };
 const recorta = (x, P) => { x.beginPath(); P.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.closePath(); x.clip(); };
 function cara(x, t, e, o) {
-  const [mx, my] = mira(t), v = e.habla * e.niv, at = e.oye, du = e.duerme, lad = at * .09 - e.piensa * .055 + sen(t * 4.6) * .018 * e.habla, res = o.quieto ? 0 : sen(t * 1.6), hop = Math.max(0, muelle(e.th, 1.5, 3.2)) * (e.hecho > .02 ? 1 : 0), P = o.pelo, K = o.chico;
+  const [mx, my] = mira(t), v = e.habla * e.niv, at = e.oye, du = e.duerme, lad = at * .09 - e.piensa * .055 + sen(t * 4.6) * .018 * e.habla, res = o.quieto ? 0 : sen(t * 1.6), hop = Math.max(0, muelle(e.th, 1.5, 3.2)) * (e.hecho > .02 ? 1 : 0), P = o.pelo, K = o.chico, G = gafas(e.tg);
   x.save(); x.translate(0, K ? 3 : 1); x.scale(K ? 1.02 : .92, K ? 1.02 : .92);
   /* la camiseta negra, con el tejado de la casa en el pecho */
   const J = lin('-104,118 -98,90 -78,72 -48,62 0,66 48,62 78,72 98,90 104,118'); mancha(x, J.concat([[104, 130], [-104, 130]]).map(([a, b]) => [a - 2, b + 2]), o.camisa); pincel(x, J, o);
@@ -61,9 +75,9 @@ function cara(x, t, e, o) {
   const bg = -4.5 * v - 2.5 * e.hecho, Bi = lin(`0,${19 + bg * .3} 13,${16 + bg} 27,${22 + bg} 35,${33 + bg * .5 - 3 * e.hecho} 22,${35 + bg} 9,${36 + bg} 0,${33 + bg * .5} -9,${36 + bg} -22,${35 + bg} -35,${33 + bg * .5 - 3 * e.hecho} -27,${22 + bg} -13,${16 + bg} 0,${19 + bg * .3}`); mancha(x, Bi, o.pelo2, 1, 1);
   if (!K) for (const s of [-1, 1]) pincel(x, L(`${s * 7},${23 + bg} ${s * 17},${25 + bg} ${s * 26},${30 + bg}`), { ...o, z: o.z * .36, c: o.pelo3 });
   /* ojos tranquilos, con su párpado */
-  const cae = 15 * du - 1.5 * at, W = (K ? 21.5 : 20.5) * (1 + .03 * at), H = (K ? 15.5 : 14) * (1 + .1 * at), ex = (mx * 5 * (1 - at) * (1 - e.habla * .6) + e.piensa * 6) * (1 - du), ey = (my * 2 * (1 - at) - e.piensa * 4.5) * (1 - du) - 10 * du, g = 1 + .16 * at;
+  const cae = 15 * du - 1.5 * at + (G ? G.cae * (1 - du) : 0), W = (K ? 21.5 : 20.5) * (1 + .03 * at), H = (K ? 15.5 : 14) * (1 + .1 * at), ex = (mx * 5 * (1 - at) * (1 - e.habla * .6) + e.piensa * 6) * (1 - du), ey = (my * 2 * (1 - at) - e.piensa * 4.5) * (1 - du) - 10 * du + (G ? 5 * G.ojos : 0), g = 1 + .16 * at;
   for (const s of [-1, 1]) { x.save(); x.globalAlpha *= (K ? .85 : .6) * (1 - .5 * du); mancha(x, caja(s * 24, -8 + cae, W, H, 11.5), '#FFFFFF', 1, 1); x.restore(); }
-  for (const s of [-1, 1]) { const X = s * 23 + ex, Y = -9 + ey; ojo(x, X, Y, (K ? 8.6 : 6.2) * g, (K ? 10.5 : 8) * g, o, { cierra: parpadea(t), ale: e.hecho, due: du }); if (!K && e.hecho < .5 && du < .5) pincel(x, arco(s * 23 + ex * .6, -15 - 2.5 * at + ey * .5 + 3 * parpadea(t), 11, -3), { ...o, z: o.z * .42 }); }
+  for (const s of [-1, 1]) { const X = s * 23 + ex, Y = -9 + ey; ojo(x, X, Y, (K ? 8.6 : 6.2) * g, (K ? 10.5 : 8) * g, o, { cierra: Math.max(parpadea(t), G ? G.guino : 0), ale: e.hecho, due: du }); if (!K && e.hecho < .5 && du < .5) pincel(x, arco(s * 23 + ex * .6, -15 - 2.5 * at + ey * .5 + 3 * parpadea(t), 11, -3), { ...o, z: o.z * .42 }); }
   const N = lin('-5,-8 -11,6 -9,15 0,18 9,15 11,6 5,-8'); mancha(x, N, o.piel, 1, 1); pincel(x, K ? lin('-9,9 -7,16 0,18 7,16 9,9') : N.slice(4, -4), { ...o, z: o.z * (K ? .55 : .62) });
   /* gafas alargadas, de pasta fina */
   const zg = { ...o, z: o.z * (K ? .56 : .6) }, br = e.hecho > .02 ? seg(e.th, .1, .75) : 0, cruza = br > 0 && br < 1;
@@ -72,7 +86,8 @@ function cara(x, t, e, o) {
     pincel(x, M, zg); pincel(x, L(`${s * (24 + W)},${Y - 4} ${s * 49},${Y - 5 - cae * .5} ${s * 55},${Y - 4 - cae * .8}`), zg); }
   pincel(x, arco(0, -10 + cae, 24 - W + 1.5, -3), zg);
   /* cejas rectas y anchas */
-  for (const s of [-1, 1]) { const y = -31 - 6 * at - 4.5 * v - (s > 0 ? 9 * e.piensa : -2 * e.piensa) - 4 * e.hecho + 2 * du; pincel(x, L(`${s * 11},${y} ${s * 23},${y - 4} ${s * 37},${y + 2.5}`), { ...o, z: o.z * (K ? .95 : 1.05) }); }
+  for (const s of [-1, 1]) { const y = -31 - 6 * at - 4.5 * v - (s > 0 ? 9 * e.piensa : -2 * e.piensa) - 4 * e.hecho + 2 * du - (G ? 4 * G.guino : 0); pincel(x, L(`${s * 11},${y} ${s * 23},${y - 4} ${s * 37},${y + 2.5}`), { ...o, z: o.z * (K ? .95 : 1.05) }); }
+  if (G && G.mano > .01) mano(x, G.mano, -13 + cae, o);
   x.restore(); if (du > .3 && e.zz !== 0) zetas(x, t, 74, -62, o, du); if (at > .05) ondas(x, t, -88, 2, o, at, e.niv);
 }
 
@@ -96,18 +111,21 @@ let toque = 0; const SUEÑO = 75; for (const k of ['pointerdown', 'keydown', 'wh
 export const sinTocar = () => performance.now() / 1000 - toque;
 
 function actor(c, lee, clip) {
-  const x = c.getContext('2d'), w = { oye: 0, piensa: 0, habla: 0, hecho: 0, duerme: 0 }, de = Math.random() * 9; let n = 0, ult = 0, antes = 0, th = -9, alegre = false, clave = '', px = 0, D = 0;
+  const x = c.getContext('2d'), w = { oye: 0, piensa: 0, habla: 0, hecho: 0, duerme: 0 }, de = Math.random() * 9; let n = 0, ult = 0, antes = 0, th = -9, tg = -9, previo = '', luego = 0, alegre = false, clave = '', px = 0, D = 0;
   return (t, ya) => {
     if (!ya && t - antes < .03) return true; const fijo = ya || sinMover.matches, { est = 'calma', niv = 0, hasta = 0, duerme } = lee(), dt = fijo ? 9 : Math.min(.12, Math.max(0, t - ult)); antes = ult = t;
     const p = c.clientWidth, d = Math.min(3, devicePixelRatio || 1); if (!p) return false; if (p !== px || d !== D) { px = p; D = d; c.width = c.height = Math.round(p * d); clave = ''; }
     const A = hasta > Date.now(); if (A && !alegre) th = t; alegre = A; const e = est === 'calma' && duerme && !A && t - toque > SUEÑO ? 'duerme' : est, dormido = t - toque - SUEÑO;
+    /* Cada vez que contesta se coloca las gafas; si además está contento, después del salto. No más de una vez cada nueve segundos */
+    if (e !== previo) { if (previo && (e === 'habla' && previo !== 'oye' || e === 'calma' && previo === 'piensa') && t - tg > 9) luego = t + 3; previo = e; }
+    if (luego && !A && w.hecho < .1) { if (t < luego && !fijo) tg = t; luego = 0; } const ajusta = t - tg < GAFAS && !fijo;
     let vivo = 0; for (const k in w) { const q = k === e || k === 'hecho' && A ? 1 : 0; w[k] = Math.abs(w[k] - q) < .004 ? q : lerp(w[k], q, 1 - Math.exp(-dt * (k === 'duerme' ? 4 : 11))); if (w[k] !== q) vivo = 1; }
     n = lerp(n, e === 'habla' || e === 'oye' ? c01(niv) : 0, 1 - Math.exp(-dt * 24));
-    const T = fijo ? 1.2 : t + de, espera = (e === 'calma' || e === 'duerme') && !A && !vivo && px < 90;
+    const T = fijo ? 1.2 : t + de, espera = (e === 'calma' || e === 'duerme') && !A && !vivo && !ajusta && px < 90;
     /* Quieto en el botón: solo se vuelve a pintar si parpadea, mira a otro lado o le sale una zeta */
     if (espera && !fijo) { const [a] = mira(T), k = `${noche.matches}${Math.round(parpadea(T) * 7)}/${Math.round(a * 12)}/${e === 'duerme' && dormido < 25 ? Math.floor(t * 9) : e}`; if (k === clave) return false; clave = k; } else clave = '';
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.scale(D, D);
-    dibuja(x, T, { ...w, niv: n, th: fijo ? .2 : t - th, zz: e === 'duerme' && px < 90 && dormido > 25 ? 0 : 1 }, { px, osc: noche.matches, clip, quieto: espera, fr: e === 'calma' || e === 'duerme' || fijo ? 0 : Math.floor(t * 5) }); return true;
+    dibuja(x, T, { ...w, niv: n, th: fijo ? .2 : t - th, tg: ajusta ? t - tg : -1, zz: e === 'duerme' && px < 90 && dormido > 25 ? 0 : 1 }, { px, osc: noche.matches, clip, quieto: espera, fr: e === 'calma' || e === 'duerme' || fijo ? 0 : Math.floor(t * 5) }); return true;
   };
 }
 /* `lee`: una función que dice cómo está ahora mismo {est, niv, hasta (sonríe hasta esa hora), duerme (puede dormirse)}. Se mira en cada imagen */

@@ -75,6 +75,8 @@ export const nomTar = id => DB.lista?.find(x => x.id === id)?.nombre || '';
 export const pvp = x => x.p ?? 0;
 export const sinIva = x => x.s ?? 0;
 export const porUd = x => UD[x.u] || 'Por ' + x.u;
+const POR={ud:'la unidad',saco:'el saco',bolsa:'la bolsa',kg:'el kilo',m:'el metro',rollo:'el rollo',caja:'la caja',paca:'la paca',cubo:'el cubo',bot:'el bote'};
+export const porEl=x=>POR[x.u]||'el '+x.u;
 export const detalle = x => [x.m, x.o].filter(Boolean).join(' · ');
 /* Nombre con su medida, sin repetir: «Hexagonal M6» + «M6×20» → «Hexagonal M6×20» */
 export const junto = x => { const m = x.m || '', w = x.n.split(' ').pop(); return m && /^M?\d/.test(w) && m.startsWith(w) ? x.n.slice(0, -w.length) + m : [x.n, m].filter(Boolean).join(' '); };
@@ -218,13 +220,16 @@ export function Etiquetas(){const L=useEtiquetasTarifa(),[ini,si]=useState(sigue
 
 /* ── La cuenta del cliente que tienes delante ── */
 export const lineas=()=>S.cuenta.map(l=>({...l,x:deId(l.id)})).filter(l=>l.x);
+/* Lo que vale uno, delante de la cantidad y del total (Andrés, 31/12/2026: con 8 tuercas solo salían los 0,40 €) */
+const cadaUno=l=>l.x.p==null?null:l.x.mano?l.n!==1&&eur3(l.x.p)+' cada uno':`${l.x.a?'≈ ':''}${eur3(l.x.p)} ${l.x.id.includes('#')?'cada uno':porEl(l.x)}`;
+const Nota=({l,d})=>{const u=cadaUno(l);return html`<span class="nota">${u&&html`<b>${u}</b>`}${u&&d?' · ':''}${d}</span>`};
 export const total=()=>lineas().reduce((a,l)=>a+l.n*pvp(l.x),0);
 export const Bolsa=()=>S.cuenta.length&&DB.arts?html`<button class="bolsa" onClick=${verCuenta}><span>Ver la cuenta (${S.cuenta.length})</span><b>${eur(total())}</b></button>`:null;
 export const verCuenta=()=>hoja('La cuenta',()=>{const L=lineas();const sin=L.reduce((a,l)=>a+l.n*sinIva(l.x),0);const [msg,sm]=useState(false);
   const txt=`Buenas, estos son los precios de Casa Fonso:\n\n${L.map(l=>`${nCuenta(l.n)} × ${entero(l.x)}: ${eur(l.n*pvp(l.x))}`).join('\n')}\n\nTotal con IVA: ${eur(total())}\n\nCasa Fonso · Materiales de construcción`;
   const mano=html`<button class="bt t" onClick=${anadeMano}><${Ico} n="calc"/>Añadir algo a mano</button>`;if(!L.length)return html`<div class="pila"><p>No hay nada en la cuenta. Toca un artículo para sumarlo, o ponlo a mano si no está en las tarifas.</p>${mano}</div>`;
   if(msg)return html`<div class="pila"><p class="tar" style="white-space:pre-wrap">${txt}</p><a class="bt f g t" href=${'https://wa.me/?text='+encodeURIComponent(txt)} target="_blank" rel="noopener" onClick=${()=>una('cuenta')}><${Ico} n="wa"/>Abrir WhatsApp y elegir a quién</a><div class="bts"><button class="bt" onClick=${()=>copiar(txt)}><${Ico} n="copiar"/>Copiar</button><button class="bt w" onClick=${()=>sm(false)}>Volver a la cuenta</button></div></div>`;
-  return html`<div class="pila">${L.map(l=>html`<div class="lin-c lcu"><button class=${'chk'+(l.ok?' on':'')} aria-label="Pasado a TreyFACT" aria-pressed=${l.ok} onClick=${()=>pon(s=>{const y=s.cuenta.find(z=>z.id===l.id);y.ok=!y.ok})}>${l.ok&&html`<${Ico} n="ok" t=${22} g=${3}/>`}</button>${l.x.mano?html`<button class="lcu-m" aria-label=${'Cambiar '+l.x.n} onClick=${()=>cambiaMano(l)}><b class="tt">${l.x.n}</b><span class="nota">${l.x.mano}</span></button>`:html`<div class="lcu-m"><b class="tt">${l.x.n}</b><span class="nota">${[detalle(l.x),l.x.c].filter(Boolean).join(' · ')}</span></div>`}<span class="cuenta"><button aria-label="Quitar uno" onClick=${()=>suma(l.id,-1)}>−</button><button class="nn" aria-label="Escribir cuántos" onClick=${()=>cuantos(l.id,verCuenta)}>${nCuenta(l.n)}</button><button aria-label="Añadir uno" onClick=${()=>suma(l.id,1)}>+</button></span><b class="im">${eur(l.n*pvp(l.x))}</b></div>`)}
+  return html`<div class="pila">${L.map(l=>html`<div class="lin-c lcu"><button class=${'chk'+(l.ok?' on':'')} aria-label="Pasado a TreyFACT" aria-pressed=${l.ok} onClick=${()=>pon(s=>{const y=s.cuenta.find(z=>z.id===l.id);y.ok=!y.ok})}>${l.ok&&html`<${Ico} n="ok" t=${22} g=${3}/>`}</button>${l.x.mano?html`<button class="lcu-m" aria-label=${'Cambiar '+l.x.n} onClick=${()=>cambiaMano(l)}><b class="tt">${l.x.n}</b><${Nota} l=${l} d=${l.x.mano}/></button>`:html`<div class="lcu-m"><b class="tt">${l.x.n}</b><${Nota} l=${l} d=${[detalle(l.x),l.x.c].filter(Boolean).join(' · ')}/></div>`}<span class="cuenta"><button aria-label="Quitar uno" onClick=${()=>suma(l.id,-1)}>−</button><button class="nn" aria-label="Escribir cuántos" onClick=${()=>cuantos(l.id,verCuenta)}>${nCuenta(l.n)}</button><button aria-label="Añadir uno" onClick=${()=>suma(l.id,1)}>+</button></span><b class="im">${eur(l.n*pvp(l.x))}</b></div>`)}
   ${mano}
   <div class="total"><span>Total con IVA<small>${eur(sin)} sin IVA</small></span><b>${eur(total())}</b></div><p class="nota">Marca cada línea según la pasas a TreyFACT.</p>
   <button class="bt f g t" onClick=${()=>sm(true)}><${Ico} n="wa"/>Mandar los precios al cliente</button><button class="bt r t" onClick=${()=>{pon(s=>{s.cuenta=[]},'Cuenta vacía');cierra()}}>Terminar y vaciar</button></div>`});

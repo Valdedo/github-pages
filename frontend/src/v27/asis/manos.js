@@ -2,7 +2,7 @@
 // y las sumas se escriben aquí, nunca los dice ella. Cada mano devuelve: `texto` (lo que se le contesta a la IA), `sigue` (la IA tiene que
 // seguir con eso), `parte` (la tarjeta que se enseña), `dice` (lo que se dice) y `r` (cómo se recuerda en las preguntas siguientes).
 import {S,ir,api,cli,casa,llano,eur,fCorta,fDia,isoDe,nomDe,pl,abre,GENTE} from '../nucleo.js';
-import {DB,buscar,cargarPrecios,deId,entero,pvp,eur3,nomTar,verCuenta} from '../precios.js';
+import {DB,buscar,cargarPrecios,deId,entero,pvp,eur3,nomTar,verCuenta,porEl} from '../precios.js';
 import {deEst,tarde} from '../encargos.js';
 import {porFirmar,porFacturar} from '../albaranes.js';
 import {enCurso,pend,misRecados} from '../cargas.js';
@@ -12,8 +12,6 @@ import {claveCli,dias} from '../datos.js';
 import {mesLargo} from '../../lib/tarifas';
 import {LISTA,apuntaYa,cambiaYa,porId} from './apuntes.js';
 
-const EL={ud:'la unidad',saco:'el saco',bolsa:'la bolsa',kg:'el kilo',m:'el metro',rollo:'el rollo',caja:'la caja',paca:'la paca',cubo:'el cubo',bot:'el bote'};
-export const porEl=x=>EL[x.u]||'el '+x.u;
 const pct=v=>nn(Math.round(Math.abs(v)*10)/10)+' %';
 /* «2026-10-09» → «el 9 de octubre»; «may-26» → «en mayo de 2026» */
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];

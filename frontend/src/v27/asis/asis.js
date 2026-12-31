@@ -4,11 +4,11 @@
 // Una pregunta puede llevar varias vueltas: la IA pide algo (`manos.js`), aquí se hace y se le devuelve. Diseño en `asis.css`.
 import {flushSync} from 'react-dom';
 import {html,S,U,useState,useEffect,useRef,ir,abre,haz,avisa,hoja,api,Ico,Fila,ruta,cli,eur,pl,pon,nomDe,esAdmin,fCorta,casa,isoDe,cierra} from '../nucleo.js';
-import {deId,entero,pvp,sinIva,eur3,detalle,porUd,Foto,Art} from '../precios.js';
+import {deId,entero,pvp,sinIva,eur3,detalle,porUd,porEl,Foto,Art} from '../precios.js';
 import {FilaEnc,comoGuardar,rellena} from '../encargos.js';
 import {FilaV,FilaCli} from '../albaranes.js';
 import {mesLargo} from '../../lib/tarifas';
-import {MANOS,deRef,verFac,pct,corto,porEl,nn} from './manos.js';
+import {MANOS,deRef,verFac,pct,corto,nn} from './manos.js';
 import {Apu,abiertos,hechos,deHoy,cuando,LISTA,apuntaYa,cambiaYa,quitaYa,porId,enOrden} from './apuntes.js';
 import {puedeGrabar,graba,para,tira,segundos,aTexto,di,habla,calla,prepara,lee,ponLee,ponPersona,abreSonido,salta} from './voz.js';
 import {hablado} from './dicho.js';
