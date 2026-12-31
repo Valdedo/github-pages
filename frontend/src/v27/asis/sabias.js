@@ -1,6 +1,6 @@
 // Las lecciones de Javi (31/12/2026; Andrés: «si nadie le pregunta nada, que salga un cuadro de diálogo pequeño contándole algo de historia…
 // como cada X tiempo, como un easter egg»). Aquí están las frases y cuándo toca una; el bocadillo, en `asis.js`.
-// Solo van datos comprobados. Lo de Boal, Villayón y la zona se miró uno a uno (de dónde sale, en el proyecto: `claude/javi-lecciones.md`).
+// Lo de Boal, Villayón y la zona se miró en internet ese día; lo demás son datos conocidos, sin mirar uno a uno (`claude/javi-lecciones.md`, en el proyecto).
 // Para añadir una: corta (hasta 170 letras), con la gracia al final, y mirada antes. Si hay dudas entre historiadores, no va.
 
 /* La primera de todas, en cada aparato */

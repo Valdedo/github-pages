@@ -999,7 +999,7 @@ enseñe». Y: «es algo mío personal, solo verlo yo», distinto de las faltas y
 - **Sus lecciones (31/12/2026)**. Andrés: «si nadie le pregunta nada, que salga un cuadro de diálogo pequeño en la esquina de su cara contándole algo de historia… como cada X tiempo, como un easter egg». En Hoy, tras 9 s sin tocar
   nada, un bocadillo (`Bocadillo` en `asis.js`, `.as-bo`): las letras van saliendo y él mueve la boca; se quita solo. Como mucho una cada 45 min y 6 al día por aparato, sin repetir hasta decirlas todas (`cf27javi`). Al tocarlo se abre la
   conversación con «Cuéntame más». No sale con otra cosa encima, escribiendo ni con el salvapantallas. Se quita por aparato en Más → Javi. Prueba: `/?javi=3`. Las frases, 100, en `asis/sabias.js`: de Boal, Villayón y la zona, de lo que hay
-  en la tienda, de clase y 21 con su día. **Solo datos comprobados** (de dónde sale cada una de la zona, en `claude/javi-lecciones.md` del proyecto); hasta 170 letras y la gracia al final.
+  en la tienda, de clase y 21 con su día. **Solo datos seguros** (cuáles se miraron y dónde, y cuáles no, en `claude/javi-lecciones.md` del proyecto); hasta 170 letras y la gracia al final.
 - **Los apuntes son de una persona y de nadie más**: tabla `apuntes` (no `notas_tienda`), `GET/POST/PUT /api/v27/apuntes`, filtrados por `persona` y, además, solo admin (`router` de `api/asistente.py`). No
   salen con otro código, ni los pide la app (`LO_SUYO` en `estado.js`). Listas: `traer` (de Valdedo a Boal), `llevar` (de Boal a Valdedo), `hacer`; con quién lo pide, día y hora. Van en la copia
   diaria de la base de datos al Drive de casafonsomc, como todo lo demás. Lo que Andrés se apunta a sí mismo en «Apuntar» también va aquí.
