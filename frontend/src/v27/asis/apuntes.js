@@ -69,4 +69,4 @@ export function Apuntes({p}){const f=LISTA[p]?p:null,A=abiertos(),H=hechos(),[v,
 
 /* En Hoy: lo que toca, cinco como mucho */
 export function EnHoy(){const A=abiertos(),T=A.filter(deHoy),L=T.slice(0,5),mas=A.length-L.length;if(!A.length)return null;
-  return html`<section class="tar apus"><h2 class="h2">Mis apuntes <button class="bt lin" onClick=${()=>ir('apuntes')}>${mas>0?`Ver los ${A.length}`:'Ver todos'}</button></h2>${L.length?html`<div class="pila">${L.map(a=>html`<${Apu} key=${a.id} a=${a} conLista/>`)}</div>`:html`<p class="nota">Nada para hoy. ${pl(A.length,'apunte')} para otro día.</p>`}</section>`}
+  return html`<section class="pila"><h2 class="h2">Mis apuntes <button class="bt lin" onClick=${()=>ir('apuntes')}>${mas>0?`Ver los ${A.length}`:'Ver todos'}</button></h2><div class="tar apus">${L.length?html`<div class="pila">${L.map(a=>html`<${Apu} key=${a.id} a=${a} conLista/>`)}</div>`:html`<p class="nota">Nada para hoy. ${pl(A.length,'apunte')} para otro día.</p>`}</div></section>`}
