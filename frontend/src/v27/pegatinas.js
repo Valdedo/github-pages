@@ -7,7 +7,8 @@ import {pincel,mueve,L,c01,seg,medio,suave,muelle} from './tejado/trazo.js';
 import {tejado,pon,espera} from './tejado/piezas.js';
 import {pegatina,DIBUJO} from './tejado/dibuja.js';
 import {FONDO} from './tejado/album.js';
-import {POR,HUECO} from './coleccion.js';
+import {seDibuja,abriendo,celebra,peg,FUERA} from './tejado/sobre.js';
+import {POR,HUECO,foto} from './coleccion.js';
 import {eligeFiesta,fiestaDe} from '../components/fiestas';
 import {getRol} from '../auth';
 
@@ -28,6 +29,17 @@ export const Ilus=({d,t=110,claro})=>{const r=useRef();useEffect(()=>{if(!MINI[d
 const DE_AVISO=[[/^Avisado/,'avisado'],[/^(Ha llegado|Toca avisar)/,'cajaOk'],[/^(Entregado$|Entregado y|Entregado, sin pagar)/,'entregado'],[/^Pedido a|^Encargo apuntado|^En la carga$/,'cajaMas'],[/^Está en /,'llaveSola'],[/^Cobrado/,'euro'],[/^(Apuntado|Fecha nueva)/,'nota'],[/^Vacaciones de .* apuntadas/,'playa'],[/facturado$|^Revisada|se carga /,'facturaOk'],[/^(Precio cambiado|Etiqueta en)/,'precio'],[/^(Carpeta creada|Guardado|Leído y guardado|Copias )/,'carpeta'],[/^(Colocado|Todo cargado)/,'cajaOk']];
 const pegDe=t=>typeof t==='string'?DE_AVISO.find(([r])=>r.test(t))?.[1]:null;
 export const PegAviso=({t})=>{const d=pegDe(t);return d?html`<span class="p-av"><${Ilus} d=${d} t=${62} claro/></span>`:null};
+
+/* ── El sobre de las pegatinas (tejado/sobre.js) ── */
+/* t: su ancho. hace: se dibuja solo al salir; si no, quieto */
+export const Sobre=({t=54,hace})=>{const r=useRef();useEffect(()=>{const mq=matchMedia('(prefers-color-scheme: dark)');let f;const va=()=>{f?.();f=anima(r.current,164,108,18,(x,s)=>{x.translate(82,54);const p=pal(hace?s:0);seDibuja(x,s,p,{c:p.tinta,fr:p.fr,z:Math.max(5.4,350/t)},{sello:t>100})},1,!hace)};va();mq.addEventListener('change',va);return()=>{f();mq.removeEventListener('change',va)}},[t]);const h=Math.round(t*108/164),m=18*t/164;
+  return html`<span class="sobre" aria-hidden="true" style=${`width:${t}px;height:${h}px`}><canvas ref=${r} style=${`${lienzo}left:${-m}px;top:${-m}px;width:${t+2*m}px;height:${h+2*m}px`}></canvas></span>`};
+/* En grande: se dibuja, y al ponerle `abre` se abre y sale la pegatina k. fuera({x,y,w,r}): ya está fuera; ahí, en la pantalla, la coge la página */
+export function SobreGrande({k,abre,fuera}){const r=useRef(),im=useRef();useEffect(()=>{im.current=new Image;im.current.src=foto(k)},[]);
+  useEffect(()=>{let ya=false;return anima(r.current,280,250,60,(x,s)=>{x.translate(140,168);x.scale(1.14,1.14);const p=pal(s),o={c:p.tinta,fr:p.fr,z:5.2};if(!abre)return seDibuja(x,s,p,o,{sello:1});abriendo(x,s,p,o,im.current);
+    if(s>=FUERA&&!ya){ya=true;const e=r.current.getBoundingClientRect(),z=e.width/400,q=peg(FUERA);fuera({x:e.left+(60+140+q.x*1.14)*z,y:e.top+(60+168+q.y*1.14)*z,w:260*q.s*1.14*z,r:q.r})}},abre?FUERA+.45:1)},[abre]);
+  return html`<span class="sobre-g" aria-hidden="true"><canvas ref=${r}></canvas></span>`}
+export const Celebra=({rara})=>{const r=useRef();useEffect(()=>anima(r.current,520,520,0,(x,s)=>{x.translate(260,260);const p=pal(s);celebra(x,s,p,{c:p.tinta,fr:s<1.6?p.fr:0,z:5},rara)},1.7),[]);return html`<canvas class="celebra" ref=${r} aria-hidden="true"></canvas>`};
 
 /* ── El camión: dormido con el tejado a cuestas (tócalo y pita) o cruzando la pantalla ── */
 const SUELO=L('-60,106 60,107 200,105 330,106'),RAYA=L('0,0 30,-1 60,0'),Z=[L('0,0 9,-1! 1,10! 11,9'),L('0,0 7,-1! 1,8! 9,7')];
