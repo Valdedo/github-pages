@@ -1019,7 +1019,7 @@ enseñe». Y: «es algo mío personal, solo verlo yo», distinto de las faltas y
   - **Lo que hace en la app sigue haciéndose aquí** (`manoVoz` en `asis.js`, con las mismas `MANOS`): los precios y las cuentas se los da la app («Dile: …»). Las 11 herramientas del agente («client», con respuesta) se llaman igual que
     `HERRAMIENTAS`; si se cambia una, hay que cambiarla también en ElevenLabs.
   - **Sus instrucciones están en `tools/asistente-voz.md`**, que es una copia: las que valen son las del agente. Al cambiarlas, cambiar las dos y volver a pasar sus dos pruebas de ElevenLabs («Día normal…» y «Cosas raras…»).
-    Modelo Haiku 5.5 sin pensar, voz «Andres» (la de los anuncios), oído con las palabras de la casa, no guarda el audio y borra lo escrito a los 7 días.
+    Modelo Haiku 5.5 sin pensar, voz «Javi», clonada por Andrés en su cuenta (31/12/2026, 15:23; antes «Andres», la de los anuncios), oído con las palabras de la casa, no guarda el audio y borra lo escrito a los 7 días.
   - **Sin claves**: el agente solo deja entrar desde la dirección de la app (y `localhost:3000`), con un tope de 80 conversaciones al día. Su número **no va en el repo** (es público y gastaría de su plan): está en
     `app_settings.voz_agente`, se pone tocando una vez `/#hablar-agent_…` con el código de Andrés, y el servidor solo se lo da a él. **El micro sale siempre**; si aún no está puesto, al tocarlo se pega ahí el enlace (`falta` en `asis.js`): en el iPhone un enlace abre Safari, que no
     comparte la sesión con la app instalada, y Andrés creyó que la app no se había actualizado (31/12/2026). El gasto va en su plan de ElevenLabs, no en el tope del mes.
