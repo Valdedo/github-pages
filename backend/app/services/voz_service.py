@@ -58,7 +58,7 @@ def _motivo(r: httpx.Response) -> str:
 
 async def _eleven(metodo: str, ruta: str, **k) -> httpx.Response:
     try:
-        return await _cliente().request(metodo, API + ruta, headers={"xi-api-key": settings.voz_clave}, **k)
+        return await _cliente().request(metodo, ruta if ruta.startswith("https://") else API + ruta, headers={"xi-api-key": settings.voz_clave}, **k)
     except httpx.HTTPError as e:
         raise IAError("No se pudo conectar con el servicio de voz. Prueba otra vez.") from e
 
@@ -121,17 +121,27 @@ def _voz(v: dict) -> dict:
     es = [x for x in v.get("verified_languages") or [] if x.get("language") == "es"]
     es.sort(key=lambda x: x.get("locale") != "es-ES")
     return {"id": v["voice_id"], "de": v.get("public_owner_id") or "", "nombre": (v.get("name") or "Sin nombre").split(" - ")[0].strip()[:60],
-            "mujer": v.get("gender") == "female", "edad": v.get("age") or "", "uso": v.get("use_case") or "",
+            "mujer": {"female": True, "male": False}.get(v.get("gender")), "mia": False, "edad": v.get("age") or "", "uso": v.get("use_case") or "",
             "muestra": next((x["preview_url"] for x in es if x.get("preview_url")), None) or v.get("preview_url") or ""}
 
 
+async def _mias() -> list:
+    """Las que ya tiene guardadas en su cuenta: hizo ahí la locución del vídeo del escaparate. Si la clave no deja verlas, no pasa nada."""
+    r = await _eleven("GET", "https://api.elevenlabs.io/v2/voices", params={"voice_type": "non-default", "page_size": 50})
+    if r.status_code != 200:
+        logger.warning("Voces de la cuenta: %s %s", r.status_code, _motivo(r)[:200])
+        return []
+    return [{**_voz({**(v.get("labels") or {}), **v}), "de": "", "mia": True} for v in r.json().get("voices") or [] if v.get("voice_id") and v.get("category") != "premade"]
+
+
 async def voces() -> list:
-    """Las voces de España de la biblioteca, las más usadas primero."""
-    if _voces["L"] and time.time() - _voces["at"] < 3600:
+    """Las de su cuenta y, detrás, las de España de la biblioteca, las más usadas primero."""
+    if _voces["L"] and time.time() - _voces["at"] < 600:
         return _voces["L"]
-    L, vistas = [], set()
+    L = await _mias()
+    vistas, suyas = {v["id"] for v in L}, len(L)
     for filtro in ({"locale": "es-ES"}, {"accent": "peninsular"}):
-        if len(L) >= 8:
+        if len(L) - suyas >= 8:
             break
         r = await _eleven("GET", "/shared-voices", params={"language": "es", "page_size": 60, "sort": "usage_character_count_1y", **filtro})
         if r.status_code != 200:
@@ -142,17 +152,17 @@ async def voces() -> list:
             if v.get("voice_id") and v["voice_id"] not in vistas and (v.get("rate") or 1) <= 1:      # las hay que cobran más
                 vistas.add(v["voice_id"])
                 L.append(_voz(v))
-    L = L[:30]
+    L = L[:suyas + 30]
     _voces.update(at=time.time(), L=L)
     return L
 
 
 async def voz_de_serie() -> dict:
-    """Mientras no elija una: la más usada de las hechas para conversar."""
+    """Mientras no elija una: la primera de su cuenta y, si no tiene, la más usada de las hechas para conversar."""
     L = await voces()
     if not L:
         raise IAError("No hay ninguna voz de España en la biblioteca.")
-    return next((v for v in L if "convers" in v["uso"]), L[0])
+    return L[0] if L[0]["mia"] else next((v for v in L if "convers" in v["uso"]), L[0])
 
 
 async def anadir(voz: str, de: str, nombre: str) -> bool:

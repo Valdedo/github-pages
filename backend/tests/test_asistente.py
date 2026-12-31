@@ -270,6 +270,15 @@ def test_habla_con_la_voz_elegida(client, eleven, db):
     assert client.put("/api/v27/asistente/voces", json={"id": "../x"}).status_code == 422
 
 
+def test_las_voces_de_su_cuenta_van_delante(client, eleven):
+    pedido, como = eleven
+    como["/v2/voices"] = (200, {"voices": [{"voice_id": "suya00000001", "name": "Andres", "category": "professional", "labels": {"gender": "male"}, "preview_url": "https://x/a.mp3"},
+                                           {"voice_id": "vozdos00001", "name": "Lucía", "category": "professional", "labels": {}}, {"voice_id": "vieja0000001", "name": "Sarah", "category": "premade"}]})
+    d = client.get("/api/v27/asistente/voces").json()
+    assert [(v["nombre"], v["mia"], v["mujer"]) for v in d["voces"]] == [("Andres", True, False), ("Lucía", True, None), ("Martín", False, False)]
+    assert d["puesta"] == "suya00000001"
+
+
 def test_habla_cambia_de_modelo_y_dice_lo_que_falla(client, eleven):
     _, como = eleven
     como["/v1/text-to-speech/"] = lambda q: (200, b"ID3") if b"flash" in q.content else (400, {"detail": {"status": "model_not_found"}})
