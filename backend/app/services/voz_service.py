@@ -71,7 +71,7 @@ def _fallo(r: httpx.Response, que: str) -> IAError:
     if r.status_code == 402 or "paid_plan" in m:
         return IAError("Para usar esa voz hace falta el plan Starter de ElevenLabs.")
     if "missing_permissions" in m:
-        return IAError("A la clave de ElevenLabs le faltan permisos. Crea otra sin límites de uso.")
+        return IAError("A la clave de ElevenLabs le faltan permisos: quítale «Restrict Key».")
     if r.status_code in (401, 403):
         return IAError("La clave de la voz no vale. Revísala en Railway.")
     if r.status_code == 429:
