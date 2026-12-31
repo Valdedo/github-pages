@@ -14,6 +14,7 @@ import { Hola, abreHola, debeHola } from './hola.js';
 import { Turnos, horario, tramo } from './turnos.js';
 import { Hoy, cosas } from './hoy.js';
 import { Tableta } from './tableta.js';
+import { Barra } from './barra.js';
 import { Album, alAbrir, logoTocado, repasa, deshizo, AvisoSobre } from './album.js';
 import { PegAviso, Escena } from './pegatinas.js';
 import { vigila } from './salva.js';
@@ -26,6 +27,7 @@ import './extra.css';
 import './antes.css';
 import './noche.css';
 import './cristal.css';
+import './barra.css';
 import './fondo.css';
 import './cada-uno.css';
 import './tejado/tejado.css';
@@ -128,7 +130,7 @@ export function App27({ antes }) {
   const go = k => e => { e.preventDefault(); if (ruta() === k) scrollTo({ top: 0, behavior: 'smooth' }); else ir(k); };
   return html`<div class="a27"><div class="techo" aria-hidden="true"/><div class=${llena ? '' : 'app'}>${!llena && html`<aside class="lat"><a class="logo" href=${'/#' + casa()} onClick=${go(casa())}><${Logo}/></a>${M.map(([k, i, n, c]) => html`<a href=${'/#' + k} class=${on === k ? 'on' : ''} onClick=${go(k)}><${Ico} n=${i}/><span>${n}</span>${c > 0 && html`<i>${c}</i>`}</a>`)}<button class="yo" onClick=${() => ir('mas')}><${Av} n=${yo().n}/><span><b>${yo().n}</b><small>${horario(S.quien, 0).c}</small></span></button></aside>`}
    ${vieja ? html`<div class="vieja" key=${r}><${Cab} atras=${vieja[3]} padre=${vieja[4]} t=${vieja[2]}/><div class=${'cf-antes ' + vieja[1]}>${antes}</div></div>` : va ? null : html`<${Pag} key=${s === 'tableta' ? s : r} p=${q.join('-')}/>`}
-   ${!llena && html`${enTienda() && (s === 'hoy' || DE[s] === 'precios') && html`<${Bolsa}/>`}<nav class="nav" aria-label="Apartados">${M.filter(m => !m[4]).map(([k, i, n, c]) => html`<a href=${'/#' + k} class=${onM === k ? 'on' : ''} onClick=${go(k)}><${Ico} n=${i} t=${24}/><span>${n}</span>${c > 0 && html`<i>${c > 99 ? '99+' : c}</i>`}</a>`)}</nav>`}
+   ${!llena && html`${enTienda() && (s === 'hoy' || DE[s] === 'precios') && html`<${Bolsa}/>`}<${Barra} M=${M.filter(m => !m[4])} en=${onM} go=${go} encoge=${encoge}/>`}
    ${conAsistente() && html`<${Asistente} pantalla=${r} llena=${llena || va}/>`}
    ${U.hoja && html`<div class="velo" onClick=${e => { if (e.target === e.currentTarget) cierra(); }}><div class=${'hoja' + (U.hoja.ancha === true ? ' ancha' : U.hoja.ancha ? ' ' + U.hoja.ancha : '')} role="dialog" tabindex="-1" ref=${e => { if (e && !e.dataset.f) { e.dataset.f = 1; e.focus({ preventScroll: true }); } }} aria-modal="true" aria-label=${U.hoja.titulo}><header><h2>${U.hoja.titulo}</h2>${!U.hoja.fija && html`<button aria-label="Cerrar" onClick=${cierra}><${Ico} n="x" t=${20} g=${2.2}/></button>`}</header><${U.hoja.cuerpo}/></div></div>`}
    ${U.camara && html`<${Camara}/>`}

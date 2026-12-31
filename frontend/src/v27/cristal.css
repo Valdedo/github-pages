@@ -21,7 +21,6 @@
  .a27 .nav::before{inset:-30px;clip-path:inset(30px round 32px);background:var(--crn);-webkit-backdrop-filter:blur(9px) saturate(185%);backdrop-filter:blur(9px) saturate(185%)}
  .a27 .nav::after{inset:0;border-radius:32px;box-shadow:var(--borde)}
  .a27 .nav a{border-radius:27px;color:var(--t);gap:2px;font-size:12px}
- .a27 .nav a.on{color:var(--v2);background:var(--lente)}
  .a27 .nav a svg{width:23px;height:23px}
  .a27 .nav i{top:3px;box-shadow:none}
  /* Al bajar una lista se encoge: más baja y más estrecha, solo los iconos y sus números; lo que lleva encima baja con ella. Al subir, vuelve (`desliza` en App27.js) */
