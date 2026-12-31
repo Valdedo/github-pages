@@ -9,6 +9,20 @@ import { guardarLanzamiento, version27 } from '../lib/version27';
 /** El archivo principal de la app que está cargado ahora (cambia de nombre con cada versión). */
 const actual = () => (document.querySelector('script[type="module"][src*="/assets/"]') as HTMLScriptElement | null)?.getAttribute('src') || '';
 
+/** ¿Hay una versión más nueva que la que está cargada? `null` si no se puede saber (sin red). */
+export async function hayNueva(): Promise<boolean | null> {
+  const mia = actual();
+  if (!mia) return false;
+  try {
+    const r = await fetch('/', { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
+    if (!r.ok) return null;
+    const html = await r.text();
+    const nueva = html.match(/<script[^>]+type="module"[^>]+src="([^"]*\/assets\/[^"]+)"/)?.[1]
+      || html.match(/src="(\/assets\/index-[^"]+\.js)"/)?.[1];
+    return !!nueva && nueva !== mia;
+  } catch { return null; }
+}
+
 /** Pantallas de inicio de cada uno (Inicio, el reparto de Melchor, la portada de la tableta). */
 const INICIOS = ['/', '/reparto', '/mostrador'];
 const QUIETO = 2 * 60000;
@@ -44,22 +58,14 @@ export function NuevaVersion() {
   const conLa27 = useRef(version27.puesta());
   useEffect(() => {
     if (import.meta.env.DEV) return;
-    const mia = actual();
-    if (!mia) return;
+    if (!actual()) return;
     let parar = false;
     const mirar = async () => {
       if (parar || document.visibilityState !== 'visible' || !navigator.onLine) return;
       const cambia = () => { if (sePuedeRecargar()) window.location.reload(); else setHay(true); };
       if (getToken()) await accesoEstado().then(({ data }) => { if (data.rol) guardarLanzamiento(data.v27); }).catch(() => { /* a la próxima */ });
       if (version27.puesta() !== conLa27.current) return cambia();
-      try {
-        const r = await fetch('/', { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
-        if (!r.ok) return;
-        const html = await r.text();
-        const nueva = html.match(/<script[^>]+type="module"[^>]+src="([^"]*\/assets\/[^"]+)"/)?.[1]
-          || html.match(/src="(\/assets\/index-[^"]+\.js)"/)?.[1];
-        if (nueva && nueva !== mia) cambia();
-      } catch { /* sin red: ya se mirará */ }
+      if (await hayNueva() && !parar) cambia();
     };
     const t = setInterval(mirar, 5 * 60000);
     const alVolver = () => { if (document.visibilityState === 'visible') mirar(); };

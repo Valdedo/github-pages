@@ -1014,10 +1014,12 @@ enseñe». Y: «es algo mío personal, solo verlo yo», distinto de las faltas y
   - **Sus instrucciones están en `tools/asistente-voz.md`**, que es una copia: las que valen son las del agente. Al cambiarlas, cambiar las dos y volver a pasar sus dos pruebas de ElevenLabs («Día normal…» y «Cosas raras…»).
     Modelo Haiku 5.5 sin pensar, voz «Andres» (la de los anuncios), oído con las palabras de la casa, no guarda el audio y borra lo escrito a los 7 días.
   - **Sin claves**: el agente solo deja entrar desde la dirección de la app (y `localhost:3000`), con un tope de 80 conversaciones al día. Su número **no va en el repo** (es público y gastaría de su plan): está en
-    `app_settings.voz_agente`, se pone tocando una vez `/#hablar-agent_…` con el código de Andrés, y el servidor solo se lo da a él. El gasto va en su plan de ElevenLabs, no en el tope del mes.
+    `app_settings.voz_agente`, se pone tocando una vez `/#hablar-agent_…` con el código de Andrés, y el servidor solo se lo da a él. **El micro sale siempre**; si aún no está puesto, al tocarlo se pega ahí el enlace (`falta` en `asis.js`): en el iPhone un enlace abre Safari, que no
+    comparte la sesión con la app instalada, y Andrés creyó que la app no se había actualizado (31/12/2026). El gasto va en su plan de ElevenLabs, no en el tope del mes.
 - **La conversación de antes, hecha aquí** (`asis/charla.js`, `services/voz_service.py`, `/asistente/voz`, `/habla`, `/voces`) solo se usa si no hay agente y está `VOZ_CLAVE` en Railway (no está). Se borra cuando Andrés
   dé por bueno el agente en su iPhone.
 - Lo que se dice no es lo que se escribe: `asis/dicho.js` pasa «6,75 €» a «6 euros con 75», «½″» a «media», «40×40» a «40 por 40». Va en trozos para que empiece a sonar antes.
+- Más → «Actualizar la app» (solo Andrés, `Aldia` en `mas.js`): dice si ese aparato tiene lo último y, si no, lo pone. La portada y el `sw.js` se sirven con `Cache-Control: no-cache` (`frontend/Dockerfile`).
 - Leer en alto lo escrito: el altavoz de arriba (`cf27lee`); si se le habla, contesta hablando.
 - Avisos: con hora, a esa hora; solo con día, a las 8, todos juntos (`recordar`, cada 30 s). Hacen falta los avisos puestos en ese aparato.
 - El botón no sale al firmar, con la cámara, en el modo tableta ni con otra ventana abierta; se esconde al bajar una lista y sube si hay barra debajo.

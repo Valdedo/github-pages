@@ -36,6 +36,9 @@ RUN mkdir -p /etc/nginx/templates && \
   location / { \
     try_files $uri $uri/ /index.html; \
   } \
+  location = /index.html { add_header Cache-Control "no-cache"; } \
+  location = /pda/index.html { add_header Cache-Control "no-cache"; } \
+  location = /sw.js { add_header Cache-Control "no-cache"; } \
   location /api { \
     proxy_pass ${BACKEND_URL}; \
     proxy_ssl_server_name on; \

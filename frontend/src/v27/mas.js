@@ -2,6 +2,7 @@
 import { cerrados, pegadas } from './album.js';
 import { TODAS } from './coleccion.js';
 import { verAsis } from './asis/asis.js';
+import { hayNueva } from '../components/NuevaVersion';
 import { abiertos } from './asis/apuntes.js';
 import { html, S, haz, trae, avisa, hoja, cierra, pregunta, ir, abre, api, Ico, Cab, Fila, Seccion, Girando, useState, useEffect, nomDe, yo, esAdmin, enTienda, esMelchor, pl, fCorta, fLarga, Av } from './nucleo.js';
 import { dias as diasDe } from './datos.js';
@@ -25,6 +26,12 @@ export function usaAvisos() {
 const FilaAvisos = () => { const [av, cambia] = usaAvisos(); return av && av !== 'no-soportado' ? html`<${Fila} i="campana" c="p" t="Avisos en este aparato" d=${{ activados: 'Activados. Toca para quitarlos', desactivados: 'Quitados. Toca para activarlos', bloqueados: 'Bloqueados en el navegador', instalar: 'Primero hay que instalar la app' }[av]} on=${cambia}/>` : null; };
 const Quien = () => html`<div class="yo-f"><${Av} n=${yo().n}/><span><b>${yo().n}</b><span>${horario(S.quien, 0).t}</span></span></div>`;
 /* El código de la tienda solo lo cambia Andrés: en los aparatos compartidos no sale */
+/* Para saber si un aparato tiene lo último, y ponerlo sin cerrar la app */
+function Aldia() {
+  const [e, se] = useState('Mirándolo…'), mira = async () => { const h = await hayNueva(); se(h ? 'Hay una versión nueva. Toca para ponerla' : h === null ? 'No se ha podido mirar. Toca para probar otra vez' : 'Tienes la última versión'); return h; };
+  useEffect(() => { mira(); }, []);
+  return html`<${Fila} i="girar" c="p" t="Actualizar la app" d=${e} on=${async () => { if (await mira()) location.reload(); else avisa('Ya tienes la última versión'); }}/>`;
+}
 const Pie = () => html`<div class="bts">${sesionPersonal() && html`<button class="bt" onClick=${miCodigo}><${Ico} n="llave"/>Mi código</button>`}<button class="bt r" onClick=${() => pregunta('Cerrar la sesión', 'En este aparato habrá que volver a escribir el código.', 'Cerrar sesión', () => { cerrarSesion(); setReparto(false); location.href = '/'; }, true)}><${Ico} n="salir"/>Cerrar sesión</button></div>`;
 
 export function Mas() {
@@ -34,7 +41,7 @@ export function Mas() {
   const A = [...(esAdmin() ? [['apuntes', 'nota', 'Mis apuntes', abiertos().length ? `${pl(abiertos().length, 'cosa')} sin hacer. Solo los ves tú` : 'Solo los ves tú']] : []), ['clientes', 'gente', 'Clientes', 'Todo lo pendiente de cada uno'], ['turnos', 'cal', 'Turnos', 'Quién está y quién libra'], ['vencimientos', 'banco', 'Vencimientos', 'Lo que carga el banco'], ['cierre', 'mesok', 'Cierre del mes', 'Qué falta por firmar y facturar'], ['etiquetas', 'imp', 'Etiquetas', et.length ? `${et.length} en la hoja` : 'La hoja de imprimir'], ['tableta', 'tableta', 'Modo tableta', 'Precios en grande para el mostrador'], ['papelera', 'bas', 'Papelera', S.basura.length ? pl(S.basura.length, 'cosa borrada', 'cosas borradas') : 'Lo borrado, 30 días'], ['album', 'pega', 'Álbum de pegatinas', cerrados().length ? pl(cerrados().length, 'sobre') + ' por abrir' : `${pegadas()} de ${TODAS.length}`]];
   return html`<${Cab} t="Más"/><div class="pag main"><div class="cuerpo"><${Quien}/>
     <div class="pila rej">${A.filter(a => a[0] !== 'vencimientos' || esAdmin()).map(([a, i, t, d]) => html`<${Fila} i=${i} c="p" t=${t} d=${d} a=${a}/>`)}</div>
-    <${Seccion} t="Ajustes" cols>${esAdmin() && html`<${Fila} i="llave" c="p" t="Códigos" d="El de cada uno para entrar" a="codigos"/><${Fila} i="ajus" c="p" t="Márgenes y precios" d="Lo que se gana y cómo se redondea" on=${() => abre('/ajustes')}/><${Fila} i="gente" c="p" t="Quién tiene la 2027" d="Todos, desde el 2 de enero" a="lanza"/><${Fila} i="voz" c="p" t="Asistente" d="Su voz, lo que gasta y lo que no encontró" on=${verAsis}/>`}
+    <${Seccion} t="Ajustes" cols>${esAdmin() && html`<${Fila} i="llave" c="p" t="Códigos" d="El de cada uno para entrar" a="codigos"/><${Fila} i="ajus" c="p" t="Márgenes y precios" d="Lo que se gana y cómo se redondea" on=${() => abre('/ajustes')}/><${Fila} i="gente" c="p" t="Quién tiene la 2027" d="Todos, desde el 2 de enero" a="lanza"/><${Fila} i="voz" c="p" t="Asistente" d="Hablarle, lo que gasta y lo que no encontró" on=${verAsis}/><${Aldia}/>`}
       <${FilaAvisos}/>
       <${Fila} i="tableta" c="p" t="Abrir siempre en modo tableta" d=${tb ? 'Sí, en este aparato' : 'No, en este aparato'} on=${() => { ponTab(!tb); stb(!tb); avisa(!tb ? 'Este aparato abrirá en modo tableta' : 'Este aparato abrirá en Hoy'); }}/>
       <${Fila} i="reloj" c="p" t="Salvapantallas" d=${!tocaSalva() ? 'Sale en la tableta y en el ordenador' : sv ? 'Sale al minuto sin tocar nada' : 'Quitado en este aparato'} on=${() => salvaHoja(sv, ssv)}/>
