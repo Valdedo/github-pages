@@ -17,6 +17,8 @@ import { Tableta } from './tableta.js';
 import { Album, alAbrir, logoTocado, repasa, deshizo, AvisoSobre } from './album.js';
 import { PegAviso, Escena } from './pegatinas.js';
 import { vigila } from './salva.js';
+import { Asistente, conAsistente, asisAbierto } from './asis/asis.js';
+import { Apuntes, vigilaApuntes } from './asis/apuntes.js';
 import { esTableta } from '../lib/dispositivo';
 import { getDashboardStats } from '../api/client';
 import './v27.css';
@@ -27,13 +29,14 @@ import './cristal.css';
 import './fondo.css';
 import './cada-uno.css';
 import './tejado/tejado.css';
+import './asis/asis.css';
 
-const P = { hoy: Hoy, precios: Precios, tarifa: Tarifa, familia: Familia, precio: PrecioPag, etiquetas: Etiquetas, encargos: Encargos, encargo: Encargo, patatas: Patatas, faltas: Faltas, apuntar: Apuntar, albaranes: Albaranes, albaran: Albaran, firma: Firma, firmado: Firmado, clientes: Clientes, cliente: Cliente, cierre: Cierre, cargas: Cargas, carga: Carga, compras: Compras, turnos: Turnos, vencimientos: Vencimientos, mas: Mas, papelera: Papelera, codigos: Codigos, cambios: Cambios, lanza: Lanza, album: Album, tableta: Tableta, otros: Otros };
+const P = { hoy: Hoy, precios: Precios, tarifa: Tarifa, familia: Familia, precio: PrecioPag, etiquetas: Etiquetas, encargos: Encargos, encargo: Encargo, patatas: Patatas, faltas: Faltas, apuntar: Apuntar, albaranes: Albaranes, albaran: Albaran, firma: Firma, firmado: Firmado, clientes: Clientes, cliente: Cliente, cierre: Cierre, cargas: Cargas, carga: Carga, compras: Compras, turnos: Turnos, vencimientos: Vencimientos, mas: Mas, papelera: Papelera, codigos: Codigos, cambios: Cambios, lanza: Lanza, album: Album, tableta: Tableta, otros: Otros, apuntes: Apuntes };
 /* Lo que ve cada uno. Lo que no es suyo lleva a su primera pantalla; el servidor, además, no se lo da (`api/version27.py`, `main.py`).
    Melchor: sus entregas, firmar y su horario. Manolo: mirar precios y vencimientos. La tienda: todo menos vencimientos, códigos y quién la tiene. */
-const SUYO = { reparto: ['hoy', 'carga', 'firma', 'firmado', 'otros', 'turnos', 'mas'], consulta: ['precios', 'tarifa', 'familia', 'precio', 'vencimientos', 'mas'], tienda: Object.keys(P).filter(k => !['vencimientos', 'codigos', 'lanza', 'otros'].includes(k)) };
+const SUYO = { reparto: ['hoy', 'carga', 'firma', 'firmado', 'otros', 'turnos', 'mas'], consulta: ['precios', 'tarifa', 'familia', 'precio', 'vencimientos', 'mas'], tienda: Object.keys(P).filter(k => !['vencimientos', 'codigos', 'lanza', 'otros', 'apuntes'].includes(k)) };
 const puede = s => !!P[s] && (rol() === 'admin' ? s !== 'otros' : !!SUYO[rol()]?.includes(s));
-const DE = { hoy: 'hoy', precios: 'precios', tarifa: 'precios', familia: 'precios', precio: 'precios', encargos: 'encargos', encargo: 'encargos', patatas: 'encargos', faltas: 'encargos', apuntar: 'encargos', albaranes: 'albaranes', albaran: 'albaranes', cierre: 'albaranes', compras: 'albaranes', documento: 'albaranes', cargas: 'cargas', carga: 'cargas', turnos: 'turnos', vencimientos: 'vencimientos' };
+const DE = { hoy: 'hoy', apuntes: 'hoy', precios: 'precios', tarifa: 'precios', familia: 'precios', precio: 'precios', encargos: 'encargos', encargo: 'encargos', patatas: 'encargos', faltas: 'encargos', apuntar: 'encargos', albaranes: 'albaranes', albaran: 'albaranes', cierre: 'albaranes', compras: 'albaranes', documento: 'albaranes', cargas: 'cargas', carga: 'cargas', turnos: 'turnos', vencimientos: 'vencimientos' };
 /* Dónde está uno en el menú: lo que no tiene botón propio cuelga de «Más» (o de «Hoy», las cargas de Melchor) */
 const enMenu = (s, M) => { const k = esMelchor() && ['carga', 'otros'].includes(s) ? 'hoy' : DE[s] || 'mas'; return M.some(m => m[0] === k) ? k : 'mas'; };
 const LLENA = ['firma', 'firmado', 'tableta'];
@@ -75,9 +78,9 @@ function usaDatos() {
     const mira = async () => { if (document.hidden) return; precios(); if (haceDe() > 6 * 60000) return trae(); if (esManolo()) return; if (esMelchor()) return trae('cargas', 'notas'); try { const m = JSON.stringify((await getDashboardStats()).data); if (firma && m !== firma) trae(); firma = m; } catch { /* sin red */ } };
     const t = setInterval(mira, 60000), cola = () => trae('firmas', 'cargas');
     /* Algo guardado (o enviado) sin cobertura: se ve al momento */
-    const enCola = () => reponCola();
-    document.addEventListener('visibilitychange', alVolver); window.addEventListener('focus', alVolver); window.addEventListener('cf-cola-enviada', cola); window.addEventListener('cf-cola-cargas-enviada', cola); window.addEventListener('cf-cola', enCola); window.addEventListener('cf-cola-cargas', enCola); window.addEventListener('online', alVolver);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('focus', alVolver); window.removeEventListener('cf-cola-enviada', cola); window.removeEventListener('cf-cola-cargas-enviada', cola); window.removeEventListener('cf-cola', enCola); window.removeEventListener('cf-cola-cargas', enCola); window.removeEventListener('online', alVolver); };
+    const enCola = () => reponCola(), conRed = () => { trae(); precios(); };
+    document.addEventListener('visibilitychange', alVolver); window.addEventListener('focus', alVolver); window.addEventListener('cf-cola-enviada', cola); window.addEventListener('cf-cola-cargas-enviada', cola); window.addEventListener('cf-cola', enCola); window.addEventListener('cf-cola-cargas', enCola); window.addEventListener('online', conRed);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('focus', alVolver); window.removeEventListener('cf-cola-enviada', cola); window.removeEventListener('cf-cola-cargas-enviada', cola); window.removeEventListener('cf-cola', enCola); window.removeEventListener('cf-cola-cargas', enCola); window.removeEventListener('online', conRed); };
   }, []);
 }
 
@@ -111,6 +114,7 @@ export function App27({ antes }) {
   }, []);
   useEffect(() => { document.querySelectorAll('.a27 .pes .on').forEach(e => { const p = e.parentNode; p.scrollLeft = e.offsetLeft - p.offsetLeft - 20; }); });
   useEffect(() => vigila(), []);
+  useEffect(() => { if (conAsistente()) return vigilaApuntes(); }, []);
   useEffect(() => { if (enTienda()) repasa(cosas); });
   const M = menu(), pf = enTienda() ? porFirmar().length : 0; useEffect(() => { document.title = pf > 0 ? `(${pf}) Casa Fonso` : 'Casa Fonso'; }, [pf]);
   let [s, ...q] = r.split('-'); if (vieja) s = vieja[1]; else if (!puede(s)) { s = casa(); q = []; }
@@ -119,10 +123,11 @@ export function App27({ antes }) {
   return html`<div class="a27"><div class="techo" aria-hidden="true"/><div class=${llena ? '' : 'app'}>${!llena && html`<aside class="lat"><a class="logo" href=${'/#' + casa()} onClick=${go(casa())}><${Logo}/></a>${M.map(([k, i, n, c]) => html`<a href=${'/#' + k} class=${on === k ? 'on' : ''} onClick=${go(k)}><${Ico} n=${i}/><span>${n}</span>${c > 0 && html`<i>${c}</i>`}</a>`)}<button class="yo" onClick=${() => ir('mas')}><${Av} n=${yo().n}/><span><b>${yo().n}</b><small>${horario(S.quien, 0).c}</small></span></button></aside>`}
    ${vieja ? html`<div class="vieja" key=${r}><${Cab} atras=${vieja[3]} padre=${vieja[4]} t=${vieja[2]}/><div class=${'cf-antes ' + vieja[1]}>${antes}</div></div>` : va ? null : html`<${Pag} key=${s === 'tableta' ? s : r} p=${q.join('-')}/>`}
    ${!llena && html`${enTienda() && (s === 'hoy' || DE[s] === 'precios') && html`<${Bolsa}/>`}<nav class="nav" aria-label="Apartados">${M.filter(m => !m[4]).map(([k, i, n, c]) => html`<a href=${'/#' + k} class=${onM === k ? 'on' : ''} onClick=${go(k)}><${Ico} n=${i} t=${24}/>${n}${c > 0 && html`<i>${c > 99 ? '99+' : c}</i>`}</a>`)}</nav>`}
+   ${conAsistente() && html`<${Asistente} pantalla=${r} llena=${llena || va}/>`}
    ${U.hoja && html`<div class="velo" onClick=${e => { if (e.target === e.currentTarget) cierra(); }}><div class=${'hoja' + (U.hoja.ancha === true ? ' ancha' : U.hoja.ancha ? ' ' + U.hoja.ancha : '')} role="dialog" tabindex="-1" ref=${e => { if (e && !e.dataset.f) { e.dataset.f = 1; e.focus({ preventScroll: true }); } }} aria-modal="true" aria-label=${U.hoja.titulo}><header><h2>${U.hoja.titulo}</h2>${!U.hoja.fija && html`<button aria-label="Cerrar" onClick=${cierra}><${Ico} n="x" t=${20} g=${2.2}/></button>`}</header><${U.hoja.cuerpo}/></div></div>`}
    ${U.camara && html`<${Camara}/>`}
    ${U.aviso && html`<div class=${'aviso' + (U.aviso.mal ? ' mal' : '')} role=${U.aviso.mal ? 'alert' : 'status'} key=${U.aviso.k}><${PegAviso} t=${U.aviso.t}/><span>${U.aviso.t}</span>${U.aviso.deshacer && html`<button onClick=${() => { const f = U.aviso.deshacer; quitaAviso(); f(); deshizo(); }}>Deshacer</button>`}</div>`}
-   ${U.sobre && !U.momento && !U.hoja && !U.hola && !['firma', 'firmado', 'album'].includes(s) && html`<${AvisoSobre} key=${'sobre-' + U.sobre}/>`}
+   ${U.sobre && !U.momento && !U.hoja && !U.hola && !asisAbierto() && !['firma', 'firmado', 'album'].includes(s) && html`<${AvisoSobre} key=${'sobre-' + U.sobre}/>`}
    ${U.hola && !['firma', 'firmado'].includes(s) && html`<${Hola} key=${U.hola.r + U.hola.n}/>`}
    ${U.momento && html`<button class="mom" key=${U.momento.id} onClick=${finMomento}><${Escena} ...${U.momento} k=${U.momento.k}/><b>${U.momento.t}</b><span>${U.momento.d}</span></button>`}</div></div>`;
 }

@@ -12,6 +12,17 @@ class Settings(BaseSettings):
     # Si la clave no tiene ese modelo, la lectura vuelve sola al de `claude_model`.
     claude_model_lectura: str = Field(default="claude-sonnet-5-5", env="CLAUDE_MODEL_LECTURA")
 
+    # El asistente (enero de 2027). El pequeño entiende y elige herramienta; los precios y las cuentas los pone la app.
+    # Si ese modelo no puede, contesta el de leer albaranes. Tope de gasto al mes, en dólares.
+    claude_model_asistente: str = Field(default="claude-haiku-5-5", env="CLAUDE_MODEL_ASISTENTE")
+    asistente_esfuerzo: str = Field(default="medium", env="ASISTENTE_ESFUERZO")
+    asistente_tope: float = Field(default=10.0, env="ASISTENTE_TOPE")
+    # Pasar la voz a texto. Sin clave, el botón de hablar abre el teclado (que tiene su micrófono). Vale cualquier servicio
+    # con la dirección «/v1/audio/transcriptions» (Mistral, OpenAI, Groq).
+    voz_clave: str = Field(default="", env="VOZ_CLAVE")
+    voz_url: str = Field(default="https://api.mistral.ai/v1/audio/transcriptions", env="VOZ_URL")
+    voz_modelo: str = Field(default="voxtral-mini-latest", env="VOZ_MODELO")
+
     # Database
     database_url: str = Field(default="sqlite:////data/app.db", env="DATABASE_URL")
 

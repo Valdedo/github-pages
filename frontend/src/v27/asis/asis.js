@@ -1,0 +1,145 @@
+// El asistente de Andrés (forma A, «De cristal», elegida el 30/12/2026): el botón, la conversación y la escucha.
+// Tocar = escribir; mantener pulsado = hablar (hacia arriba se queda fijo, hacia la izquierda se deja, como en WhatsApp).
+// Una pregunta puede llevar varias vueltas: la IA pide algo (`manos.js`), aquí se hace y se le devuelve. Diseño en `asis.css`.
+import {flushSync} from 'react-dom';
+import {html,S,U,useState,useEffect,useRef,ir,abre,haz,avisa,hoja,api,Ico,Fila,ruta,cli,eur,pl,pon,nomDe,esAdmin,fCorta} from '../nucleo.js';
+import {deId,entero,pvp,sinIva,eur3,detalle,porUd,Foto,Art} from '../precios.js';
+import {FilaEnc,comoGuardar,rellena} from '../encargos.js';
+import {FilaV,FilaCli} from '../albaranes.js';
+import {mesLargo} from '../../lib/tarifas';
+import {MANOS,deRef,verFac,pct} from './manos.js';
+import {Apu,abiertos,deHoy,LISTA,apuntaYa,cambiaYa,quitaYa,porId,enOrden} from './apuntes.js';
+import {puedeGrabar,graba,para,tira,segundos,aTexto,di,calla,prepara,lee,ponLee} from './voz.js';
+
+/* Para quién: de momento, solo Andrés. El servidor lo comprueba también (`api/asistente.py`) */
+export const conAsistente=()=>esAdmin();
+const A={abierto:false,M:[],ult:0,est:null,oye:null,texto:''};
+const baja=()=>{const e=document.querySelector('.as-m');if(!e)return;const q=[...e.querySelectorAll('.as-yo')].pop(),fin=e.scrollHeight-e.clientHeight;e.scrollTop=q?Math.min(fin,q.offsetTop-e.offsetTop-10):fin};
+const repinta=()=>{U.pinta();requestAnimationFrame(()=>requestAnimationFrame(()=>{baja()}))};
+const estado=async()=>{try{A.est=(await api.api.get('/api/v27/asistente')).data;try{localStorage.setItem('cf27asis',JSON.stringify({voz:A.est.voz}))}catch{/* nada */}}catch{try{A.est||=JSON.parse(localStorage.getItem('cf27asis')||'null')}catch{/* nada */}}U.pinta();return A.est};
+
+/* ── Dónde está, para preguntar sin nombrarlo ── */
+export function donde(){const p=location.pathname;if(p.startsWith('/documento/')){const d=S.compras.find(x=>x.id===+p.split('/')[2]);return d?{t:`el albarán de compra ${d.num} de ${d.prov}`}:null}
+  const [s,...q]=ruta().split('-'),id=q.join('-');
+  if(s==='precio'){const x=deId(id);return x&&{t:`la ficha del artículo «${entero(x)}» [id ${x.id}]. Si no nombra otro, pregunta por este`,x}}
+  if(s==='encargo'){const x=S.encargos.find(e=>e.id===id);return x&&{t:`el encargo ${x.id}: ${x.que}, de ${cli(x.cli).n}`,q:cli(x.cli).n}}
+  if(s==='albaran'){const x=S.ventas.find(e=>e.id===id);return x&&{t:`el albarán de venta ${x.num} [${x.id}] de ${cli(x.cli).n}`,q:cli(x.cli).n}}
+  if(s==='cliente'){const c=cli(id);return c.id&&{t:`la ficha del cliente ${c.n} [cli-${c.id}]`,q:c.n}}
+  return{t:{apuntes:'sus apuntes',hoy:'Hoy, la primera pantalla'}[s]||'el apartado '+s,s}}
+
+/* ── Preguntar ── */
+const NOTA=/\b(traer|llevar|pendiente|apuntad[oa]s?|anotad[oa]s?|apuntes)\b/i,PREG=/^\s*[¿?]|\?\s*$|^\s*(qu[eé]|cu[aá]nt[oa]s?|cu[aá]ndo|cu[aá]l|qui[eé]n|d[oó]nde|c[oó]mo|a c[oó]mo|a cu[aá]nto|tengo algo|hay|ens[eé]ñame|dime|busca|abre)\b/i;
+/* Sin IA (sin cobertura, o no contesta): lo que es un apunte se guarda tal cual y lo que pregunta por ellos se enseña. Nada se pierde */
+function aOjo(t,por){if(PREG.test(t)){const L=abiertos().filter(a=>(/tra(er|igo)/i.test(t)?a.lista==='traer':/llev(ar|o)/i.test(t)?a.lista==='llevar':true)&&(!/hoy/i.test(t)||deHoy(a)));
+    if(NOTA.test(t))return{dice:L.length?`${por} Esto es lo que tienes apuntado.`:`${por} No tienes nada apuntado de eso.`,parte:L.length?{k:'lista',ids:L.map(a=>a.id)}:null};return{dice:por+' Pregúntamelo otra vez en un momento.',otra:true}}
+  const lista=/\b(traer|traigo|trae)\b|\bde (valdedo|val de do|baldedo)\b/i.test(t)?'traer':/\b(a|para) (valdedo|val de do|baldedo)\b/i.test(t)?'llevar':'hacer';return{dice:por+' Lo he apuntado tal cual, para que no se pierda.',parte:{k:'apuntado',ids:apuntaYa([{texto:t,lista}])}}}
+const viejo=m=>({de:m.q==='yo'?'yo':'app',t:(m.q==='yo'?m.t:[m.dice,...m.r.map(x=>`(${x})`)].filter(Boolean).join(' ')).slice(0,3500)});
+export async function pregunta(t,{voz}={}){t=t.trim();if(!t)return;
+  const antes=A.M.filter(m=>m.q==='yo'||m.dice||m.r.length).slice(-14).map(viejo),pantalla=donde()?.t||'';
+  const m={q:'app',dice:'',partes:[],r:[],piensa:true};A.M.push({q:'yo',t,voz},m);A.ult=Date.now();A.texto='';repinta();
+  const turno={nada:[]},V=[];let situacion,modelo,va=null,cuantas=0;const dichos=[];
+  try{for(;;){
+    const d=(await api.api.post('/api/v27/asistente',{pregunta:t,historial:antes,pantalla,situacion,modelo,vueltas:V,nada:turno.nada.splice(0)},{timeout:90000})).data;situacion=d.situacion;modelo=d.modelo;
+    const uso=d.contenido.filter(b=>b.type==='tool_use'),suelto=d.contenido.filter(b=>b.type==='text').map(b=>b.text.replace(/\*\*?/g,'').trim()).filter(Boolean).join(' ');
+    if(!uso.length){dichos.push(suelto);break}
+    let sigue=false;const res=[];
+    for(const u of uso){let o;try{o=MANOS[u.name]?await MANOS[u.name](u.input||{},turno):{sigue:true,texto:'Eso no existe.'}}catch(e){o={sigue:true,texto:'No se ha podido: '+api.describeApiError(e)}}
+      res.push({id:u.id,texto:o.texto||'Hecho.'});if(o.sigue)sigue=true;if(o.parte)m.partes.push(o.parte);if(o.dice)dichos.push(o.dice);if(o.r)m.r.push(o.r);if(o.va)va=o.va}
+    if(m.partes.length){m.dice=dichos.join(' ');repinta()}
+    if(!sigue)break;
+    if(++cuantas>=5){if(!m.partes.length)dichos.push('No he sabido encontrarlo. Dímelo de otra forma.');break}
+    V.push({contenido:d.contenido,resultados:res});
+  }m.dice=[...new Set(dichos.filter(Boolean))].join(' ')||(m.partes.length||va?'':'No he entendido. Dímelo de otra forma.')}
+  catch(e){const s=e.response?.status;if(m.partes.length){m.dice=m.dice||'';m.fallo='Me he quedado a medias: '+api.describeApiError(e)}else{const o=aOjo(t,s?api.describeApiError(e).replace(/[.\s]*$/,'.'):'No hay cobertura.');m.dice=o.dice;if(o.parte)m.partes.push(o.parte);m.otra=o.otra?t:null}}
+  m.piensa=false;A.ult=Date.now();repinta();
+  if(m.dice&&(lee()==='si'||voz&&lee()!=='no'))di(m.dice);
+  if(va)setTimeout(()=>{cierraAsis();va()},m.dice?900:0);
+  else if(!A.abierto&&m.dice)avisa(m.dice.length>90?'El asistente ya te ha contestado':m.dice);
+}
+
+/* ── Abrir y cerrar ── */
+/* La conversación sigue si se vuelve enseguida; pasado un rato, o en la ficha de otra cosa, empieza de cero */
+const limpia=()=>{const d=donde(),en=d?.x?.id||d?.q||'';if((Date.now()-A.ult>18e4||en&&en!==A.en)&&!A.M.some(m=>m.piensa))A.M=[];A.en=en};
+export function abreAsis(){limpia();U.aviso=null;flushSync(()=>{A.abierto=true;U.pinta()});const e=document.getElementById('asis-t');e?.focus({preventScroll:true});baja();if(!A.est)estado()}
+export function cierraAsis(){calla();if(!A.abierto)return;A.abierto=false;A.texto='';document.activeElement?.blur?.();U.pinta()}
+export const asisAbierto=()=>A.abierto||!!A.oye;
+
+/* ── Hablar ── */
+const nivel=v=>document.querySelector('.as-oye')?.style.setProperty('--niv',(.35+v*.95).toFixed(2));
+async function escucha(desde){calla();prepara();A.oye={desde,fijo:false,t:Date.now()};U.pinta();try{navigator.vibrate?.(12)}catch{/* nada */}
+  try{await graba(nivel);if(A.oye)U.pinta()}catch(e){A.oye=null;avisa(e?.name==='NotAllowedError'?'No hay permiso para el micrófono. Ponlo en los ajustes del móvil':'No se pudo abrir el micrófono',null,true)}}
+function dejaVoz(){tira();A.oye=null;U.pinta()}
+async function mandaVoz(){const o=A.oye;if(!o)return;A.oye=null;const x=await para();if(!x){U.pinta();if(Date.now()-o.t<900)avisa('Mantén pulsado mientras hablas');return}
+  if(!A.abierto){limpia();A.abierto=true}const m={q:'yo',t:'',voz:x.seg,oyendo:true};A.M.push(m);repinta();
+  try{const t=await aTexto(x);A.M=A.M.filter(y=>y!==m);if(!t){avisa('No se oyó nada');return repinta()}await pregunta(t,{voz:x.seg})}
+  catch(e){m.oyendo=false;m.t='No se pudo pasar a texto.';m.x=x;m.mal=true;repinta()}}
+const repiteVoz=async m=>{m.mal=false;m.oyendo=true;m.t='';repinta();try{const t=await aTexto(m.x);A.M=A.M.filter(y=>y!==m);if(t)await pregunta(t,{voz:m.x.seg});else repinta()}catch(e){m.oyendo=false;m.mal=true;m.t=api.describeApiError(e);repinta()}};
+const hayVoz=()=>!!A.est?.voz&&puedeGrabar();
+const sinVoz=()=>{A.pista=true;abreAsis()};
+/* El dedo en el botón o en el micrófono. `espera`: cuánto hay que mantenerlo para que escuche */
+function gesto(desde,espera){const g=gesto;return{
+  onPointerDown:e=>{if(e.button)return;if(A.oye?.fijo){g.toque=true;return}g.x=e.clientX;g.y=e.clientY;g.largo=false;g.fuera=false;g.vivo=true;try{e.currentTarget.setPointerCapture(e.pointerId)}catch{/* nada */}clearTimeout(g.h);g.h=setTimeout(()=>{if(!g.vivo)return;g.largo=true;if(hayVoz())escucha(desde)},espera)},
+  onPointerMove:e=>{if(!g.vivo||!g.largo||!A.oye)return;if(g.x-e.clientX>80){g.vivo=false;g.fuera=true;dejaVoz()}else if(g.y-e.clientY>60){g.vivo=false;g.fuera=true;A.oye.fijo=true;U.pinta()}},
+  onPointerUp:()=>{clearTimeout(g.h);if(g.toque){g.toque=false;g.hecho=Date.now();mandaVoz();return}if(!g.vivo){if(g.fuera)g.hecho=Date.now();return}g.vivo=false;if(!g.largo)return;/* un toque: lo lleva onClick, que en el iPhone es el único que abre el teclado */g.hecho=Date.now();if(A.oye)mandaVoz();else if(!hayVoz())sinVoz()},
+  onPointerCancel:()=>{clearTimeout(g.h);if(g.toque){g.toque=false;return}if(g.vivo&&g.largo&&A.oye)dejaVoz();g.vivo=false},
+  onContextMenu:e=>e.preventDefault(),
+  onClick:e=>{if(Date.now()-(g.hecho||0)<600)return;e.preventDefault();if(A.oye?.fijo)return mandaVoz();if(desde==='app')abreAsis();else if(hayVoz()){if(e.detail===0){escucha(desde).then(()=>{if(A.oye){A.oye.fijo=true;U.pinta()}})}else avisa('Mantén pulsado mientras hablas')}else{A.pista=true;U.pinta();document.getElementById('asis-t')?.focus()}}}}
+
+/* ── El dibujo: el tejado del logotipo, con la voz debajo ── */
+const Cara=({w=37,piensa})=>html`<svg class="as-cara" width=${w} height=${Math.round(w*181/208)} viewBox="0 0 208 181" aria-hidden="true"><path d="M103 0 132 28 0 160V103Z" fill="#2BAD70"/><path class="as-c2" d="M136 33 208 104V159L109 60Z"/>${piensa?html`<g class="as-pts"><circle cx="66" cy="160" r="12"/><circle cx="104" cy="160" r="12"/><circle cx="142" cy="160" r="12"/></g>`:html`<path class="as-voz" d="M70 146V166M104 112V174M138 146V166"/>`}</svg>`;
+const ALT=[2,3,5,11,3,7,4,2,22,21,14,13,8,20,34,4,33,9,4,37,26,34,33,7,16,34,13,38,15,9,20,12,31,28,6,4,11,10,18,5,7,3,3,7,5];
+const Escucha=()=>{const o=A.oye,[,p]=useState(0);useEffect(()=>{const t=setInterval(()=>p(x=>x+1),500);return()=>clearInterval(t)},[]);const s=Math.floor(segundos());
+  return html`<div class="as-oye" role="status"><h2>Te escucho${s>0&&html`<small>${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</small>`}</h2><p>${o.fijo?'Ya puedes soltar. Toca la flecha para mandarlo.':'Suelta para mandarlo.'}</p>
+   ${o.fijo?html`<button class="bt as-deja" onClick=${dejaVoz}>Dejarlo</button>`:html`<span class="as-iz"><${Ico} n="ant" t=${20} g=${2.2}/>Desliza para dejarlo</span><span class="as-ar" aria-hidden="true"><${Ico} n="arr" t=${20} g=${2.2}/><${Ico} n="candado" t=${20} g=${2}/></span>`}
+   <svg class="as-bar" viewBox="0 0 324 44" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${ALT.map((h,i)=>html`<path key=${i} class=${i%3?'':'c'} style=${`transform-origin:${3.6+i*7.2}px 22px`} d=${`M${3.6+i*7.2} ${22-h/2}v${h}`}/>`)}</svg></div>`};
+
+/* ── Las tarjetas ── */
+const Bts=({children})=>html`<div class="as-bts">${children}</div>`;
+const alaCuenta=L=>{pon(s=>{for(const l of L){const y=s.cuenta.find(z=>z.id===l.id);if(y)y.n+=l.n||1;else s.cuenta.push({id:l.id,n:l.n||1,ok:false})}},L.length===1?'Sumado a la cuenta':'Sumado todo a la cuenta')};
+function Precio({p}){const L=p.L.map(l=>({...l,x:deId(l.id)})).filter(l=>l.x);if(!L.length)return null;
+  if(L.length===1&&!p.con){const x=L[0].x;return html`<div class="as-tj"><div class="as-art"><span class="im"><${Foto} x=${x}/></span><span class="x"><b>${entero(x)}</b><span>${[detalle(x)&&porUd(x),x.c].filter(Boolean).join(' · ')||porUd(x)}</span></span>${x.p!=null&&html`<span class="pr"><b>${x.a?'≈ ':''}${eur3(x.p)}</b><span>${eur3(sinIva(x))} sin IVA</span></span>`}</div><${Bts}>${x.p!=null&&html`<button class="v" onClick=${()=>alaCuenta(L)}>Sumar a la cuenta</button>`}<button onClick=${()=>ir('precio-'+x.id)}>Ver ficha</button><//></div>`}
+  if(!p.con)return html`<div class="as-tj l">${L.map(l=>html`<${Art} key=${l.id} x=${l.x} on=${()=>ir('precio-'+l.id)}/>`)}</div>`;
+  const con=L.filter(l=>l.x.p!=null);return html`<div class="as-tj l">${L.map(l=>html`<button class="par t-b" onClick=${()=>ir('precio-'+l.id)}><span>${String(l.n||1).replace('.',',')} × ${entero(l.x)}</span><span>${l.x.p!=null?eur((l.n||1)*pvp(l.x)):'Sin precio'}</span></button>`)}${L.length>1&&html`<div class="par as-tot"><span>Total</span><span>${eur(con.reduce((a,l)=>a+(l.n||1)*pvp(l.x),0))}</span></div>`}${con.length>0&&html`<${Bts}><button class="v" onClick=${()=>alaCuenta(con)}>Pasar a la cuenta</button><//>`}</div>`}
+function Compra({p}){const x=deId(p.id);if(!x)return null;return html`<div class="as-tj l"><div class="as-art"><span class="im"><${Foto} x=${x}/></span><span class="x"><b>${entero(x)}</b><span>${x.p!=null?`Se vende a ${eur3(x.p)} con IVA`:'Sin precio de venta'}</span></span></div>${p.f&&html`<div class="par"><span><b>${mesLargo(p.f.fecha)}</b><small>${[p.f.n&&pl(p.f.n,'unidad','unidades'),p.f.t].filter(Boolean).join(' · ')}</small></span><span>${eur3(p.f.p)}${p.f.s!=null&&Math.abs(p.f.s)>=.5&&html`<small class=${p.f.s>0?'r':''}>${p.f.s>0?'Subió':'Bajó'} un ${pct(p.f.s)}</small>`}</span></div>`}${p.H.map(h=>html`<div class="par"><span>${mesLargo(h.fecha)}</span><span>${eur3(h.precio)}</span></div>`)}<${Bts}>${p.f?.u&&html`<a href=${p.f.u} target="_blank" rel="noopener">${/file\/d\//.test(p.f.u)?"Abrir ":"Buscar "}${/^Pedido/.test(p.f.t)?"pedido":/^Albar/.test(p.f.t)?"albarán":"factura"}</a>`}<button onClick=${()=>ir('precio-'+x.id)}>Ver ficha</button><//></div><p class="nota as-pie">${p.o||'Costes sin IVA. Solo sé las compras que han pasado por la app.'}</p>`}
+const Compras=({p})=>html`<div class="as-tj l">${p.I.map(i=>html`<div class="par"><span><b>${i.nombre}</b><small>${[i.proveedor,mesLargo(i.fecha),i.compras>1&&pl(i.compras,'compra')].filter(Boolean).join(' · ')}</small></span><span>${eur3(i.coste)}${i.pvp_iva!=null&&html`<small>se vende a ${eur(i.pvp_iva)}</small>`}</span></div>`)}</div><p class="nota as-pie">Coste sin IVA. Solo sé las compras que han pasado por la app.</p>`;
+function Lista({ids,p}){const L=enOrden(porId(ids));if(p.quitado)return html`<div class="as-tj"><p class="nota">Quitado.</p></div>`;if(!L.length)return null;const G=Object.keys(LISTA).map(k=>[k,L.filter(a=>a.lista===k)]).filter(g=>g[1].length);
+  return html`<div class="as-tj l apus">${G.map(([k,l])=>html`<div key=${k}><h3>${LISTA[k]}</h3>${l.map(a=>html`<${Apu} key=${a.id} a=${a} callado/>`)}</div>`)}${p.k==='apuntado'&&html`<${Bts}><button onClick=${()=>{quitaYa(ids);p.quitado=true;U.pinta()}}>Deshacer</button><//>`}${p.k==='cambiado'&&!p.vuelto&&html`<${Bts}><button onClick=${()=>{cambiaYa(p.antes);p.vuelto=true;U.pinta()}}>Deshacer</button><//>`}</div>`}
+const UnaRef=({r})=>{const o=deRef(r);if(!o)return null;const {k,x}=o;
+  if(k==='enc')return html`<${FilaEnc} x=${x}/>`;if(k==='alb')return html`<${FilaV} x=${x}/>`;if(k==='cli')return html`<${FilaCli} c=${x}/>`;
+  if(k==='carga')return html`<${Fila} i="camion" t=${x.nom} d=${`${x.ent.filter(e=>!e.hecho).length} por entregar`} a=${'carga-'+x.id}/>`;if(k==='pat')return html`<${Fila} i="brote" t=${cli(x.cli).n} d=${x.lin.map(l=>`${l.sacos} de ${l.variedad}`).join(', ')} a="patatas"/>`;
+  if(k==='falta')return html`<${Fila} i="falta" t=${x.que} d=${x.prov} a="faltas"/>`;if(k==='rec')return html`<${Fila} i="nota" t=${x.txt} d=${`De ${nomDe(x.de)}, ${fCorta(x.dia)}`} a="hoy"/>`;
+  if(k==='doc')return html`<${Fila} i="compra" t=${x.prov||'Sin proveedor'} d=${`${x.num} · ${fCorta(x.dia)}`} on=${()=>abre('/documento/'+x.id)}/>`;
+  return html`<${Fila} i="banco" t=${x.p} d=${`${eur(x.t)} · ${x.num||'sin número'}`} on=${()=>{cierraAsis();verFac(x.id)}}/>`};
+const TIPO={pedido:['encargos','Pedido nuevo'],reparacion:['her','Reparación nueva'],falta:['falta','Falta en la tienda'],recado:['nota','Recado']};
+function Prepara({p}){const d=p.d,[i,t]=TIPO[d.tipo],F=[d.cli&&['Cliente',cli(d.cli).n||d.cli],d.tipo==='recado'&&['Para',d.para==='tienda'?'La tienda':nomDe(d.para||S.quien)],[d.tipo==='reparacion'?'Qué máquina':d.tipo==='recado'?'Recado':'Qué',d.que],d.averia&&['Qué le pasa',d.averia],d.prov&&[d.tipo==='reparacion'?'Taller':'Se pide a',d.prov],d.tel&&['Teléfono',d.tel]].filter(Boolean);
+  const g=comoGuardar(d),va=async()=>{p.hace=true;U.pinta();const v=await haz({api:g.api,toca:g.toca});p.hace=false;if(v){p.v=v;p.ok=true}repinta()},no=async()=>{p.ok=false;U.pinta();await haz({api:()=>g.des(p.v),toca:g.toca})};
+  return html`<div class="as-tj"><div class="as-tt"><span class="av v"><${Ico} n=${i}/></span><b>${t}</b></div><dl>${F.map(([a,b])=>html`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>
+   ${p.ok?html`<div class="as-ok"><${Ico} n="ok" g=${2.4}/><span>Guardado</span><button onClick=${no}>Deshacer</button></div>`:html`${g.error&&html`<p class="nota">${g.error}.</p>`}<${Bts}><button class="v" disabled=${!!g.error||p.hace} onClick=${va}>${p.hace?'Guardando…':'Guardar'}</button><button onClick=${()=>rellena(d)}>${g.error?'Completarlo':'Cambiar'}</button><//>`}</div>`}
+const PARTE={precio:Precio,compra:Compra,compras:Compras,apuntado:({p})=>html`<${Lista} ids=${p.ids} p=${p}/>`,lista:({p})=>html`<${Lista} ids=${p.ids} p=${p}/>`,cambiado:({p})=>html`<${Lista} ids=${p.ids} p=${p}/>`,filas:({p})=>html`<div class="as-tj l">${p.refs.map(r=>html`<${UnaRef} key=${r} r=${r}/>`)}</div>`,prepara:Prepara};
+
+/* ── La conversación ── */
+const Msg=({m})=>m.q==='yo'?html`<div class=${'as-yo'+(m.mal?' mal':'')}>${m.voz&&html`<small><${Ico} n="mic" t=${15} g=${2.2}/>Hablado, ${pl(Math.max(1,Math.round(m.voz)),'segundo')}</small>`}${m.oyendo?html`<span class="as-pts2"><i/><i/><i/></span>`:m.t}${m.mal&&html`<button onClick=${()=>repiteVoz(m)}>Probar otra vez</button>`}</div>`
+  :html`${m.dice&&html`<p class="as-di">${m.dice}</p>`}${m.partes.map((p,i)=>{const P=PARTE[p.k];return html`<${P} key=${i} p=${p}/>`})}${m.fallo&&html`<p class="nota as-pie">${m.fallo}</p>`}${m.otra&&html`<button class="as-otra" onClick=${()=>pregunta(m.otra)}>Preguntar otra vez</button>`}${m.piensa&&html`<div role="status" aria-label="Mirándolo" style="padding-left:4px"><${Cara} w=${48} piensa/></div>`}`;
+function ejemplos(d){if(d?.x)return[['reloj','¿Cuándo se compró por última vez?'],['precios','¿A cuánto salen 50?'],['falta','Apunta que falta en la tienda']];if(d?.q)return[['gente',`¿Qué tiene pendiente ${d.q}?`],['nota',`Apúntame llamar a ${d.q} mañana`]];
+  const L=abiertos();return[L.length?['nota','¿Qué tengo pendiente?']:['nota','Traer de Valdedo dos sacos de cal'],L.some(a=>a.lista==='traer')?['nota','¿Qué tenía que traer de Valdedo?']:['nota','Manolo me pidió que llame a Roca'],['precios','¿A cómo está el saco de cemento?']]}
+function Chat(){const [t,st]=useState(A.texto),d=donde(),r=useRef(),pc=matchMedia('(min-width:1000px)').matches,[leer,sl]=useState(lee()==='si');
+  /* El teclado del móvil tapa lo de abajo: la ventana se sube lo que ocupe */
+  useEffect(()=>{const v=window.visualViewport;if(!v||pc)return;const f=()=>{const e=r.current;if(!e)return;const k=Math.max(0,innerHeight-v.height-v.offsetTop);e.style.setProperty('--tecla',k+'px');e.style.setProperty('--alto-v',v.height+'px');e.classList.toggle('tecl',k>80);baja()};f();v.addEventListener('resize',f);v.addEventListener('scroll',f);return()=>{v.removeEventListener('resize',f);v.removeEventListener('scroll',f)}},[]);
+  useEffect(()=>{const k=e=>{if(e.key==='Escape'){e.stopPropagation();cierraAsis()}};addEventListener('keydown',k,true);return()=>removeEventListener('keydown',k,true)},[]);
+  const va=()=>{const x=t.trim();if(!x)return;prepara();st('');A.pista=false;const e=document.getElementById('asis-t');if(e)e.style.height='';pregunta(x)};
+  const crece=e=>{st(e.target.value);A.texto=e.target.value;e.target.style.height='';e.target.style.height=Math.min(132,e.target.scrollHeight)+'px'};
+  return html`<div class="as-velo" onClick=${cierraAsis}/><section class="asis" ref=${r} role="dialog" aria-label="Asistente"><header><${Cara} w=${38}/><h1>Asistente${d?.x?html`<span>Sobre ${entero(d.x)}</span>`:d?.q?html`<span>Sobre ${d.q}</span>`:''}</h1><button aria-label=${leer?'Dejar de leer en alto':'Leer en alto lo que contesta'} aria-pressed=${leer} onClick=${()=>{prepara();ponLee(!leer);sl(!leer);avisa(leer?'Ya no lee en alto':'Te lo leerá en alto')}}><${Ico} n=${leer?'voz':'novoz'} t=${20} g=${2}/></button><button aria-label="Cerrar" onClick=${cierraAsis}><${Ico} n="x" t=${20} g=${2.2}/></button></header>
+   <div class="as-m" aria-live="polite">${A.M.length?A.M.map((m,i)=>html`<${Msg} key=${i} m=${m}/>`):html`<div class="as-ini">${d?.x&&html`<span class="im"><${Foto} x=${d.x}/></span>`}<h2>¿Qué necesitas?</h2><p>${d?.x?'Pregunta por este artículo sin nombrarlo, o por cualquier otra cosa.':'Dime qué te apunto, o pregunta un precio, una compra o lo que tienes pendiente.'}</p></div><div class="as-tj l as-ej">${ejemplos(d).map(([i,x])=>html`<button key=${x} onClick=${()=>{prepara();pregunta(x)}}><${Ico} n=${i}/><span>${x}</span></button>`)}</div>`}</div>
+   <form class="as-pie-f" onSubmit=${e=>{e.preventDefault();va()}}>${A.pista&&html`<p class="nota">Para hablar, toca el micrófono del teclado.</p>`}<div class="as-caja"><textarea id="asis-t" rows="1" aria-label="Escribe al asistente" enterkeyhint="send" autocomplete="off" placeholder=${hayVoz()?'Escribe o mantén el micro':'Escribe o dicta'} value=${t} onInput=${crece} onKeyDown=${e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent?.isComposing){e.preventDefault();va()}}}></textarea>${t.trim()?html`<button class="v" key="m" aria-label="Mandar"><${Ico} n="arr" t=${22} g=${2.4}/></button>`:hayVoz()?html`<button type="button" class="mic" key="h" aria-label="Mantén pulsado para hablar" ...${gesto('chat',160)}><${Ico} n="mic" t=${22} g=${2.1}/></button>`:html`<span class="as-hu" key="s"/>`}</div></form></section>`}
+
+/* Se esconde al bajar una lista y vuelve al subir. No sale al firmar, con la cámara, en el modo tableta ni con otra ventana abierta */
+export function Asistente({pantalla,llena}){const [baja,sb]=useState(false);
+  useEffect(()=>{estado();let y0=scrollY;const f=()=>{const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight)),d=y-y0;if(Math.abs(d)<6&&y>8)return;y0=y;sb(d>0&&y>30)};addEventListener('scroll',f,{passive:true});return()=>removeEventListener('scroll',f)},[]);
+  useEffect(()=>{sb(false);if(A.abierto)cierraAsis();if(A.oye)dejaVoz()},[pantalla]);
+  const tapa=llena||U.hoja||U.camara||U.momento||U.hola,oye=!!A.oye;if(tapa&&!A.abierto&&!oye)return null;
+  return html`${A.abierto&&html`<${Chat}/>`}${oye&&html`<${Escucha}/>`}${(!A.abierto||oye)&&html`<div class=${'as-b'+(baja&&!oye?' baja':'')+(oye?' oye':'')+(U.aviso?' con-av':'')} key="b">${oye&&html`<i class="as-onda"/>`}<button aria-label=${oye&&A.oye.fijo?'Mandar':'Asistente. Toca para escribir, mantén pulsado para hablar'} ...${gesto('app',320)}>${oye&&A.oye.fijo?html`<${Ico} n="arr" t=${30} g=${2.3}/>`:html`<${Cara}/>`}</button></div>`}`}
+
+/* ── En Más: lo que gasta y lo que no encontró ── */
+export const verAsis=()=>hoja('Asistente',()=>{const [e,se]=useState(A.est);useEffect(()=>{estado().then(se)},[]);if(!e||e.gasto==null)return html`<p class="nota">Mirándolo…</p>`;const g=e.gasto<.01&&e.gasto>0?'menos de 0,01 $':`${e.gasto.toFixed(2).replace('.',',')} $`;
+  return html`<div class="pila"><dl class="datos"><div class="dato"><dt>Preguntas este mes</dt><dd>${e.preguntas}</dd></div><div class="dato"><dt>Gastado este mes</dt><dd>${g} de ${String(e.tope).replace('.',',')}</dd></div><div class="dato"><dt>Hablarle</dt><dd>${e.voz?'Puesto':'Con el micrófono del teclado'}</dd></div></dl>${!e.ia&&html`<p class="tar">Falta la clave de la IA en el servidor.</p>`}
+   ${e.nada.length>0&&html`<section class="pila"><h2 class="h2">Lo que buscaste y no está</h2><p class="nota">Por si conviene meterlo en alguna tarifa.</p><div>${e.nada.map(t=>html`<div class="par"><span style="color:var(--t)">${t}</span></div>`)}</div></section>`}<p class="nota">El asistente y tus apuntes solo salen con tu código.</p></div>`});

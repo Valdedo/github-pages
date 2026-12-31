@@ -40,13 +40,14 @@ export function pon(fn, msg) {
 }
 
 /* ── Lo del servidor ── */
-export const R = { firmas: [], contactos: [], pedidos: [], reparaciones: [], notas: [], patatas: null, cargas: [], compras: [], basura: [], ajustes: null, cuadrante: {}, venc: null };
+export const R = { firmas: [], contactos: [], pedidos: [], reparaciones: [], notas: [], patatas: null, cargas: [], compras: [], basura: [], ajustes: null, cuadrante: {}, venc: null, apuntes: null };
 const PIDE = {
   firmas: async () => { R.firmas = (await api.api.get('/api/firmas', { params: { limit: 2000 } })).data; },
   contactos: async () => { R.contactos = (await api.api.get('/api/v27/contactos')).data; },
   pedidos: async () => { R.pedidos = (await api.listOrders()).data; },
   reparaciones: async () => { R.reparaciones = (await api.listRepairs()).data; },
   notas: async () => { R.notas = (await api.api.get('/api/v27/notas')).data; },
+  apuntes: async () => { R.apuntes = (await api.api.get('/api/v27/apuntes')).data; },   // solo de quien los escribe: `asis/apuntes.js`
   patatas: async () => { R.patatas = (await api.getPatatas()).data; },
   cargas: async () => { R.cargas = (await (getRol() === 'reparto' ? api.paraCargar() : api.listarCargas())).data; },
   compras: async () => { R.compras = (await api.listDocuments()).data; },
@@ -67,7 +68,7 @@ export const verTramo = desde => {
 };
 
 /* Cada uno pide solo lo suyo (el servidor no le daría lo demás) */
-const LO_SUYO = { reparto: ['firmas', 'cargas', 'notas', 'turnos'], consulta: ['venc'], tienda: Object.keys(PIDE).filter(k => k !== 'venc') };
+const LO_SUYO = { reparto: ['firmas', 'cargas', 'notas', 'turnos'], consulta: ['venc'], tienda: Object.keys(PIDE).filter(k => !['venc', 'apuntes'].includes(k)) };
 export const TODO = LO_SUYO[getRol()] || Object.keys(PIDE);
 let ultima = 0;
 /* Vuelve a armar las pantallas con lo guardado en el aparato (marcas y firmas sin cobertura), sin pedir nada */

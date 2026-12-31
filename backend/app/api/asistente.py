@@ -1,0 +1,290 @@
+"""El asistente (enero de 2027, solo Andrés) y sus apuntes personales.
+
+- `/api/v27/apuntes`: el cuaderno de cada uno. Van por persona y el servidor no se los da a nadie más, ni con el código de la tienda.
+- `/api/v27/asistente`: puente con la IA. Una llamada por vuelta; las herramientas las ejecuta el aparato y vuelve con el resultado.
+- `/api/v27/asistente/voz`: lo grabado, en texto (si hay `VOZ_CLAVE`).
+- `arrancar_recordatorios`: los apuntes con hora avisan a su hora; los que solo tienen día, a las 8 de la mañana, todos juntos.
+"""
+import logging
+import re
+import threading
+import time
+from datetime import date, datetime, timedelta
+from typing import Literal, Optional
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.api.version27 import ANDRES, _persona
+from app.config import settings
+from app.database import get_db
+from app.models.asistente import Apunte, AsistenteUso
+from app.services import asistente_service as ia
+from app.services import push_service
+
+logger = logging.getLogger(__name__)
+TZ = ZoneInfo("Europe/Madrid")
+router = APIRouter(prefix="/api/v27", tags=["asistente"], dependencies=[ANDRES])   # para otro: quitar esto y dejar el filtro por persona
+MAX_ABIERTOS = 400
+POR_LA_MANANA = 8
+
+
+def _yo(request: Request) -> str:
+    return _persona(request) or "andres"
+
+
+# ── Los apuntes ────────────────────────────────────────────────
+class _Campos(BaseModel):
+    @field_validator("texto", "pide", "dia", "hora", mode="before", check_fields=False)
+    @classmethod
+    def _limpia(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("hora", check_fields=False)
+    @classmethod
+    def _hora(cls, v):
+        if not v:
+            return None
+        m = re.fullmatch(r"(\d{1,2})[:.h](\d{2})", v)
+        if not m or int(m[1]) > 23 or int(m[2]) > 59:
+            raise ValueError("La hora no se entiende")
+        return f"{int(m[1]):02d}:{m[2]}"
+
+    @field_validator("dia", mode="before", check_fields=False)
+    @classmethod
+    def _dia(cls, v):
+        return v or None
+
+
+class ApunteIn(_Campos):
+    texto: str = Field(min_length=1, max_length=2000)
+    lista: Literal["traer", "llevar", "hacer"] = "hacer"
+    pide: Optional[str] = Field(default=None, max_length=80)
+    dia: Optional[date] = None
+    hora: Optional[str] = Field(default=None, max_length=5)
+    clave: Optional[str] = Field(default=None, max_length=40)
+
+
+class ApuntesIn(BaseModel):
+    apuntes: list[ApunteIn] = Field(min_length=1, max_length=100)
+
+
+class ApunteCambio(_Campos):
+    id: int
+    hecho: Optional[bool] = None
+    texto: Optional[str] = Field(default=None, max_length=2000)
+    lista: Optional[Literal["traer", "llevar", "hacer"]] = None
+    pide: Optional[str] = Field(default=None, max_length=80)
+    dia: Optional[date] = None
+    hora: Optional[str] = Field(default=None, max_length=5)
+
+
+class CambiosIn(BaseModel):
+    cambios: list[ApunteCambio] = Field(min_length=1, max_length=100)
+
+
+def _a(x: Apunte) -> dict:
+    return {"id": x.id, "texto": x.texto, "lista": x.lista, "pide": x.pide, "dia": x.dia.isoformat() if x.dia else None, "hora": x.hora,
+            "clave": x.clave, "created_at": x.created_at.isoformat(), "hecho_at": x.hecho_at.isoformat() if x.hecho_at else None}
+
+
+def _abiertos(db: Session, yo: str) -> list:
+    return db.query(Apunte).filter(Apunte.persona == yo, Apunte.hecho_at.is_(None)).order_by(Apunte.id).limit(MAX_ABIERTOS).all()
+
+
+def _hechos(db: Session, yo: str, dias: int, n: int) -> list:
+    return (db.query(Apunte).filter(Apunte.persona == yo, Apunte.hecho_at >= datetime.utcnow() - timedelta(days=dias))
+            .order_by(Apunte.hecho_at.desc()).limit(n).all())
+
+
+@router.get("/apuntes")
+def apuntes(request: Request, db: Session = Depends(get_db)):
+    yo = _yo(request)
+    return {"abiertos": [_a(x) for x in _abiertos(db, yo)], "hechos": [_a(x) for x in _hechos(db, yo, 60, 100)]}
+
+
+@router.post("/apuntes")
+def apuntar(d: ApuntesIn, request: Request, db: Session = Depends(get_db)):
+    """Guarda apuntes. Con `clave`, mandarlo dos veces (sin cobertura) no lo repite: devuelve el que había."""
+    yo, o = _yo(request), []
+    if db.query(Apunte).filter(Apunte.persona == yo, Apunte.hecho_at.is_(None)).count() + len(d.apuntes) > MAX_ABIERTOS:
+        raise HTTPException(422, "Hay demasiados apuntes sin hacer. Tacha los que ya estén.")
+    for a in d.apuntes:
+        x = db.query(Apunte).filter(Apunte.persona == yo, Apunte.clave == a.clave).first() if a.clave else None
+        if not x:
+            x = Apunte(persona=yo, texto=a.texto, lista=a.lista, pide=a.pide or None, dia=a.dia or (datetime.now(TZ).date() if a.hora else None), hora=a.hora, clave=a.clave)
+            db.add(x)
+            db.flush()
+        o.append(x)
+    db.commit()
+    return [_a(x) for x in o]
+
+
+@router.put("/apuntes")
+def cambiar(d: CambiosIn, request: Request, db: Session = Depends(get_db)):
+    """Cambia varios de una vez; solo lo que venga puesto. Vacío en `pide`, `dia` u `hora` lo quita."""
+    yo, o = _yo(request), []
+    for c in d.cambios:
+        x = db.get(Apunte, c.id)
+        if not x or x.persona != yo:
+            continue
+        puesto = c.model_fields_set
+        if c.hecho is not None and bool(x.hecho_at) != c.hecho:
+            x.hecho_at = datetime.utcnow() if c.hecho else None
+        if c.texto:
+            x.texto = c.texto
+        if c.lista:
+            x.lista = c.lista
+        if "pide" in puesto:
+            x.pide = c.pide or None
+        if {"dia", "hora"} & puesto:
+            if "dia" in puesto:
+                x.dia = c.dia
+                if not c.dia and "hora" not in puesto:
+                    x.hora = None
+            if "hora" in puesto:
+                x.hora = c.hora
+                if c.hora and not x.dia:
+                    x.dia = datetime.now(TZ).date()
+            x.avisado_at = None
+        o.append(x)
+    if not o:
+        raise HTTPException(404, "Ese apunte ya no está")
+    db.commit()
+    return [_a(x) for x in o]
+
+
+@router.delete("/apuntes/{aid}")
+def quitar(aid: int, request: Request, db: Session = Depends(get_db)):
+    x = db.get(Apunte, aid)
+    if x and x.persona == _yo(request):
+        db.delete(x)
+        db.commit()
+    return {"ok": True}
+
+
+# ── La IA ──────────────────────────────────────────────────────
+class Dicho(BaseModel):
+    de: Literal["yo", "app"]
+    t: str = Field(max_length=4000)
+
+
+class Resultado(BaseModel):
+    id: str = Field(max_length=100)
+    texto: str = Field(max_length=20000)
+
+
+class Vuelta(BaseModel):
+    contenido: list[dict] = Field(min_length=1, max_length=40)
+    resultados: list[Resultado] = Field(min_length=1, max_length=40)
+
+
+class Pregunta(BaseModel):
+    pregunta: str = Field(min_length=1, max_length=8000)
+    historial: list[Dicho] = Field(default_factory=list, max_length=24)
+    pantalla: str = Field(default="", max_length=400)
+    situacion: Optional[str] = Field(default=None, max_length=60000)      # la de la primera llamada, para que no cambie entre vueltas
+    vueltas: list[Vuelta] = Field(default_factory=list, max_length=6)
+    modelo: Optional[str] = Field(default=None, max_length=60)
+    nada: list[str] = Field(default_factory=list, max_length=8)           # precios que buscó y no están
+
+
+def _gastado(db: Session) -> float:
+    h = datetime.now(TZ).replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+    return db.query(func.coalesce(func.sum(AsistenteUso.coste), 0.0)).filter(AsistenteUso.at >= h).scalar() or 0.0
+
+
+@router.get("/asistente")
+def estado(db: Session = Depends(get_db)):
+    """Qué está puesto y qué se lleva gastado este mes."""
+    h = datetime.now(TZ).replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+    n = db.query(func.coalesce(func.sum(AsistenteUso.pregunta), 0)).filter(AsistenteUso.at >= h).scalar() or 0
+    nada = [x.nada for x in db.query(AsistenteUso).filter(AsistenteUso.nada.isnot(None)).order_by(AsistenteUso.id.desc()).limit(60).all()]
+    return {"ia": bool(settings.anthropic_api_key), "voz": bool(settings.voz_clave), "preguntas": int(n), "gasto": round(_gastado(db), 4),
+            "tope": settings.asistente_tope, "nada": list(dict.fromkeys(t for x in nada for t in x.split(" | ")))[:20]}
+
+
+@router.post("/asistente")
+async def preguntar(d: Pregunta, request: Request, db: Session = Depends(get_db)):
+    yo = _yo(request)
+    if _gastado(db) >= settings.asistente_tope:
+        raise HTTPException(429, f"El asistente ha llegado a su tope de este mes ({settings.asistente_tope:g} $). Los apuntes se pueden seguir poniendo a mano.")
+    situacion = d.situacion if d.vueltas and d.situacion else ia.contexto(datetime.now(TZ), _abiertos(db, yo), _hechos(db, yo, 14, 30), " ".join(d.pantalla.split()))
+    try:
+        r = await ia.preguntar([h.model_dump() for h in d.historial], situacion, d.pregunta.strip(), [v.model_dump() for v in d.vueltas], d.modelo)
+    except ia.IAError as e:
+        raise HTTPException(503, str(e))
+    for i, (modelo, uso) in enumerate(r["usos"]):
+        db.add(AsistenteUso(persona=yo, modelo=modelo, pregunta=int(not d.vueltas and i == 0), coste=ia.coste(modelo, uso), salida=uso.get("output_tokens") or 0,
+                            entrada=sum(uso.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")),
+                            nada=" | ".join(t.strip()[:60] for t in d.nada if t.strip())[:300] or None if i == 0 else None))
+    db.commit()
+    return {"contenido": r["contenido"], "modelo": r["modelo"], "situacion": situacion}
+
+
+@router.post("/asistente/voz")
+async def voz(request: Request, audio: UploadFile = File(...), db: Session = Depends(get_db)):
+    datos = await audio.read(12 * 1024 * 1024 + 1)
+    if len(datos) > 12 * 1024 * 1024:
+        raise HTTPException(413, "Es demasiado largo. Dímelo en dos veces.")
+    if len(datos) < 600:
+        raise HTTPException(422, "No se oyó nada")
+    try:
+        r = await ia.a_texto(datos, re.sub(r"[^\w.-]", "", audio.filename or "") or "voz.m4a", (audio.content_type or "audio/mp4").split(";")[0])
+    except ia.IAError as e:
+        raise HTTPException(503, str(e))
+    db.add(AsistenteUso(persona=_yo(request), modelo="voz", coste=r["segundos"] / 60 * 0.0035))
+    db.commit()
+    return {"texto": r["texto"]}
+
+
+# ── Avisos al móvil ────────────────────────────────────────────
+_TITULO = {"traer": "Traer de Valdedo", "llevar": "Llevar a Valdedo", "hacer": "Recuerda"}
+
+
+def recordar(db: Session, ahora: datetime, avisar=None) -> int:
+    """Manda los avisos que tocan. Los de una hora, a su hora (y hasta tres horas después, por si el servidor estaba parado)."""
+    avisar = avisar or push_service.avisar
+    hoy, n = ahora.date(), 0
+    L = db.query(Apunte).filter(Apunte.hecho_at.is_(None), Apunte.avisado_at.is_(None), Apunte.dia == hoy).all()
+    con, sin = [], {}
+    for a in L:
+        if a.hora:
+            h, m = map(int, a.hora.split(":"))
+            hace = (ahora.hour * 60 + ahora.minute) - (h * 60 + m)
+            if 0 <= hace <= 180:
+                con.append(a)
+        elif POR_LA_MANANA <= ahora.hour < 13:
+            sin.setdefault(a.persona, []).append(a)
+    for a in con:
+        a.avisado_at = datetime.utcnow()
+        avisar(push_service.a_persona(a.persona), _TITULO[a.lista], a.texto + (f" ({a.pide})" if a.pide else ""), "/#apuntes", f"apunte-{a.id}")
+        n += 1
+    for quien, A in sin.items():
+        for a in A:
+            a.avisado_at = datetime.utcnow()
+        t = "; ".join(a.texto for a in A[:4]) + (f" y {len(A) - 4} más" if len(A) > 4 else "")
+        avisar(push_service.a_persona(quien), "Para hoy" if len(A) == 1 else f"Para hoy, {len(A)} cosas", t, "/#apuntes", f"apuntes-{hoy}")
+        n += 1
+    if n:
+        db.commit()
+    return n
+
+
+def arrancar_recordatorios() -> None:
+    def bucle():
+        from app.database import SessionLocal
+        time.sleep(40)
+        while True:
+            db = SessionLocal()
+            try:
+                recordar(db, datetime.now(TZ))
+            except Exception as e:
+                logger.warning("Error avisando de los apuntes: %s", e)
+            finally:
+                db.close()
+            time.sleep(30)
+    threading.Thread(target=bucle, daemon=True, name="apuntes").start()

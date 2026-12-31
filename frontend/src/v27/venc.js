@@ -4,8 +4,8 @@ const TV=['venc'];const VACIAS=[];
 /* ── Cuentas ── */
 const dif=iso=>Math.round((new Date(iso+'T12:00:00')-fecha(0))/864e5);
 const iso=n=>{const d=fecha(n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const facs=()=>(S.facturas||VACIAS).filter(f=>f.estado!=='quita');
-const plazos=F=>F.flatMap(f=>f.pz.map((x,k)=>({f,id:f.id,p:f.p,num:f.num,d:x.d,t:x.t,k:k+1,K:f.pz.length}))).sort((a,b)=>a.d-b.d||b.t-a.t);
+export const facs=()=>(S.facturas||VACIAS).filter(f=>f.estado!=='quita');
+export const plazos=F=>F.flatMap(f=>f.pz.map((x,k)=>({f,id:f.id,p:f.p,num:f.num,d:x.d,t:x.t,k:k+1,K:f.pz.length}))).sort((a,b)=>a.d-b.d||b.t-a.t);
 const suma=(V,a=-1e9,b=1e9)=>V.reduce((s,x)=>x.d>=a&&x.d<=b?s+x.t:s,0);
 /* Desde cuándo hay facturas apuntadas (en días): las cuentas de «lo normal» no pueden ir más atrás */
 const desdeH=()=>{const F=facs();return F.length?Math.max(-365,Math.min(...F.flatMap(f=>f.pz.map(x=>x.d)),0)):0};

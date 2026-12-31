@@ -79,6 +79,7 @@ const GUARDAR = [
   /^\/api\/cargas\/\d+$/,
   /^\/api\/cargas\/foto\/[\w.-]+$/,
   /^\/api\/v27\/notas$/,                  // los recados de cada uno (versión 2027)
+  /^\/api\/v27\/apuntes$/,                // los apuntes personales de Andrés
 ];
 
 // Clave sin el código de sesión (?t=…) para que valga aunque cambie

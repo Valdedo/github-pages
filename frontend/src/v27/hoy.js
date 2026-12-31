@@ -6,6 +6,7 @@ import { porFirmar, atrasados, FilaV, FilaCli } from './albaranes.js';
 import { pend, Recados, misRecados, abreC } from './cargas.js';
 import { horario, EQUIPO } from './turnos.js';
 import { vencen } from './venc.js';
+import { EnHoy } from './asis/apuntes.js';
 const lista=a=>{const u=[...new Set(a)];return u.length>3?`${u.slice(0,2).join(', ')} y ${u.length-2} más`:u.join(', ')};
 export function cosas(){const c=cuentas(),o=[];const ret=S.encargos.filter(tarde);
   if(ret.length)o.push({n:ret.length,c:'r',i:'reloj',t:ret.length===1?'Pedido con retraso':'Pedidos con retraso',d:'Llamar a '+lista(ret.map(x=>x.prov)),a:'encargos-espera-todo'});
@@ -28,7 +29,7 @@ const ATAJOS=[['mas','Apuntar',()=>ir('apuntar')],['firma','Firmar',()=>ir('alba
 export function Hoy(){const [q,sq]=useState('');const L=cosas();const R=misRecados();const vis=S.vistos.map(i=>DB.idx.get(i)).filter(Boolean);const hab=(DB.arts||[]).filter(x=>x.t==='gas').slice(0,6);const P=[...vis,...hab.filter(x=>!vis.includes(x))].slice(0,8);const G=S.rot?EQUIPO():[];
   return html`<${Cab} marca t="Hoy" sub=${fLarga(0)} der=${html`<button class="solo-mov" aria-label=${'Eres '+yo().n+'. Más opciones'} onClick=${()=>ir('mas')}><${Av} n=${yo().n}/></button>`}/><div class="pag main">${S.mal&&html`<div class="tar pila" style="margin-bottom:16px"><b class="h2">No hay conexión con la app</b><p class="nota">${S.mal}</p><button class="bt f" onClick=${()=>trae()}>Reintentar</button></div>`}<div class="cuerpo"><${Buscador} q=${q} set=${sq} auto ph="Precio, cliente o albarán"/>
    ${q.trim()?html`<${Todo} q=${q}/>`:html`<div class="ataj">${ATAJOS.map(([i,t,f],k)=>html`<button onClick=${f}><span class=${k?'':'p'}><${Ico} n=${i} t=${24}/></span>${t}</button>`)}</div>
-   <div class="cuerpo dos"><${Seccion} t="Pendiente" n=${html`<span class="solo-mov">${fLarga(0)}</span>`}>${!S.listo&&!L.length?html`<${Girando} t="Mirando qué hay para hoy…"/>`:L.length?L.map(x=>html`<${Fila} key=${x.t} ...${x}/>`):html`<${Vacio} t="Todo al día" d="Lo que vaya entrando sale aquí."/>`}<//>
+   <div class="cuerpo dos"><div class="pila" style="gap:22px">${esAdmin()&&html`<${EnHoy}/>`}<${Seccion} t="Pendiente" n=${html`<span class="solo-mov">${fLarga(0)}</span>`}>${!S.listo&&!L.length?html`<${Girando} t="Mirando qué hay para hoy…"/>`:L.length?L.map(x=>html`<${Fila} key=${x.t} ...${x}/>`):html`<${Vacio} t="Todo al día" d="Lo que vaya entrando sale aquí."/>`}<//></div>
    <div class="pila" style="gap:28px">${R.length>0&&html`<${Recados} R=${R}/>`}
     ${P.length>0&&html`<section class="pila"><h2 class="h2">${vis.length?'Lo último que miraste':'Precios a mano'} <button class="bt lin" onClick=${()=>ir('precios')}>Ver todos</button></h2><div class="desf">${P.map(x=>html`<${Prod} key=${x.id} x=${x}/>`)}</div></section>`}
     ${G.length>0&&html`<section class="pila"><h2 class="h2">En la tienda <button class="bt lin" onClick=${()=>ir('turnos')}>Turnos</button></h2><div class="gente">${G.map(k=>html`<div><${Av} n=${GENTE[k]?.n||k}/><b>${GENTE[k]?.n||k}</b><span>${horario(k,0).c}</span></div>`)}</div></section>`}</div></div>`}</div></div>`}

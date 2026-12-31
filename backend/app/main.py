@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 
 from app.database import create_tables
-from app.api import documents, articles, export, settings, product_info, analytics, repairs, supplier_orders, dashboard, catalog, firmas, acceso, correo, turnos, push, drive, cargas, vencimientos, tarifas, compras, pda, patatas, version27
+from app.api import documents, articles, export, settings, product_info, analytics, repairs, supplier_orders, dashboard, catalog, firmas, acceso, correo, turnos, push, drive, cargas, vencimientos, tarifas, compras, pda, patatas, version27, asistente
 
 logging.basicConfig(
     level=logging.INFO,
@@ -75,6 +75,7 @@ async def lifespan(app: FastAPI):
     from app.services.backup_service import arrancar_repaso
     arrancar_repaso()
     from app.services.tarifas_service import arrancar_repaso as _repaso_tarifas
+    asistente.arrancar_recordatorios()
     _repaso_tarifas()   # las hojas de precios se vuelven a leer de Drive cada hora, en horario de tienda
     logger.info(f"App version: {APP_VERSION} — routers: dashboard, documents, articles, export, settings, products, analytics, repairs, orders")
     yield
@@ -204,6 +205,7 @@ app.include_router(compras.router)
 app.include_router(pda.router)
 app.include_router(patatas.router)
 app.include_router(version27.router)
+app.include_router(asistente.router)
 
 
 @app.get("/health")

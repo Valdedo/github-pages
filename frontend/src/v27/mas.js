@@ -1,6 +1,8 @@
 // Más: clientes, turnos, etiquetas, papelera, los códigos, lo de este aparato y volver a la versión de siempre.
 import { cerrados, pegadas } from './album.js';
 import { TODAS } from './coleccion.js';
+import { verAsis } from './asis/asis.js';
+import { abiertos } from './asis/apuntes.js';
 import { html, S, haz, trae, avisa, hoja, cierra, pregunta, ir, abre, api, Ico, Cab, Fila, Seccion, Girando, useState, useEffect, nomDe, yo, esAdmin, enTienda, esMelchor, pl, fCorta, fLarga, Av } from './nucleo.js';
 import { dias as diasDe } from './datos.js';
 import { abreHola } from './hola.js';
@@ -29,10 +31,10 @@ export function Mas() {
   const et = useEtiquetasTarifa(), [tb, stb] = useState(siempreTab() === true), [sv, ssv] = useState(quiereSalva());
   /* Melchor y Manolo: lo justo */
   if (!enTienda()) return html`<${Cab} t="Más"/><div class="pag main"><div class="cuerpo"><${Quien}/><div class="pila rej">${esMelchor() && html`<${FilaAvisos}/>`}<${Fila} i="info" c="p" t="Qué cambia en la app" d="Lo que salió la primera vez" on=${() => abreHola()}/></div><${Pie}/></div></div>`;
-  const A = [['clientes', 'gente', 'Clientes', 'Todo lo pendiente de cada uno'], ['turnos', 'cal', 'Turnos', 'Quién está y quién libra'], ['vencimientos', 'banco', 'Vencimientos', 'Lo que carga el banco'], ['cierre', 'mesok', 'Cierre del mes', 'Qué falta por firmar y facturar'], ['etiquetas', 'imp', 'Etiquetas', et.length ? `${et.length} en la hoja` : 'La hoja de imprimir'], ['tableta', 'tableta', 'Modo tableta', 'Precios en grande para el mostrador'], ['papelera', 'bas', 'Papelera', S.basura.length ? pl(S.basura.length, 'cosa borrada', 'cosas borradas') : 'Lo borrado, 30 días'], ['album', 'pega', 'Álbum de pegatinas', cerrados().length ? pl(cerrados().length, 'sobre') + ' por abrir' : `${pegadas()} de ${TODAS.length}`]];
+  const A = [...(esAdmin() ? [['apuntes', 'nota', 'Mis apuntes', abiertos().length ? `${pl(abiertos().length, 'cosa')} sin hacer. Solo los ves tú` : 'Solo los ves tú']] : []), ['clientes', 'gente', 'Clientes', 'Todo lo pendiente de cada uno'], ['turnos', 'cal', 'Turnos', 'Quién está y quién libra'], ['vencimientos', 'banco', 'Vencimientos', 'Lo que carga el banco'], ['cierre', 'mesok', 'Cierre del mes', 'Qué falta por firmar y facturar'], ['etiquetas', 'imp', 'Etiquetas', et.length ? `${et.length} en la hoja` : 'La hoja de imprimir'], ['tableta', 'tableta', 'Modo tableta', 'Precios en grande para el mostrador'], ['papelera', 'bas', 'Papelera', S.basura.length ? pl(S.basura.length, 'cosa borrada', 'cosas borradas') : 'Lo borrado, 30 días'], ['album', 'pega', 'Álbum de pegatinas', cerrados().length ? pl(cerrados().length, 'sobre') + ' por abrir' : `${pegadas()} de ${TODAS.length}`]];
   return html`<${Cab} t="Más"/><div class="pag main"><div class="cuerpo"><${Quien}/>
     <div class="pila rej">${A.filter(a => a[0] !== 'vencimientos' || esAdmin()).map(([a, i, t, d]) => html`<${Fila} i=${i} c="p" t=${t} d=${d} a=${a}/>`)}</div>
-    <${Seccion} t="Ajustes" cols>${esAdmin() && html`<${Fila} i="llave" c="p" t="Códigos" d="El de cada uno para entrar" a="codigos"/><${Fila} i="ajus" c="p" t="Márgenes y precios" d="Lo que se gana y cómo se redondea" on=${() => abre('/ajustes')}/><${Fila} i="gente" c="p" t="Quién tiene la 2027" d="Todos, desde el 2 de enero" a="lanza"/>`}
+    <${Seccion} t="Ajustes" cols>${esAdmin() && html`<${Fila} i="llave" c="p" t="Códigos" d="El de cada uno para entrar" a="codigos"/><${Fila} i="ajus" c="p" t="Márgenes y precios" d="Lo que se gana y cómo se redondea" on=${() => abre('/ajustes')}/><${Fila} i="gente" c="p" t="Quién tiene la 2027" d="Todos, desde el 2 de enero" a="lanza"/><${Fila} i="voz" c="p" t="Asistente" d="Lo que gasta y lo que no encontró" on=${verAsis}/>`}
       <${FilaAvisos}/>
       <${Fila} i="tableta" c="p" t="Abrir siempre en modo tableta" d=${tb ? 'Sí, en este aparato' : 'No, en este aparato'} on=${() => { ponTab(!tb); stb(!tb); avisa(!tb ? 'Este aparato abrirá en modo tableta' : 'Este aparato abrirá en Hoy'); }}/>
       <${Fila} i="reloj" c="p" t="Salvapantallas" d=${!tocaSalva() ? 'Sale en la tableta y en el ordenador' : sv ? 'Sale al minuto sin tocar nada' : 'Quitado en este aparato'} on=${() => salvaHoja(sv, ssv)}/>
