@@ -12,18 +12,20 @@
 .a27 .apus>.pila{gap:0}.a27 .apus>.bt{margin:4px 0 8px}
 
 /* ── El botón ── */
-.a27 .as-b{position:fixed;z-index:21;right:max(23px,calc(50% - 221px));bottom:calc(var(--suelo) + 2px);width:62px;height:62px;transition:transform .26s cubic-bezier(.3,.7,.2,1),opacity .2s,bottom .26s cubic-bezier(.3,.7,.2,1)}
-.a27 .as-b>button{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:var(--v2);background:var(--javi);box-shadow:0 0 0 .6px rgba(16,30,21,.1),0 8px 22px rgba(16,30,21,.18);transition:transform .18s;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.a27 .as-b{position:fixed;z-index:18;right:max(23px,calc(50% - 221px));bottom:calc(var(--suelo) + 2px);width:62px;height:62px;--sube-j:.8s cubic-bezier(.16,1.06,.3,1);transition:transform var(--sube-j),filter .7s cubic-bezier(.3,.6,.35,1),opacity .3s,bottom .26s cubic-bezier(.3,.7,.2,1)}
+.a27 .as-b>button{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:var(--v2);background:var(--javi);box-shadow:0 0 0 .6px rgba(16,30,21,.1),0 8px 22px rgba(16,30,21,.18);transition:transform .18s,scale var(--sube-j);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .a27 .as-b>button:active{transform:scale(.94)}
 /* Javi: la cabeza asoma por encima del círculo */
 .a27{--javi:#BFE3CE}@media screen and (prefers-color-scheme:dark){.a27{--javi:#24523B}}
 .a27 .javi{display:block;pointer-events:none}.a27 .as-b .javi{position:absolute;left:-9px;top:-17px;width:80px;height:80px}
-.a27 .as-b.baja{transform:translateY(150px) scale(.7);opacity:0;pointer-events:none}
 .a27 .bolsa~.as-b,.a27 .app:has(.bolsa) .as-b{bottom:calc(var(--suelo) + 64px)}
 .a27 .app:has(.barra-m,.rc-barra) .as-b{bottom:calc(var(--suelo) + 78px)}
 @media(max-width:999px){.a27 .as-b.con-av:not(.oye){bottom:calc(var(--suelo) + 66px)}.a27 .bolsa~.as-b.con-av:not(.oye),.a27 .app:has(.bolsa) .as-b.con-av:not(.oye){bottom:calc(var(--suelo) + 130px)}
- /* escribiendo en otro sitio, no estorba */.a27 .app:has(.main :is(input,textarea,select):focus) .as-b:not(.oye){transform:translateY(150px) scale(.7);opacity:0;pointer-events:none}
  .a27 .pag.main{padding-bottom:180px}}
+/* Se va hacia abajo, por detrás de la barra, a cámara lenta y con desenfoque de movimiento; al volver llega deprisa y se posa despacio.
+   El desenfoque va solo en vertical: el botón se aplasta, se desenfoca así y se estira otra vez lo mismo (blur() no tiene dirección) */
+.a27 .as-b.baja{--sube-j:.62s cubic-bezier(.5,.02,.78,.5);transform:translateY(150px) scale(.92,3);filter:blur(3.8px);opacity:0;pointer-events:none;transition:transform var(--sube-j),filter .56s cubic-bezier(.45,.1,.8,.7),opacity .3s ease-in .3s}.a27 .as-b.baja>button{scale:1 .3333}.a27 .as-bo{transition:opacity .16s}.a27 .as-b.baja>.as-bo{opacity:0}
+@media(max-width:999px){/* escribiendo en otro sitio, no estorba */.a27 .app:has(.main :is(input,textarea,select):focus) .as-b:not(.oye){transform:translateY(150px) scale(.7);opacity:0;pointer-events:none}}
 @media(min-width:1000px){.a27 .as-b,.a27 .bolsa~.as-b,.a27 .app:has(.bolsa) .as-b,.a27 .app:has(.barra-m,.rc-barra) .as-b{right:28px;bottom:26px}}
 .a27 .as-b.oye{z-index:47;bottom:calc(max(8px,env(safe-area-inset-bottom) - 14px) + 80px)!important}.a27 .as-b.oye>button{transform:scale(1.22)}
 .a27 .as-onda{position:absolute;inset:-8px;border-radius:50%;background:#2BAD70;opacity:.18;animation:asOnda 1.5s ease-out infinite}@keyframes asOnda{from{transform:scale(1);opacity:.45}to{transform:scale(1.7);opacity:0}}
