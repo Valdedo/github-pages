@@ -67,7 +67,7 @@ export async function pregunta(t,{voz,charla}={}){t=t.trim();if(!t)return;
 /* ── Abrir y cerrar ── */
 /* La conversación sigue si se vuelve enseguida; pasado un rato, o en la ficha de otra cosa, empieza de cero */
 const limpia=()=>{const d=donde(),en=d?.x?.id||d?.q||'';if((Date.now()-A.ult>18e4||en&&en!==A.en)&&!A.M.some(m=>m.piensa))A.M=[];A.en=en};
-export function abreAsis(hablar){limpia();U.aviso=null;flushSync(()=>{A.abierto=true;U.pinta()});if(hablar!==true)document.getElementById('asis-t')?.focus({preventScroll:true});baja();if(!A.est)estado();if(A.est?.agente)agente.calienta()}
+export function abreAsis(hablar){limpia();U.aviso=null;flushSync(()=>{A.abierto=true;U.pinta()});if(hablar!==true)document.getElementById('asis-t')?.focus({preventScroll:true});baja();if(A.est?.agente)agente.calienta();else estado()}
 export function cierraAsis(){termina();calla();if(!A.abierto)return;A.abierto=false;A.texto='';document.activeElement?.blur?.();U.pinta()}
 export const asisAbierto=()=>A.abierto||!!A.oye||C.en;
 

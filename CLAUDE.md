@@ -1005,19 +1005,24 @@ enseñe». Y: «es algo mío personal, solo verlo yo», distinto de las faltas y
   mensaje (`situacion`, que el aparato devuelve igual en cada vuelta) y no en las instrucciones, y de las preguntas de antes solo va el texto. Se llama por `httpx`, no con el SDK (0.40 es antiguo).
 - Modelo `CLAUDE_MODEL_ASISTENTE` (Haiku 5.5; si no puede, el de leer albaranes) y tope `ASISTENTE_TOPE` (10 $ al mes). Lo gastado y lo que buscó y no está: Más → Asistente. No se guarda lo que se pregunta.
 - **Sin cobertura o con la IA caída no se pierde nada**: lo que no es una pregunta se apunta tal cual (`aOjo`), espera en `cf27apuntes` y se manda solo; «¿qué tengo que traer?» se contesta con lo que hay en el aparato.
-- **Conversación (31/12/2026)**. Andrés: el dictado del iPhone «la mitad de las palabras no las entiende», su voz «es muy robótica»; «quiero tener una conversación como la que tengo contigo en la
-  aplicación de Claude». El micro de la ventana, de un toque, la abre (`asis/charla.js`): se habla normal, a los 1,25 s de silencio pregunta, contesta con voz y vuelve a escuchar. Se compara con el ruido de
-  fondo, que va aprendiendo (`mira`). Mientras habla no escucha (se oiría a sí mismo, y en el iPhone la voz saldría muy baja): para cortarle se toca el tejado. «Nada más, gracias» la termina (`seAcaba`); 30 s sin
-  que hable nadie, o con la app tapada, cierra el micrófono. Mantener pulsado sigue sirviendo para decir una sola cosa. «Sí, guárdalo» guarda la tarjeta preparada (herramienta `guardar`, en `asis.js`).
-- **El oído y la voz** (`services/voz_service.py`): ElevenLabs, las dos cosas con la misma clave (`VOZ_CLAVE` en Railway). La API de Anthropic no oye ni habla. Mistral se descartó: una sola voz en español. Oído `scribe_v3` con las
-  palabras de la casa (`PALABRAS`, menos de 100 y sin nombres de clientes); voz `eleven_v4_turbo` y, si no va, `eleven_flash_v2_5`. Las voces: primero las guardadas en su cuenta (Andrés ya la tenía: hizo ahí la locución del vídeo del escaparate, voz «Andres») y detrás las de España de la biblioteca, que **necesitan plan Starter** (sin él, 402). Se elige en
-  Más → Asistente → «Elegir su voz» (`app_settings.voz_*`); sin elegir, la primera de su cuenta. El gasto suma en el tope del mes. **Sin la clave**, mantener pulsado abre el teclado. Si la voz falla, lee la del aparato y dice por qué.
+- **Conversación hablada (31/12/2026): un agente de voz en su cuenta de ElevenLabs** (plan Creator; lo creó y lo gestiona Claude con el conector de ElevenLabs: «Casa Fonso · Asistente de Andrés»). Andrés: el
+  dictado del iPhone «la mitad de las palabras no las entiende», su voz «es muy robótica»; «quiero tener una conversación como la que tengo contigo en la aplicación de Claude». El micro de la ventana, o mantener pulsado
+  el botón, la abre (`asis/agente.js`; la herramienta `@elevenlabs/client`, en `asis/linea.js`, trozo aparte que solo baja quien habla). Oye, contesta en poco más de un segundo y se le puede cortar hablando o tocando el
+  tejado. «Nada más, gracias» la termina; 45 s sin hablar o con la app tapada, se pausa. Va por WebRTC y, si la red no lo deja pasar en 7 s, por WebSocket.
+  - **Lo que hace en la app sigue haciéndose aquí** (`manoVoz` en `asis.js`, con las mismas `MANOS`): los precios y las cuentas se los da la app («Dile: …»). Las 11 herramientas del agente («client», con respuesta) se llaman igual que
+    `HERRAMIENTAS`; si se cambia una, hay que cambiarla también en ElevenLabs.
+  - **Sus instrucciones están en `tools/asistente-voz.md`**, que es una copia: las que valen son las del agente. Al cambiarlas, cambiar las dos y volver a pasar sus dos pruebas de ElevenLabs («Día normal…» y «Cosas raras…»).
+    Modelo Haiku 5.5 sin pensar, voz «Andres» (la de los anuncios), oído con las palabras de la casa, no guarda el audio y borra lo escrito a los 7 días.
+  - **Sin claves**: el agente solo deja entrar desde la dirección de la app (y `localhost:3000`), con un tope de 80 conversaciones al día. Su número **no va en el repo** (es público y gastaría de su plan): está en
+    `app_settings.voz_agente`, se pone tocando una vez `/#hablar-agent_…` con el código de Andrés, y el servidor solo se lo da a él. El gasto va en su plan de ElevenLabs, no en el tope del mes.
+- **La conversación de antes, hecha aquí** (`asis/charla.js`, `services/voz_service.py`, `/asistente/voz`, `/habla`, `/voces`) solo se usa si no hay agente y está `VOZ_CLAVE` en Railway (no está). Se borra cuando Andrés
+  dé por bueno el agente en su iPhone.
 - Lo que se dice no es lo que se escribe: `asis/dicho.js` pasa «6,75 €» a «6 euros con 75», «½″» a «media», «40×40» a «40 por 40». Va en trozos para que empiece a sonar antes.
 - Leer en alto lo escrito: el altavoz de arriba (`cf27lee`); si se le habla, contesta hablando.
 - Avisos: con hora, a esa hora; solo con día, a las 8, todos juntos (`recordar`, cada 30 s). Hacen falta los avisos puestos en ese aparato.
 - El botón no sale al firmar, con la cámara, en el modo tableta ni con otra ventana abierta; se esconde al bajar una lista y sube si hay barra debajo.
 - Probado en local con una IA y una voz de mentira que contestan con la forma de las de verdad (`tests/test_asistente.py`) y en Chrome a 320, 390, 860 y 1366 px, de día y de noche, sin cobertura y con los códigos de los demás.
-  **Sin probar: la IA y la voz de verdad** (en local no hay claves; la voz, con un servicio de mentira y un micrófono simulado), el iPhone (teclado, micrófono, sonido) y los avisos.
+  El agente de voz, probado de verdad el 31/12/2026 desde la dirección de la app con frases grabadas (oye, hace, contesta, se deja cortar y se despide) por WebSocket; **sin probar**: por WebRTC, el iPhone (micrófono y sonido), la IA de lo escrito y los avisos.
 
 ## Pendiente (octubre 2026)
 - Ordenar a mano el camión de Melchor (`reparto_orden` existe, falta endpoint y botones).

@@ -23,15 +23,23 @@ const motivo=e=>{const t=`${e?.name||''} ${e?.message||e||''}`;return MOTIVO.fin
 
 function mira(){if(!s)return;try{nivel(Math.min(1,(C.est==='habla'?s.getOutputVolume():C.est==='oye'?s.getInputVolume():0)*2.4))}catch{/* nada */}
   if(C.est==='piensa'&&espera&&Date.now()-espera>14000){espera=0;pinta('oye')}}       // no ha contestado: que no se quede pensando
-/* Lo que está diciendo, callado. El volumen no vale: en el iPhone no hace caso */
-const mudo=v=>{try{const t=s?.connection?.agentAudioTrack?.mediaStreamTrack;if(t)t.enabled=!v}catch{/* nada */}};
+/* Lo que está diciendo, callado. Por la vía normal el volumen no vale: en el iPhone no hace caso */
+const mudo=v=>{try{const t=s?.connection?.agentAudioTrack?.mediaStreamTrack;if(t)t.enabled=!v;else s?.setVolume?.({volume:v?0:1})}catch{/* nada */}};
+/* Por la vía normal (WebRTC) se oye mejor y sin eco, pero hay redes que no la dejan pasar: si a los siete segundos no ha abierto, por la otra,
+   y hasta que se cierre la app se va directo a ella. Un «no» de verdad (sin permiso, sin saldo) no se intenta dos veces */
+const VIA='cf27via',OTRA='websocket';let via='webrtc';try{via=sessionStorage.getItem(VIA)||via}catch{/* nada */}
+async function abre(Conversation,op){
+  if(via!==OTRA){const p=Conversation.startSession(op(via)),x=await Promise.race([p.catch(e=>({e})),new Promise(r=>setTimeout(()=>r(null),7000))]);
+    if(x&&!x.e)return x;if(x&&MOTIVO.some(m=>m[0].test(`${x.e?.name} ${x.e?.message}`)))throw x.e;
+    via=OTRA;try{sessionStorage.setItem(VIA,via)}catch{/* nada */}p.then(y=>y.endSession()).catch(()=>{})}
+  return Conversation.startSession(op(via))}
 function suelta(){clearInterval(reloj);reloj=0;document.removeEventListener('visibilitychange',noche);const x=s;s=null;espera=0;modo='';try{x?.endSession()?.catch?.(()=>{})}catch{/* ya cerrada */}}
 
 /* `n`: {id, datos() → lo que sabe al empezar, yo(texto), ella(texto), mano(nombre, datos) → texto, fin()}. Al tocar: es cuando el móvil deja abrir el micrófono */
-export async function empieza(n){if(n)m=n;calla();suelta();const yo=C.vez=(C.vez||0)+1,sigo=()=>C.en&&C.vez===yo;
+export async function empieza(n){if(n)m=n;calla();suelta();const yo=C.vez=(C.vez||0)+1,aqui=()=>C.en&&C.vez===yo;
   C.en=C.suya=true;C.por='';ultimo='';adios=false;mal='';habloYo=false;C.est='';pinta('abre');document.addEventListener('visibilitychange',noche);
-  try{const {Conversation}=await trae();if(!sigo())return;
-    const x=await Conversation.startSession({agentId:m.id,connectionType:'webrtc',dynamicVariables:m.datos(),
+  try{const {Conversation}=await trae();if(!aqui())return;
+    const x=await abre(Conversation,por=>{const sigo=()=>aqui()&&via===por;return{agentId:m.id,connectionType:por,dynamicVariables:m.datos(),
       clientTools:Object.fromEntries(HACE.map(k=>[k,async p=>{if(!sigo())return'La conversación se ha cerrado.';espera=Date.now();if(modo!=='speaking')pinta('piensa');return m.mano(k,p||{})}])),
       onMessage:({source,role,message})=>{if(!sigo()||!message?.trim())return;const t=message.trim();
         if((role||source)==='user'){habloYo=true;ultimo=t;mudo(false);espera=Date.now();pinta('piensa');m.yo(t)}
@@ -40,10 +48,10 @@ export async function empieza(n){if(n)m=n;calla();suelta();const yo=C.vez=(C.vez
       onInterruption:()=>{if(sigo()){espera=0;pinta('oye')}},
       onAgentToolResponse:e=>{if(e?.tool_name==='end_call')adios=true},
       onError:(t,c)=>{mal=String(t||'');console.warn('Asistente de voz:',t,c)},
-      onDisconnect:d=>{if(!sigo())return;s=null;if(adios||seAcaba(ultimo))return termina();pausa(d?.reason==='error'?/quota|credit|limit/i.test(mal)?motivo(mal):'Se ha cortado.':'')}});
-    if(!sigo()){x.endSession()?.catch?.(()=>{});return}
+      onDisconnect:d=>{if(!sigo()||!s)return;s=null;if(adios||seAcaba(ultimo))return termina();pausa(d?.reason==='error'?/quota|credit|limit/i.test(mal)?motivo(mal):'Se ha cortado.':'')}}});
+    if(!aqui()){x.endSession()?.catch?.(()=>{});return}
     s=x;clearInterval(reloj);reloj=setInterval(mira,70);if(C.est==='abre')pinta(modo==='speaking'?'habla':'oye')}
-  catch(e){if(!sigo())return;console.warn('Asistente de voz:',e);termina();avisa(motivo(e),null,true)}}
+  catch(e){if(!aqui())return;console.warn('Asistente de voz:',e);termina();avisa(motivo(e),null,true)}}
 /* Se queda abierta, con el micrófono cerrado y sin gastar, hasta que se toque */
 export function pausa(por){if(!C.en)return;C.vez++;suelta();m?.fin();C.por=por||'';C.est='';pinta('pausa')}
 export function termina(){if(!C.en)return;C.en=false;C.vez++;suelta();m?.fin();sesion('auto');C.est='x';pinta('')}
