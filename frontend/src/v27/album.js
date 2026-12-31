@@ -1,7 +1,7 @@
 // Álbum de pegatinas: coleccionables. No se dice cuáles son hasta que salen; llegan en un sobre cerrado que se abre en el
 // álbum (Andrés, 27/12/2026). Cada persona tiene el suyo, guardado en el servidor: es el mismo en el móvil y en el ordenador.
 import { html, S, U, pon, Cab, Seccion, momento, avisa, cierra, ir, Ico, pl, fCorta, useState, useEffect, useRef, api } from './nucleo.js';
-import { arranque, conArranque, SORPRESAS } from './pegatinas.js';
+import { arranque, conArranque, SORPRESAS, Sobre, SobreGrande, Celebra } from './pegatinas.js';
 import { FAMILIAS, TODAS, POR, HUECO, foto } from './coleccion.js';
 import { enTienda } from './nucleo.js';
 import './album.css';
@@ -59,15 +59,12 @@ let pitos = []; addEventListener('cf-pita', () => { const a = Date.now(); pitos 
 /* Cinco toques seguidos en el logotipo: una sorpresa que no hayas visto */
 let toques = []; export const logoTocado = () => { const a = Date.now(); toques = [...toques.filter(t => a - t < 2600), a]; if (toques.length < 5) return; toques = []; const q = SORPRESAS.filter(k => !de(k)), L = q.length ? q : SORPRESAS; arranque({ q: L[Math.floor(Math.random() * L.length)], fin: pega }); };
 
-/* ── El sobre ── */
-export const Sobre = ({ t = 60 }) => html`<svg class="sobre" viewBox="0 0 120 150" width=${t} height=${Math.round(t * 1.25)} aria-hidden="true"><defs><linearGradient id="sb1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#45C27A"/><stop offset=".5" stop-color="#1F7A47"/><stop offset="1" stop-color="#114E2C"/></linearGradient></defs>
-  <g class="sb-b"><path d="M8 22H112V134Q112 142 104 142H16Q8 142 8 134Z" fill="url(#sb1)"/><path d="M8 22H112V40H8Z" fill="#0B3A20" opacity=".25"/><path d="M8 128H112V134Q112 142 104 142H16Q8 142 8 134Z" fill="#0B3A20" opacity=".3"/><path d="M24 22L70 142H40L8 60V22Z" fill="#fff" opacity=".14"/><circle cx="60" cy="86" r="31" fill="#fff" opacity=".96"/><g transform="translate(60 84) scale(.21) translate(-104 -80)"><path d="M103 0 132 28 0 160V103Z" fill="#2BAD70"/><path d="M136 33 208 104V159L109 60Z" fill="#17593A"/></g></g>
-  <g class="sb-t"><path d="M8 24V10L14.5 4L21 10L27.5 4L34 10L40.5 4L47 10L53.5 4L60 10L66.5 4L73 10L79.5 4L86 10L92.5 4L99 10L105.5 4L112 10V24Z" fill="#2FAE66"/><path d="M8 18H112V24H8Z" fill="#0B3A20" opacity=".22"/></g></svg>`;
+/* ── El sobre (dibujado en `tejado/sobre.js`) ── */
 /* Aviso de que ha salido una: cae el sobre arriba. No sale mientras firma el cliente */
 export function AvisoSobre() {
   const q = () => { U.sobre = null; U.pinta(); };
   useEffect(() => { const t = setTimeout(q, 7000); return () => clearTimeout(t); }, [U.sobre]);
-  return html`<div class="cae-sobre" role="status"><button onClick=${() => { q(); ir('album'); }}><${Sobre} t=${38}/><span><b>Te ha salido una pegatina</b><small>Toca para abrir el sobre</small></span></button></div>`;
+  return html`<div class="cae-sobre" role="status"><button onClick=${() => { q(); ir('album'); }}><${Sobre} t=${52} hace/><span><b>Te ha salido una pegatina</b><small>Toca para abrir el sobre</small></span></button></div>`;
 }
 
 /* La pegatina, con brillo de colores si es rara. Se inclina al pasar el dedo o el ratón */
@@ -81,15 +78,16 @@ const TXT = { 'm-firmado': ['firmado', { t: 'Firmado', d: '' }], 'm-oro': ['firm
 /* Volver a verla: las de abrir la app y las fiestas, enteras; las de firmar, entregar…, su escena; las demás se dibujan solas */
 const anima = k => matchMedia('(prefers-reduced-motion: reduce)').matches ? null : TXT[k] ? () => momento(TXT[k][0], TXT[k][1], 4600) : ['circ', 'onda'].includes(POR.get(k).f) ? () => arranque({ q: k }) : () => momento('peg:' + k, { t: POR.get(k).n, d: POR.get(k).d }, 5200);
 
-/* Ver una en grande; si viene en sobre, primero se rasga */
+/* Ver una en grande; si viene en sobre, primero se abre: `abre` (la solapa y la pegatina saliendo) → `sale` (ya en la página; el sobre se borra) */
 function Ver({ k, sobre, fuera, sigue }) {
-  const x = POR.get(k), a = de(k) || { v: 1 }, [f, sf] = useState(sobre ? 'sobre' : 'ver'), z = useRef(), an = anima(k), quedan = cerrados().filter(y => y.k !== k).length;
+  const x = POR.get(k), a = de(k) || { v: 1 }, [f, sf] = useState(sobre ? 'sobre' : 'ver'), z = useRef(), de0 = useRef(null), an = anima(k), quedan = cerrados().filter(y => y.k !== k).length;
   useEffect(() => { const antes = document.activeElement; z.current?.focus({ preventScroll: true }); const e = v => { if (v.key === 'Escape') { v.stopPropagation(); fuera(); } }; addEventListener('keydown', e, true); document.documentElement.style.overflow = 'hidden'; return () => { removeEventListener('keydown', e, true); document.documentElement.style.overflow = ''; antes?.focus?.({ preventScroll: true }); }; }, []);
-  const abre = () => { if (f !== 'sobre') return; try { navigator.vibrate?.([20, 40, 60]); } catch { /* nada */ } sf('rasga'); cambiaA(k, { a: 1 }); manda({ clave: k, abierta: true }); setTimeout(() => sf('sale'), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520); };
-  return html`<div class=${'abre-peg ' + f} role="dialog" aria-modal="true" aria-label=${f === 'sobre' ? 'Sobre cerrado' : x.n} tabindex="-1" ref=${z} onClick=${e => { if (e.target === e.currentTarget && f !== 'rasga') fuera(); }}>
-    ${f === 'sobre' || f === 'rasga' ? html`<button class="ab-sobre" onClick=${abre}><${Sobre} t=${190}/><b>Toca para abrirlo</b></button>`
-    : html`${f === 'sale' && html`<span class=${'ab-rayos' + (x.rara ? ' rara' : '')} aria-hidden="true"></span><span class="ab-conf" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => html`<i style=${`--a:${(i * 137.5) % 360}deg;--d:${120 + (i * 53) % 130}px;--c:${['#2FAE66', '#FFC93C', '#E2453C', '#3E86AD', '#E85A9A'][i % 5]};animation-delay:${(i % 6) * 30}ms`}></i>`)}</span>`}
-      <${Peg} x=${x} grande/><div class="ab-t"><small>${x.rara ? 'Rara, ' : ''}n.º ${x.num} de ${TODAS.length}</small><h2>${x.n}</h2><p>${x.d}</p>${!sobre && html`<p class="nota">${[a.f && 'Te salió ' + dia(a.f), a.v > 1 && `${a.v} veces`].filter(Boolean).join(', ')}</p>`}</div>
+  const abre = () => { if (f !== 'sobre') return; try { navigator.vibrate?.([20, 40, 60]); } catch { /* nada */ } cambiaA(k, { a: 1 }); manda({ clave: k, abierta: true }); sf(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'sale' : 'abre'); };
+  /* La pegatina de la página empieza justo donde la dejó el sobre */
+  const desde = e => { const d = de0.current; if (!e || !d || e.dataset.ya) return; e.dataset.ya = 1; const n = e.querySelector('.peg'), b = z.current.getBoundingClientRect(); let X = n.offsetWidth / 2 + b.left, Y = n.offsetHeight / 2 + b.top; for (let q = n; q && q !== z.current; q = q.offsetParent) { X += q.offsetLeft; Y += q.offsetTop; } n.style.setProperty('--de', `translate(${(d.x - X).toFixed(1)}px,${(d.y - Y).toFixed(1)}px) scale(${(d.w / n.offsetWidth).toFixed(3)}) rotate(${d.r}rad)`); };
+  return html`<div class=${'abre-peg ' + f} role="dialog" aria-modal="true" aria-label=${f === 'sobre' ? 'Sobre cerrado' : x.n} tabindex="-1" ref=${z} onClick=${e => { if (e.target === e.currentTarget && f !== 'abre') fuera(); }}>
+    ${sobre && html`<button class="ab-sobre" key="s" tabindex=${f === 'sobre' ? 0 : -1} aria-hidden=${f === 'sale'} onClick=${abre}><${SobreGrande} k=${k} abre=${f !== 'sobre'} fuera=${d => { de0.current = d; sf('sale'); }}/><b>Toca para abrirlo</b></button>`}
+    ${(f === 'sale' || f === 'ver') && html`<div class="ab-p" key="p" ref=${desde}>${f === 'sale' && html`<${Celebra} rara=${x.rara}/>`}<${Peg} x=${x} grande/></div><div class="ab-t"><small>${x.rara ? 'Rara, ' : ''}n.º ${x.num} de ${TODAS.length}</small><h2>${x.n}</h2><p>${x.d}</p>${!sobre && html`<p class="nota">${[a.f && 'Te salió ' + dia(a.f), a.v > 1 && `${a.v} veces`].filter(Boolean).join(', ')}</p>`}</div>
       <div class="bts">${sobre ? html`${quedan > 0 && html`<button class="bt" onClick=${sigue}>Abrir otro (${quedan})</button>`}<button class="bt f" onClick=${fuera}>Pegarla</button>` : html`${an && html`<button class="bt" onClick=${() => { fuera(); an(); }}>Ver la animación</button>`}<button class="bt f" onClick=${fuera}>Cerrar</button>`}</div>`}</div>`;
 }
 const dia = f => { const d = new Date(f), h = new Date(); h.setHours(0, 0, 0, 0); return fCorta(Math.round((new Date(d).setHours(0, 0, 0, 0) - h) / 864e5)); };
@@ -100,10 +98,10 @@ export function Album() {
   const abre = k => sv({ k, sobre: !de(k).a, id: Math.random() });
   const no = k => { sm(null); requestAnimationFrame(() => sm(k)); avisa('Esa todavía no te ha salido'); };
   return html`<${Cab} atras="Más" padre="mas" t="Álbum de pegatinas" sub=${`${n} de ${TODAS.length}`}/><div class="pag main"><div class="cuerpo"><div class="alb-b" role="img" aria-label=${`Llevas ${n} de ${TODAS.length}`}><i style=${`width:${Math.max(n / TODAS.length * 100, n ? 3 : 0)}%`}></i></div>
-    ${C.length > 0 && html`<button class="alb-s" onClick=${() => abre(C[0].k)}><${Sobre} t=${66}/><span><b>${C.length === 1 ? 'Tienes un sobre' : `Tienes ${C.length} sobres`}</b><small>Toca para abrirlo${C.length > 1 ? 's' : ''}</small></span><${Ico} n="sig" t=${22}/></button>`}
+    ${C.length > 0 && html`<button class="alb-s" onClick=${() => abre(C[0].k)}><${Sobre} t=${78}/><span><b>${C.length === 1 ? 'Tienes un sobre' : `Tienes ${C.length} sobres`}</b><small>Toca para abrirlo${C.length > 1 ? 's' : ''}</small></span><${Ico} n="sig" t=${22}/></button>`}
     ${n === 0 && !C.length && html`<p class="nota">Van saliendo solas mientras usas la app. Unas salen el primer día y otras cuestan más.</p>`}
     ${FAMILIAS.map(({ t, L }) => html`<${Seccion} t=${t} n=${`${L.filter(x => de(x.k)?.a).length} de ${L.length}`}><div class="album">${L.map(({ k }) => { const x = POR.get(k), a = de(k);
       return a?.a ? html`<button key=${k} class=${'si' + (nueva === k ? ' cae' : '')} style=${`--g:${((x.num * 47) % 9 - 4) * .9}deg`} onClick=${() => abre(k)}><${Peg} x=${x}/>${x.n}${a.v > 1 && html`<small>×${a.v > 999 ? '999' : a.v}</small>`}</button>`
-        : html`<button key=${k} class=${(a ? 'llega' : 'no') + (mal === k ? ' nones' : '')} aria-label=${a ? `Número ${x.num}: sobre por abrir` : `Número ${x.num}: todavía no te ha salido`} onClick=${() => a ? abre(k) : no(k)}><svg viewBox="26 26 208 208" aria-hidden="true"><path d=${HUECO[x.f]}/></svg>${a ? html`<${Sobre} t=${54}/>` : html`<b>${x.num}</b>`}</button>`; })}</div><//>`)}</div></div>
+        : html`<button key=${k} class=${(a ? 'llega' : 'no') + (mal === k ? ' nones' : '')} aria-label=${a ? `Número ${x.num}: sobre por abrir` : `Número ${x.num}: todavía no te ha salido`} onClick=${() => a ? abre(k) : no(k)}><svg viewBox="26 26 208 208" aria-hidden="true"><path d=${HUECO[x.f]}/></svg>${a ? html`<${Sobre} t=${62}/>` : html`<b>${x.num}</b>`}</button>`; })}</div><//>`)}</div></div>
     ${v && html`<${Ver} key=${v.id} ...${v} fuera=${() => { if (v.sobre && de(v.k).a) sn(v.k); sv(null); }} sigue=${() => { const s = cerrados().find(y => y.k !== v.k); sv({ k: s.k, sobre: true, id: Math.random() }); }}/>`}`;
 }
