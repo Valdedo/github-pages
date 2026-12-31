@@ -51,7 +51,8 @@ async function guardarApp(res) {
     }
   }
   for (const p of vigentes) {
-    if (esLegacy(p) || !/\.(js|css)$/.test(p) || await c.match(p)) continue;
+    // Hablar con el asistente (solo Andrés, y nunca sin cobertura) pesa: no se baja a todos los aparatos
+    if (esLegacy(p) || /\/linea-/.test(p) || !/\.(js|css)$/.test(p) || await c.match(p)) continue;
     try { const y = await fetch(p); if (y.ok && !esHTML(y)) await c.put(p, y.clone()); } catch { /* sin red: ya se guardará */ }
   }
   for (const k of await c.keys()) {

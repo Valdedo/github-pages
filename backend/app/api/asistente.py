@@ -3,6 +3,7 @@
 - `/api/v27/apuntes`: el cuaderno de cada uno. Van por persona y el servidor no se los da a nadie más, ni con el código de la tienda.
 - `/api/v27/asistente`: puente con la IA. Una llamada por vuelta; las herramientas las ejecuta el aparato y vuelve con el resultado.
 - `/api/v27/asistente/voz`: lo grabado, en texto; `/habla`: el texto, dicho; `/voces`: elegir la voz (si hay `VOZ_CLAVE`).
+- `/api/v27/asistente/agente`: qué agente de voz de ElevenLabs contesta al hablar; `/hablado`: cuánto se le preguntó hablando.
 - `arrancar_recordatorios`: los apuntes con hora avisan a su hora; los que solo tienen día, a las 8 de la mañana, todos juntos.
 """
 import logging
@@ -206,7 +207,8 @@ def estado(db: Session = Depends(get_db)):
     h = datetime.now(TZ).replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
     n = db.query(func.coalesce(func.sum(AsistenteUso.pregunta), 0)).filter(AsistenteUso.at >= h).scalar() or 0
     nada = [x.nada for x in db.query(AsistenteUso).filter(AsistenteUso.nada.isnot(None)).order_by(AsistenteUso.id.desc()).limit(60).all()]
-    return {"ia": bool(settings.anthropic_api_key), "voz": oido.oye(), "habla": oido.habla(), "voz_nombre": get_or_create_settings(db).voz_nombre, "preguntas": int(n), "gasto": round(_gastado(db), 4),
+    s = get_or_create_settings(db)
+    return {"ia": bool(settings.anthropic_api_key), "agente": s.voz_agente, "voz": oido.oye(), "habla": oido.habla(), "voz_nombre": s.voz_nombre, "preguntas": int(n), "gasto": round(_gastado(db), 4),
             "tope": settings.asistente_tope, "nada": list(dict.fromkeys(t for x in nada for t in x.split(" | ")))[:20]}
 
 
@@ -230,6 +232,31 @@ async def preguntar(d: Pregunta, request: Request, db: Session = Depends(get_db)
                             nada=" | ".join(t.strip()[:60] for t in d.nada if t.strip())[:300] or None if i == 0 else None))
     db.commit()
     return {"contenido": r["contenido"], "modelo": r["modelo"], "situacion": situacion}
+
+
+class Agente(BaseModel):
+    id: Optional[str] = Field(default=None, pattern=r"^agent_[a-z0-9]{10,60}$")
+
+
+@router.put("/asistente/agente")
+def poner_agente(d: Agente, db: Session = Depends(get_db)):
+    """El agente de voz con el que se habla. No es una clave, pero gasta del plan de Andrés: por eso no va en el código (es público)."""
+    get_or_create_settings(db).voz_agente = d.id
+    db.commit()
+    return {"ok": True}
+
+
+class Hablado(BaseModel):
+    preguntas: int = Field(ge=0, le=500)
+    nada: list[str] = Field(default_factory=list, max_length=8)
+
+
+@router.post("/asistente/hablado")
+def hablado(d: Hablado, request: Request, db: Session = Depends(get_db)):
+    """Al acabar de hablar: cuántas preguntas fueron y lo que buscó y no está. El gasto va en ElevenLabs, no aquí."""
+    db.add(AsistenteUso(persona=_yo(request), modelo="agente", pregunta=d.preguntas, coste=0.0, nada=" | ".join(t.strip()[:60] for t in d.nada if t.strip())[:300] or None))
+    db.commit()
+    return {"ok": True}
 
 
 @router.post("/asistente/voz")

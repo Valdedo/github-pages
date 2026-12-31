@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from typing import Optional
 from sqlalchemy import Integer, String, Text, Float, DateTime, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import mapped_column, Mapped
 
 from app.database import Base
@@ -34,6 +35,7 @@ class AppSettings(Base):
     voz_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     voz_de: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     voz_nombre: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    voz_agente: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)    # el agente de voz de su cuenta de ElevenLabs
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()
     )
@@ -45,7 +47,11 @@ def get_or_create_settings(db) -> "AppSettings":
     if not s:
         s = AppSettings(id=1)
         db.add(s)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:      # dos a la vez la primera vez: vale la que entró antes
+            db.rollback()
+            return db.query(AppSettings).filter(AppSettings.id == 1).one()
         db.refresh(s)
     return s
 

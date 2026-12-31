@@ -302,3 +302,15 @@ def test_herramientas_bien_hechas():
         assert set(h["input_schema"]["required"]) <= set(h["input_schema"]["properties"])
         if h["name"] not in ("buscar_precio", "mirar"):
             assert h["name"] in ia.INSTRUCCIONES, h["name"]
+
+
+def test_agente_de_voz(client, db):
+    assert client.get("/api/v27/asistente").json()["agente"] is None
+    for malo in ("agent_", "otro_2801mb5wbs6x", "agent_x' or 1"):
+        assert client.put("/api/v27/asistente/agente", json={"id": malo}).status_code == 422
+    assert client.put("/api/v27/asistente/agente", json={"id": "agent_prueba1234567890"}).status_code == 200
+    client.post("/api/v27/asistente/hablado", json={"preguntas": 3, "nada": ["alfombra persa"]})
+    d = client.get("/api/v27/asistente").json()
+    assert d["agente"] == "agent_prueba1234567890" and d["preguntas"] == 3 and d["gasto"] == 0 and d["nada"] == ["alfombra persa"]
+    client.put("/api/v27/asistente/agente", json={"id": None})
+    assert client.get("/api/v27/asistente").json()["agente"] is None

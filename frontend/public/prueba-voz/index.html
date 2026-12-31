@@ -1,0 +1,32 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Prueba de la voz</title>
+<!-- Temporal (31/12/2026): comprueba que el agente de voz contesta desde esta dirección, con frases grabadas en vez de micrófono. Datos inventados -->
+<body style="font:16px/1.4 sans-serif;margin:16px"><button id="b" style="font-size:20px;padding:12px 20px">Empezar</button> <button id="c" style="font-size:20px;padding:12px 20px">Empezar por el otro camino</button><pre id="r" style="white-space:pre-wrap"></pre>
+<script src="linea.js"></script><script>
+const R=document.getElementById('r');let t0=0;const di=t=>{R.textContent+=((performance.now()-t0)/1000).toFixed(1).padStart(6)+'  '+t+'\n'};
+const mano=(n,p)=>{const a=JSON.stringify(p||{});let r='Hecho.';
+ if(n==='ver_apuntes')r='Apuntes pendientes (2), ya los ve en la pantalla:\n[11] Traer de Valdedo: Seis placas de Pladur de 13\n[12] Traer de Valdedo: La hormigonera';
+ if(n==='apuntar')r='Apuntado:\n'+p.apuntes.map((x,i)=>'['+(20+i)+'] '+x.lista+': '+x.texto).join('\n');
+ if(n==='buscar_precio')r='«cemento»:\nmorteros.1y61 | Cemento Tudela Veguín · Saco 35 kg | Morteros y cementos | 6,75 € el saco | código 100\nmorteros.243i | Cemento cola blanco · Saco 25 kg | Morteros y cementos | 8,20 € el saco | código 101\n\nAhora enséñalos con ensenar_precio, antes de contestar.';
+ if(n==='ensenar_precio')r=/cantidad/.test(a)?'Enseñado. Dile: Son 135 euros, con IVA.':p.lineas.length>1?'Enseñados 2 en la pantalla, con su precio. Pregúntale cuál, diciendo solo en qué se diferencian.':'Enseñado. Dile: A 6 euros con 75 el saco, con IVA.';
+ if(n==='mirar')r='Turnos:\nmañana (2027-01-01): Melchor festivo; Patricia festivo; Oscar festivo; Andrés festivo';
+ di('   · '+n+' '+a);return r};
+const N=['apuntar','ver_apuntes','cambiar_apuntes','buscar_precio','ensenar_precio','ultima_compra','mirar','ensenar','preparar','guardar','abrir'];
+async function va(tipo){t0=performance.now();R.textContent='';const X=(window.ElevenLabsClient||window.client||window.ElevenLabs||window)[ 'Conversation'];di('herramienta '+(X?'sí':'no: '+Object.keys(window).slice(-6)));
+ const ac=new AudioContext();await ac.resume();const mic=ac.createMediaStreamDestination(),hilo=ac.createGain();hilo.gain.value=.0015;const rb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=rb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const ru=ac.createBufferSource();ru.buffer=rb;ru.loop=true;ru.connect(hilo);hilo.connect(mic);ru.start();
+ navigator.mediaDevices.getUserMedia=async()=>mic.stream.clone();
+ const C={};for(const k of [1,2,3,4,7,5])C[k]=await ac.decodeAudioData(await(await fetch(k+'.mp3')).arrayBuffer());
+ const suena=k=>new Promise(ok=>{const s=ac.createBufferSource();s.buffer=C[k];s.connect(mic);s.onended=ok;s.start()});
+ let modo='',callado=0,fin=0,vivo=true,cola=[1,2,3,4,5],corta=true,toca=false,s;
+ try{s=await X.startSession({agentId:location.hash.slice(1),connectionType:tipo,dynamicVariables:{momento:'jueves, 31 de diciembre de 2026 (2026-12-31), las 12:40',pantalla:'Hoy, la primera pantalla',antes:'Nada, acaba de empezar.'},
+  clientTools:Object.fromEntries(N.map(n=>[n,p=>mano(n,p)])),
+  onConnect:x=>di('conectado '+x.conversationId),
+  onMessage:({source,message})=>di((source==='user'?'OYE    ':'DICE   ')+message),
+  onModeChange:({mode})=>{modo=mode;if(mode==='speaking'){if(fin){di('       (contesta '+((performance.now()-fin)/1000).toFixed(2)+' s después de callarme)');fin=0}}else callado=performance.now()},
+  onInterruption:()=>di('       (cortado)'),onAgentToolResponse:e=>e.tool_name==='end_call'&&di('   · end_call'),
+  onError:(t,c)=>di('ERROR '+t+' '+JSON.stringify(c||'')),onDisconnect:x=>{vivo=false;di('fin: '+JSON.stringify(x))}})}catch(e){di('NO SE PUDO: '+e.name+' '+e.message);return}
+ di('listo');callado=performance.now();const t=setInterval(async()=>{if(!vivo){clearInterval(t);di('ACABADO');return}if(toca||fin)return;
+  if(corta&&cola.length===2&&modo==='speaking'){corta=false;toca=true;await new Promise(r=>setTimeout(r,700));di('YO (encima) 7');await suena(7);toca=false;fin=performance.now();callado=1e15;return}
+  if(modo!=='listening'||performance.now()-callado<1500||!cola.length)return;toca=true;const k=cola.shift();di('YO     '+k);await suena(k);toca=false;fin=performance.now();callado=performance.now()},100);
+ setTimeout(()=>{if(vivo){di('tiempo');s.endSession()}},100000)}
+document.getElementById('b').onclick=()=>va('webrtc');document.getElementById('c').onclick=()=>va('websocket');
+</script></body></html>
