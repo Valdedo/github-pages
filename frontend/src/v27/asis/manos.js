@@ -1,9 +1,9 @@
 // Lo que el asistente puede hacer en la app. La IA elige herramienta y datos; aquí se hace, con la sesión de quien habla, y los precios
 // y las sumas se escriben aquí, nunca los dice ella. Cada mano devuelve: `texto` (lo que se le contesta a la IA), `sigue` (la IA tiene que
 // seguir con eso), `parte` (la tarjeta que se enseña), `dice` (lo que se dice) y `r` (cómo se recuerda en las preguntas siguientes).
-import {S,ir,api,cli,casa,llano,eur,fCorta,fDia,isoDe,nomDe,pl,abre,GENTE} from '../nucleo.js';
+import {S,ir,api,cli,casa,llano,eur,fCorta,fDia,isoDe,nomDe,pl,abre,haz,esAdmin,GENTE} from '../nucleo.js';
 import {DB,buscar,cargarPrecios,deId,entero,pvp,eur3,nomTar,verCuenta,porEl} from '../precios.js';
-import {deEst,tarde} from '../encargos.js';
+import {deEst,tarde,comoGuardar} from '../encargos.js';
 import {porFirmar,porFacturar} from '../albaranes.js';
 import {enCurso,pend,misRecados} from '../cargas.js';
 import {turno,EQUIPO,proximo} from '../turnos.js';
@@ -69,6 +69,16 @@ function cambiar_apuntes({cambios=[],decir}){const C=cambios.map(c=>({...c,id:nA
   const L=C.map(c=>{const o={id:c.id};if('hecho' in c)o.hecho=!!c.hecho;if(limpia(c.texto))o.texto=limpia(c.texto);if(LISTA[c.lista])o.lista=c.lista;if('pide' in c)o.pide=limpia(c.pide)||null;if('dia' in c)o.dia=buenDia(c.dia);if('hora' in c)o.hora=/^\d{1,2}:\d\d$/.test(c.hora||'')?c.hora.padStart(5,'0'):null;if(o.hora&&!o.dia&&!antes.find(a=>a.id===c.id)?.dia)o.dia=isoDe(0);return o});
   cambiaYa(L);return{texto:'Hecho.',dice:corto(decir,'Hecho.'),parte:{k:'cambiado',ids:C.map(c=>c.id),antes},r:`Cambié los apuntes ${antes.map(a=>`[${a.id}] ${a.texto}`).join('; ')}`}}
 
+/* ── La tienda: lo que falta y los recados ── Se guarda al momento. Lo que ya estaba apuntado no se repite, y lo que no se pudo guardar se queda en la tarjeta */
+const mayus=t=>t?t[0].toUpperCase()+t.slice(1):t,PARA=['andres','patricia','oscar','melchor','tienda'];
+export async function guardaDejado(I){for(const i of I){if(i.v||i.ya)continue;const g=comoGuardar(i.d);i.v=await haz({api:g.api,toca:g.toca})||null;if(!i.v)break}return I}
+async function dejar({apuntes=[],decir}){const L=apuntes.filter(a=>limpia(a.texto)).slice(0,20).map(a=>{const rec=a.tipo==='recado';return{d:{tipo:rec?'recado':'falta',que:mayus(limpia(a.texto)).slice(0,300),cli:'',tel:'',prov:rec?'':limpia(a.proveedor),para:rec?(a.para==='yo'?'':PARA.includes(a.para)?a.para:'andres'):''}}});
+  if(!L.length)return{sigue:true,texto:'No venía nada que apuntar.'};
+  for(const i of L)if(i.d.tipo==='falta'&&S.faltas.some(f=>llano(f.que)===llano(i.d.que)))i.ya=true;
+  await guardaDejado(L);const mal=L.some(i=>!i.v&&!i.ya),F=L.filter(i=>i.d.tipo==='falta'),R=L.filter(i=>i.d.tipo==='recado');
+  const si=mal?'No se ha podido guardar. Lo tienes ahí para probar otra vez.':L.every(i=>i.ya)?'Ya estaba apuntado.':F.length&&!R.length?'Apuntado. Se lo digo a Andrés.':R.length&&!F.length?R.every(i=>!i.d.para)?'Apuntado.':'Recado dejado.':'Apuntado todo.';
+  return{texto:mal?'No se ha podido guardar.':'Guardado.',dice:mal||L.some(i=>i.ya)?si:corto(decir,si),parte:{k:'dejado',I:L},r:`${mal?'No pude apuntar':'Apunté'}: ${L.map(i=>`${i.d.tipo==='falta'?'falta':'recado para '+(i.d.para?nomDe(i.d.para):'sí mismo')}, ${i.d.que}`).join('; ')}`}}
+
 /* ── Lo demás de la app ── */
 const quien=x=>cli(x.cli).n,hechoEnc=x=>`${x.id} | ${x.tipo==='pedido'?'pedido':'reparación'} de ${quien(x)}: ${x.que}${x.averia?' ('+x.averia+')':''} | ${deEst[x.est](x)}${x.est==='pedir'?`, falta ${x.tipo==='pedido'?'pedirlo a '+x.prov:'llevarla al taller'}`:x.est==='llegado'?', falta avisar al cliente':x.est==='avisado'?', falta que venga a por ello':''}`;
 const TOPE=15,lista=(t,L,f)=>`${t}: ${L.length?`${L.length}\n${L.slice(0,TOPE).map(f).join('\n')}${L.length>TOPE?`\n(y ${L.length-TOPE} más)`:''}`:'nada'}`;
@@ -81,7 +91,7 @@ const VER={
   cargas:q=>lista(q?'Cargas':'Cargas en curso',(q?S.cargas:enCurso()).filter(c=>vale(q,c.nom,...c.ent.map(e=>quien(e)+' '+e.obra+' '+e.num))),cargaDe),
   clientes:q=>lista('Clientes',S.clientes.filter(c=>vale(q,c.n,c.tel)),c=>`cli-${c.id} | ${c.n} | ${c.tel?'tel. '+c.tel:'sin teléfono'} | ${S.encargos.filter(x=>x.cli===c.id&&x.est!=='entregado').length} encargos abiertos, ${porFirmar().filter(x=>x.cli===c.id).length} albaranes sin firmar, ${porFacturar().filter(x=>x.cli===c.id).length} por facturar, ${S.patatas.filter(x=>x.cli===c.id&&x.lin.some(l=>!l.llevado_at)).length} de patatas`),
   patatas:q=>lista('Patatas de siembra',S.patatas.filter(x=>q?vale(q,quien(x),...x.lin.map(l=>l.variedad)):x.lin.some(l=>!l.llevado_at)),x=>`pat-${x.id} | ${quien(x)}: ${x.lin.map(l=>`${l.sacos} de ${l.variedad}${l.llevado_at?l.cobrado?' (llevados y cobrados)':' (llevados, sin pagar)':''}`).join(', ')}`),
-  faltas:q=>lista('Faltan en la tienda',S.faltas.filter(x=>vale(q,x.que,x.prov)),x=>`falta-${x.id} | ${x.que} | ${x.prov}`),
+  faltas:q=>lista('Faltan en la tienda',S.faltas.filter(x=>vale(q,x.que,x.prov)),x=>`falta-${x.id} | ${x.que} | ${x.prov} | lo dijo ${nomDe(x.de)}, ${fCorta(x.dia)}`),
   recados:q=>lista('Recados que le han dejado otros',misRecados().filter(x=>vale(q,x.txt)),x=>`rec-${x.id} | ${x.txt} | de ${nomDe(x.de)}, ${fCorta(x.dia)}`),
   compras:q=>lista(q?'Albaranes de compra':'Albaranes de compra por colocar',S.compras.filter(x=>q?vale(q,x.prov,x.num):x.est==='colocar'),x=>`doc-${x.id} | ${x.prov||'sin proveedor'} ${x.num} | ${fCorta(x.dia)} | ${pl(x.n||0,'artículo')} | ${x.est==='colocar'?'por colocar':'colocado'}`),
   turnos:q=>{if(!S.rot)return'Turnos: no se han podido leer.';q=buenDia(q)||q;const n=/^\d{4}-\d\d-\d\d$/.test(q)?dias(q):0,D=/^\d{4}/.test(q)?[n]:[0,1,2,3,4,5,6];const G=EQUIPO().filter(k=>/^\d{4}/.test(q)||!q||casa(GENTE[k]?.n||k,q)),L=G.length?G:EQUIPO();
@@ -102,4 +112,7 @@ const VA={compras:'compras',cierre:'cierre',cuenta:null};
 function abrir({pantalla,ref}){const d=ref&&deRef(ref);const va=()=>{if(d){if(d.k==='enc')return ir('encargo-'+d.x.id);if(d.k==='alb')return ir('albaran-'+d.x.id);if(d.k==='cli')return ir('cliente-'+d.x.id);if(d.k==='carga')return ir('carga-'+d.x.id);if(d.k==='doc')return abre('/documento/'+d.x.id);if(d.k==='fac')return ir('vencimientos')}if(pantalla==='cuenta')return verCuenta();ir(VA[pantalla]||pantalla||'hoy')};
   return{texto:'Abierto.',dice:'',va,r:`Abrí ${ref||pantalla}`}}
 export {verFac,tarde};
-export const MANOS={apuntar,ver_apuntes,cambiar_apuntes,buscar_precio,ensenar_precio,ultima_compra,mirar,ensenar,preparar,abrir};
+/* En la tienda suele haber un cliente delante: el coste se ve en la tarjeta, pero ni se dice ni se escribe en la respuesta */
+export const sinCoste=t=>{const m=/^(La (?:última|más reciente), .*?): /.exec(t||'');return m?m[1].replace(/\.$/,'')+'. El coste lo tienes en la tarjeta.':/€/.test(t||'')?[...t.split(/(?<=\.) (?=[A-ZÁÉÍÓÚ])/).filter(s=>!/€/.test(s)),'El coste lo tienes en la tarjeta.'].join(' '):t};
+const suyo=f=>p=>esAdmin()?f(p):{sigue:true,texto:'Eso no existe.'};
+export const MANOS={apuntar:p=>esAdmin()?apuntar(p):dejar(p),ver_apuntes:suyo(ver_apuntes),cambiar_apuntes:suyo(cambiar_apuntes),buscar_precio,ensenar_precio,ultima_compra:async p=>{const o=await ultima_compra(p);return esAdmin()?o:{...o,dice:sinCoste(o.dice)}},mirar,ensenar,preparar,abrir};

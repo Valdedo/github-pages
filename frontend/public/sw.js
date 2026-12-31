@@ -193,7 +193,7 @@ self.addEventListener('push', e => {
     icon: '/brand/icon-192.png',
     badge: '/brand/badge-96.png',
     tag: d.tag || undefined,
-    renotify: !!d.tag,
+    renotify: !!d.tag && !d.callado,
     data: { url: d.url || '/' },
     lang: 'es',
   }));

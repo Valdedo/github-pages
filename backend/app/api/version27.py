@@ -4,7 +4,7 @@ Cada ruta dice quién puede (`_solo`): Andrés, todo; la tienda, todo menos los 
 Manolo, ver los vencimientos. (Lo que pueden pedir Melchor y Manolo se filtra antes en `main.py`.)
 
 - `lanzamiento`: desde qué día la ve cada uno (`DESDE`) y a quién se la adelanta o se la quita Andrés.
-- `notas`: lo que se acaba en la tienda («faltas») y los recados, cada uno los suyos.
+- `notas`: lo que se acaba en la tienda («faltas») y los recados, cada uno los suyos. Lo que falta le suena a Andrés.
 - `album`: las pegatinas que le han salido a cada uno.
 - `papelera`: pedidos, reparaciones y patatas borrados en los últimos 30 días.
 - `contactos`: móvil y correo de cada cliente de los albaranes, de una vez.
@@ -140,7 +140,23 @@ def nueva_nota(d: NotaIn, request: Request, db: Session = Depends(get_db)):
         quien = "la tienda" if de in (None, "tienda") else acc.PERSONAS[de][1]
         push_service.avisar((lambda s: s.rol in ("tienda", "admin") and (s.persona or "tienda") != de) if para == "tienda" else push_service.a_persona(para),
                             f"Recado de {quien}", n.texto, "/", f"recado-{n.id}")
+    if n.tipo == "falta" and de not in (None, "andres"):
+        _falta_a_andres(db)
     return _nota(n)
+
+
+def _falta_a_andres(db: Session) -> None:
+    """Lo que falta le sale a Andrés (31/12/2026: «que eso me salga a mí»). Un solo aviso con todo lo de hoy: si apuntan varias seguidas, se
+    cambia el que hay sin volver a sonar."""
+    desde = datetime.utcnow() - timedelta(hours=12)
+    L = (db.query(NotaTienda).filter(NotaTienda.tipo == "falta", NotaTienda.hecho_at.is_(None), NotaTienda.created_at >= desde, NotaTienda.de.isnot(None), NotaTienda.de != "andres")
+         .order_by(NotaTienda.id.desc()).all())
+    if not L:
+        return
+    quien = {n.de for n in L}
+    nombre = lambda p: "La tienda" if p == "tienda" else acc.PERSONAS[p][1] if p in acc.PERSONAS else "Alguien"  # noqa: E731
+    t = "; ".join(n.texto if len(quien) == 1 else f"{n.texto} ({nombre(n.de)})" for n in L[:4]) + (f" y {len(L) - 4} más" if len(L) > 4 else "")
+    push_service.avisar(push_service.a_persona("andres"), f"{nombre(L[0].de)}: falta en la tienda" if len(quien) == 1 else f"Faltan {len(L)} cosas en la tienda", t, "/#faltas", "faltas", callado=True)
 
 
 @router.put("/notas/{nid}", dependencies=[_solo("admin", "tienda", "reparto")])

@@ -895,8 +895,9 @@ Andrés: «prepara el lanzamiento para todos los usuarios, cada uno con sus cara
     confirma, firma, «No está», llama y «Cómo llegar». La copia, por WhatsApp o correo, o «se la da la tienda» (queda «Sin copia»). Sin importes.
   - **Manolo**: Precios (sin piensos; con coste) y Vencimientos, solo mirar. No le sale lo de «Para revisar».
   - El álbum y los sobres, solo Andrés y la tienda; las animaciones, todos.
-- **La presentación** (`hola.js`, `cada-uno.css`): una vez por persona y aparato (`cf27hola`), después de la animación de abrir. Cuatro láminas la tienda, tres Melchor, dos Manolo y dos la tableta del
-  mostrador. A Andrés no le sale sola. Se repite desde Más. Si cambia el nombre de un apartado, cambiarlo ahí.
+- **La presentación la cuenta Javi** (`hola.js`, `cada-uno.css`; Andrés, 31/12/2026, 21:06): una vez por persona y aparato (`cf27hola`), después de la animación de abrir. Él en un bocadillo, con las letras saliendo (por escrito,
+  no en alto), y delante la tarjeta. Cinco láminas la tienda (hola, dónde está cada cosa, lo nuevo, su botón y qué pedirle), tres Melchor, dos Manolo y dos la tableta. Melchor, Manolo y la tableta no tienen a Javi: ahí solo
+  presenta, sin prometer que se le pueda preguntar. A Andrés no le sale sola; ve la de cada uno en «Quién tiene la 2027». Si cambia el nombre de un apartado, cambiarlo ahí.
 - **Recados para otros**: en Apuntar, «Para quién» (uno mismo, otro o la tienda); les suena el móvil si tienen los avisos. Cada uno ve los suyos; en los aparatos compartidos salen también los de Patricia y Oscar.
 - **Sin cobertura (Melchor)**: `datos.js` pone encima de lo del servidor lo marcado en la cola (antes, al marcar sin red, la marca se borraba a los segundos) y el service worker guarda los recados, el logotipo y la letra.
 - Si alguien entra con otro código sin cerrar la página, se recarga (`AccessGate`): los datos y las pantallas son de cada uno.
@@ -997,7 +998,7 @@ nuevo en todos los apartados». Es otra interfaz completa sobre **los mismos dat
   vencimientos; con los códigos de Patricia, la tienda, Melchor y Manolo sigue la de siempre. **Sin probar**: la tableta de firma Topaz, la impresora, el
   iPhone y la tableta de la tienda.
 
-## Asistente y «Mis apuntes» (31/12/2026, «En pruebas»: solo con el código de Andrés)
+## Asistente y «Mis apuntes» (31/12/2026)
 Andrés: «ahora uso el WhatsApp para anotar las cosas, tengo un grupo conmigo mismo… quiero decírselas al asistente, que las guarde, y que cuando le pregunte qué tenía que traer me lo diga y me lo
 enseñe». Y: «es algo mío personal, solo verlo yo», distinto de las faltas y los recados de la tienda. Plan y decisiones en `claude/asistente-plan.md` (proyecto); diseño, forma A «De cristal».
 - **Se llama Javi (31/12/2026)**. El icono de antes (el tejado con las rayas de la voz) Andrés lo veía «muy frío» y quería «algo de personalidad». Es un personaje: profesor de historia que a veces echa una mano en la tienda. Su cara está en
@@ -1007,7 +1008,14 @@ enseñe». Y: «es algo mío personal, solo verlo yo», distinto de las faltas y
   nada, un bocadillo (`Bocadillo` en `asis.js`, `.as-bo`): las letras van saliendo y él mueve la boca; se quita solo. **Una sola por cada vez que se abre la app** (Andrés, 15:40; volver a ella tras 10 min tapada también cuenta; pidió 30 s, son 20 porque muchos móviles apagan la pantalla a los 30), sin repetir hasta decirlas todas (`cf27javi`). Al tocarlo se abre la
   conversación con «Cuéntame más». No sale con otra cosa encima, escribiendo ni con el salvapantallas. Se quita por aparato en Más → Javi. Prueba: `/?javi=3`. Las frases, 100, en `asis/sabias.js`: de Boal, Villayón y la zona, de lo que hay
   en la tienda, de clase y 21 con su día. **Solo datos seguros** (cuáles se miraron y dónde, y cuáles no, en `claude/javi-lecciones.md` del proyecto); hasta 170 letras y la gracia al final.
-- **Los apuntes son de una persona y de nadie más**: tabla `apuntes` (no `notas_tienda`), `GET/POST/PUT /api/v27/apuntes`, filtrados por `persona` y, además, solo admin (`router` de `api/asistente.py`). No
+- **Para quién (31/12/2026, 21:06)**: Andrés, Patricia, Oscar y el código de la tienda (`conAsistente`). Melchor, Manolo y el modo tableta, no. Hay **dos Javis**: el de Andrés, con sus apuntes, y el de la tienda, que en vez de
+  apuntes tiene **lo que falta** y los **recados** (`INSTRUCCIONES_TIENDA` y `HERRAMIENTAS_TIENDA`; lo común sale de las de Andrés con `_trozo`). `_quien` dice cuál toca. En la app, `esAdmin()` en `asis.js` y `manos.js` (`dejar`).
+  La tienda no ve ni apuntes, ni vencimientos, ni el gasto, y el coste no se dice en alto (`sinCoste`): puede haber un cliente delante. Andrés se lo quita a uno en «Quién tiene la 2027» (`app_settings.asistente_sin`).
+- **Lo que dicen los demás le llega a Andrés**: las faltas se guardan al momento (con Deshacer; las repetidas no) y le suena el móvil **un solo aviso** con todo lo del día (`_falta_a_andres`; `callado`: cambia sin volver a
+  sonar). Al abrir Hoy, Javi se lo dice en el bocadillo antes que cualquier lección (`loNuevo`, `cf27dicho`, una vez por aparato); al tocarlo salen, con quién lo dijo. También en Faltas y si pregunta «¿qué me han dicho?».
+- **A las pacas de paja (31/12/2026, 21:14; Andrés: «si no le haces mucho caso… que diga que se va a dormir a las pacas de paja»)**: a los 45 s sin tocar nada (`SUEÑO` en `javi.js`), en Hoy lo dice una vez por apertura y se
+  duerme encima (`pacas`); en la ventana de escribir, igual; hablando, a los 27 s la app le manda «(silencio)», él lo dice en alto, cuelga y se queda dormido hasta que se le toca. Las frases, en `sabias.js`.
+- **Los apuntes son de una persona y de nadie más**: tabla `apuntes` (no `notas_tienda`), `GET/POST/PUT /api/v27/apuntes`, filtrados por `persona` y, además, solo admin (`ANDRES` en cada una de sus rutas de `api/asistente.py`). No
   salen con otro código, ni los pide la app (`LO_SUYO` en `estado.js`). Listas: `traer` (de Valdedo a Boal), `llevar` (de Boal a Valdedo), `hacer`; con quién lo pide, día y hora. Van en la copia
   diaria de la base de datos al Drive de casafonsomc, como todo lo demás. Lo que Andrés se apunta a sí mismo en «Apuntar» también va aquí.
 - **En la app** (`frontend/src/v27/asis/`): `apuntes.js` (cuaderno, `#apuntes`, y `EnHoy`: cinco como mucho, encima de Pendiente), `asis.js` (botón, conversación, tarjetas, gestos), `manos.js` (lo que puede hacer),
@@ -1025,10 +1033,12 @@ enseñe». Y: «es algo mío personal, solo verlo yo», distinto de las faltas y
   tejado. «Nada más, gracias» la termina; 45 s sin hablar o con la app tapada, se pausa. Va por WebRTC y, si la red no lo deja pasar en 7 s, por WebSocket.
   - **Lo que hace en la app sigue haciéndose aquí** (`manoVoz` en `asis.js`, con las mismas `MANOS`): los precios y las cuentas se los da la app («Dile solo: …»). Las 11 herramientas del agente («client», con respuesta) se llaman igual que
     `HERRAMIENTAS`; si se cambia una, hay que cambiarla también en ElevenLabs.
-  - **Sus instrucciones están en `tools/asistente-voz.md`**, que es una copia: las que valen son las del agente. Al cambiarlas, cambiar las dos y volver a pasar sus cuatro pruebas de ElevenLabs («Día normal…», «Cosas raras…», «Breve…» y «Mirar…»), leyendo lo que dice, no solo si pasan.
+  - **La tienda tiene su versión: la rama «Tienda» del mismo agente** (`RAMA_TIENDA`), con su texto y sus herramientas. Se entra poniendo `branch_id` **en la dirección** (`quien` en `agente.js`): el `branchId` de la librería no vale sin clave,
+    contestaba la de Andrés. Lo que se cambie en la principal no pasa solo a la rama. Tope: 4 conversaciones a la vez y 150 al día, entre todos, en el plan de Andrés.
+  - **Sus instrucciones están en `tools/asistente-voz.md`** (Andrés) y `tools/asistente-voz-tienda.md`, que son copias: las que valen son las del agente. Al cambiarlas, cambiar las dos y volver a pasar sus pruebas de ElevenLabs («Día normal…», «Cosas raras…», «Breve…», «Mirar…» y «Silencio…»; en la rama, las dos «Tienda: …» y «Silencio…»), leyendo lo que dice, no solo si pasan.
     Modelo Haiku 5.5 sin pensar, voz **«Javi bueno»**, clonada por Andrés en su cuenta y la definitiva (31/12/2026, 16:06; las dos «Javi» eran pruebas y «Andres» es la de los anuncios), oído con las palabras de la casa, no guarda el audio y borra lo escrito a los 7 días.
-  - **Sin claves**: el agente solo deja entrar desde la dirección de la app (y `localhost:3000`), con un tope de 80 conversaciones al día. Su número **no va en el repo** (es público y gastaría de su plan): está en
-    `app_settings.voz_agente`, se pone tocando una vez `/#hablar-agent_…` con el código de Andrés, y el servidor solo se lo da a él. **El micro sale siempre**; si aún no está puesto, al tocarlo se pega ahí el enlace (`falta` en `asis.js`): en el iPhone un enlace abre Safari, que no
+  - **Sin claves**: el agente solo deja entrar desde la dirección de la app (y `localhost:3000`), con su tope de conversaciones al día. Su número **no va en el repo** (es público y gastaría de su plan): está en
+    `app_settings.voz_agente`, se pone tocando una vez `/#hablar-agent_…` con el código de Andrés, y el servidor se lo da a él y, con su versión, a la tienda. **El micro sale siempre**; si aún no está puesto, al tocarlo se pega ahí el enlace (`falta` en `asis.js`): en el iPhone un enlace abre Safari, que no
     comparte la sesión con la app instalada, y Andrés creyó que la app no se había actualizado (31/12/2026). El gasto va en su plan de ElevenLabs, no en el tope del mes.
 - **Que hable lo mínimo (31/12/2026, 15:40; Andrés: «si no, se pone a hablar y no calla»)**: «Anotado», «Hecho», «Guardado», solo el total o solo la duda; lo demás se ve en la tarjeta. Vale para lo hablado y lo escrito
   (`INSTRUCCIONES`). Como la IA tiende a repetir, cada respuesta de `manoVoz` acaba diciéndole qué decir, y en lo escrito `corto()` (`manos.js`) solo deja pasar frases muy cortas o una duda. En una cuenta, nunca dos opciones de lo mismo.

@@ -1,7 +1,7 @@
 // La versión 2027: el marco (menú, hojas, avisos), qué pantalla toca según la dirección y cuándo se ponen al día los datos.
 // Las pantallas de siempre que se siguen usando (recibir mercancía, márgenes) entran por `antes`, ya vestidas (`antes.css`).
 import { useLocation } from 'react-router-dom';
-import { html, S, U, useEffect, useState, ruta, ir, cambia, cierra, quitaAviso, finMomento, Ico, Logo, Av, Cab, yo, trae, rol, enTienda, esManolo, esMelchor } from './nucleo.js';
+import { html, S, U, useEffect, useState, ruta, ir, cambia, cierra, quitaAviso, finMomento, Ico, Logo, Av, Cab, yo, trae, rol, enTienda, esAdmin, esManolo, esMelchor } from './nucleo.js';
 import { haceDe, verTramo, reponCola } from './estado.js';
 import { Precios, Tarifa, Familia, PrecioPag, Etiquetas, Bolsa, Camara, cargarPrecios, idDe } from './precios.js';
 import { Encargos, Encargo, Patatas, Faltas, Apuntar, cuentas } from './encargos.js';
@@ -75,7 +75,7 @@ function usaDatos() {
     trae().then(precios);
     const hoy = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!esManolo()) { verTramo(tramo(iso(hoy))); verTramo(tramo(iso(new Date(hoy.getTime() + 45 * 864e5)))); }
     const alVolver = () => { if (!document.hidden && haceDe() > 25000) { trae(); precios(); } };
-    const mira = async () => { if (document.hidden) return; precios(); if (haceDe() > 6 * 60000) return trae(); if (esManolo()) return; if (esMelchor()) return trae('cargas', 'notas'); try { const m = JSON.stringify((await getDashboardStats()).data); if (firma && m !== firma) trae(); firma = m; } catch { /* sin red */ } };
+    const mira = async () => { if (document.hidden) return; precios(); if (haceDe() > 6 * 60000) return trae(); if (esManolo()) return; if (esMelchor()) return trae('cargas', 'notas'); trae('notas'); /* los recados y lo que falta no salen en esas cuentas */ try { const m = JSON.stringify((await getDashboardStats()).data); if (firma && m !== firma) trae(); firma = m; } catch { /* sin red */ } };
     const t = setInterval(mira, 60000), cola = () => trae('firmas', 'cargas');
     /* Algo guardado (o enviado) sin cobertura: se ve al momento */
     const enCola = () => reponCola(), conRed = () => { trae(); precios(); };
@@ -120,7 +120,7 @@ export function App27({ antes }) {
   useEffect(() => { document.querySelectorAll('.a27 .pes .on').forEach(e => { const p = e.parentNode; p.scrollLeft = e.offsetLeft - p.offsetLeft - 20; }); });
   useEffect(() => { addEventListener('scroll', desliza, { passive: true }); return () => { removeEventListener('scroll', desliza); encoge(false); }; }, []);
   useEffect(() => vigila(), []);
-  useEffect(() => { if (conAsistente()) return vigilaApuntes(); }, []);
+  useEffect(() => { if (esAdmin()) return vigilaApuntes(); }, []);
   useEffect(() => { if (enTienda()) repasa(cosas); });
   const M = menu(), pf = enTienda() ? porFirmar().length : 0; useEffect(() => { document.title = pf > 0 ? `(${pf}) Casa Fonso` : 'Casa Fonso'; }, [pf]);
   let [s, ...q] = r.split('-'); if (vieja) s = vieja[1]; else if (!puede(s)) { s = casa(); q = []; }

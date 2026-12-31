@@ -1,8 +1,9 @@
-"""El asistente (enero de 2027, solo Andrés) y sus apuntes personales.
+"""El asistente (Andrés y, desde el 2 de enero de 2027, también la tienda) y los apuntes personales de Andrés.
 
 - `/api/v27/apuntes`: el cuaderno de cada uno. Van por persona y el servidor no se los da a nadie más, ni con el código de la tienda.
-- `/api/v27/asistente`: puente con la IA. Una llamada por vuelta; las herramientas las ejecuta el aparato y vuelve con el resultado.
+- `/api/v27/asistente`: puente con la IA. Cada uno con lo suyo: la tienda no recibe nada de los apuntes (`_quien`). Una llamada por vuelta; las herramientas las ejecuta el aparato y vuelve con el resultado.
 - `/api/v27/asistente/voz`: lo grabado, en texto; `/habla`: el texto, dicho; `/voces`: elegir la voz (si hay `VOZ_CLAVE`).
+- `/api/v27/asistente/quien`: Andrés se lo quita o se lo pone a cada uno.
 - `/api/v27/asistente/agente`: qué agente de voz de ElevenLabs contesta al hablar; `/hablado`: cuánto se le preguntó hablando.
 - `arrancar_recordatorios`: los apuntes con hora avisan a su hora; los que solo tienen día, a las 8 de la mañana, todos juntos.
 """
@@ -19,18 +20,19 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.api.version27 import ANDRES, _persona
+from app.api.version27 import ANDRES, TIENDA, _persona, _rol
 from app.config import settings
 from app.database import get_db
 from app.models.app_settings import get_or_create_settings
 from app.models.asistente import Apunte, AsistenteUso
+from app.models.version27 import NotaTienda
 from app.services import asistente_service as ia
 from app.services import push_service
 from app.services import voz_service as oido
 
 logger = logging.getLogger(__name__)
 TZ = ZoneInfo("Europe/Madrid")
-router = APIRouter(prefix="/api/v27", tags=["asistente"], dependencies=[ANDRES])   # para otro: quitar esto y dejar el filtro por persona
+router = APIRouter(prefix="/api/v27", tags=["asistente"], dependencies=[TIENDA])   # lo que es solo de Andrés lo dice cada ruta
 MAX_ABIERTOS = 400
 POR_LA_MANANA = 8
 
@@ -103,13 +105,13 @@ def _hechos(db: Session, yo: str, dias: int, n: int) -> list:
             .order_by(Apunte.hecho_at.desc()).limit(n).all())
 
 
-@router.get("/apuntes")
+@router.get("/apuntes", dependencies=[ANDRES])
 def apuntes(request: Request, db: Session = Depends(get_db)):
     yo = _yo(request)
     return {"abiertos": [_a(x) for x in _abiertos(db, yo)], "hechos": [_a(x) for x in _hechos(db, yo, 60, 100)]}
 
 
-@router.post("/apuntes")
+@router.post("/apuntes", dependencies=[ANDRES])
 def apuntar(d: ApuntesIn, request: Request, db: Session = Depends(get_db)):
     """Guarda apuntes. Con `clave`, mandarlo dos veces (sin cobertura) no lo repite: devuelve el que había."""
     yo, o = _yo(request), []
@@ -126,7 +128,7 @@ def apuntar(d: ApuntesIn, request: Request, db: Session = Depends(get_db)):
     return [_a(x) for x in o]
 
 
-@router.put("/apuntes")
+@router.put("/apuntes", dependencies=[ANDRES])
 def cambiar(d: CambiosIn, request: Request, db: Session = Depends(get_db)):
     """Cambia varios de una vez; solo lo que venga puesto. Vacío en `pide`, `dia` u `hora` lo quita."""
     yo, o = _yo(request), []
@@ -160,7 +162,7 @@ def cambiar(d: CambiosIn, request: Request, db: Session = Depends(get_db)):
     return [_a(x) for x in o]
 
 
-@router.delete("/apuntes/{aid}")
+@router.delete("/apuntes/{aid}", dependencies=[ANDRES])
 def quitar(aid: int, request: Request, db: Session = Depends(get_db)):
     x = db.get(Apunte, aid)
     if x and x.persona == _yo(request):
@@ -201,29 +203,78 @@ def _gastado(db: Session) -> float:
     return db.query(func.coalesce(func.sum(AsistenteUso.coste), 0.0)).filter(AsistenteUso.at >= h).scalar() or 0.0
 
 
+CON_JAVI = ("patricia", "oscar", "tienda")
+
+
+def _sin(db: Session) -> list:
+    """A quién se lo ha quitado Andrés."""
+    return [p for p in (get_or_create_settings(db).asistente_sin or "").split(",") if p]
+
+
+def _quien(request: Request, db: Session) -> Optional[str]:
+    """Quién de la tienda pregunta (None: Andrés). Con el código compartido, «tienda»."""
+    if _rol(request) == "admin":
+        return None
+    p = _persona(request)
+    p = p if p in CON_JAVI else "tienda"
+    if p in _sin(db):
+        raise HTTPException(403, "Javi está quitado en este código")
+    return p
+
+
+def _dejado(db: Session) -> list:
+    """Lo que Andrés tiene sin atender de los demás: lo que falta en la tienda y sus recados."""
+    return (db.query(NotaTienda).filter(NotaTienda.hecho_at.is_(None), NotaTienda.de.isnot(None), NotaTienda.de != "andres",
+                                        (NotaTienda.tipo == "falta") | (NotaTienda.para == "andres")).order_by(NotaTienda.id.desc()).limit(60).all())
+
+
 @router.get("/asistente")
-def estado(db: Session = Depends(get_db)):
-    """Qué está puesto y qué se lleva gastado este mes."""
+def estado(request: Request, db: Session = Depends(get_db)):
+    """Qué está puesto y, para Andrés, qué se lleva gastado este mes."""
+    if _rol(request) != "admin":
+        p = _persona(request) or "tienda"
+        rama = ia.RAMA_TIENDA                         # sin la suya, nada de hablar: la otra es la de Andrés
+        return {"ia": bool(settings.anthropic_api_key), "puesto": p not in _sin(db), "agente": get_or_create_settings(db).voz_agente if rama else None, "rama": rama or None}
     h = datetime.now(TZ).replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
     n = db.query(func.coalesce(func.sum(AsistenteUso.pregunta), 0)).filter(AsistenteUso.at >= h).scalar() or 0
     nada = [x.nada for x in db.query(AsistenteUso).filter(AsistenteUso.nada.isnot(None)).order_by(AsistenteUso.id.desc()).limit(60).all()]
     s = get_or_create_settings(db)
     return {"ia": bool(settings.anthropic_api_key), "agente": s.voz_agente, "voz": oido.oye(), "habla": oido.habla(), "voz_nombre": s.voz_nombre, "preguntas": int(n), "gasto": round(_gastado(db), 4),
-            "tope": settings.asistente_tope, "nada": list(dict.fromkeys(t for x in nada for t in x.split(" | ")))[:20]}
+            "tope": settings.asistente_tope, "sin": _sin(db), "nada": list(dict.fromkeys(t for x in nada for t in x.split(" | ")))[:20]}
+
+
+class Quien(BaseModel):
+    persona: Literal["patricia", "oscar", "tienda"]
+    puesto: bool
+
+
+@router.put("/asistente/quien", dependencies=[ANDRES])
+def poner_a(d: Quien, db: Session = Depends(get_db)):
+    L = [p for p in _sin(db) if p != d.persona] + ([] if d.puesto else [d.persona])
+    get_or_create_settings(db).asistente_sin = ",".join(L) or None
+    db.commit()
+    return {"sin": L}
 
 
 def _con_saldo(db: Session):
     if _gastado(db) >= settings.asistente_tope:
-        raise HTTPException(429, f"El asistente ha llegado a su tope de este mes ({settings.asistente_tope:g} $). Los apuntes se pueden seguir poniendo a mano.")
+        raise HTTPException(429, f"El asistente ha llegado a su tope de este mes ({settings.asistente_tope:g} $). Lo demás de la app sigue igual.")
 
 
 @router.post("/asistente")
 async def preguntar(d: Pregunta, request: Request, db: Session = Depends(get_db)):
-    yo = _yo(request)
+    q = _quien(request, db)
+    yo = q or _yo(request)
     _con_saldo(db)
-    situacion = d.situacion if d.vueltas and d.situacion else ia.contexto(datetime.now(TZ), _abiertos(db, yo), _hechos(db, yo, 14, 30), " ".join(d.pantalla.split()), d.hablando)
+    ahora, pantalla = datetime.now(TZ), " ".join(d.pantalla.split())
+    if d.vueltas and d.situacion:
+        situacion = d.situacion
+    elif q:
+        situacion = ia.contexto(ahora, [], [], pantalla, d.hablando, quien=ia.QUIEN[q])
+    else:
+        situacion = ia.contexto(ahora, _abiertos(db, yo), _hechos(db, yo, 14, 30), pantalla, d.hablando, dejado=_dejado(db))
     try:
-        r = await ia.preguntar([h.model_dump() for h in d.historial], situacion, d.pregunta.strip(), [v.model_dump() for v in d.vueltas], d.modelo)
+        r = await ia.preguntar([h.model_dump() for h in d.historial], situacion, d.pregunta.strip(), [v.model_dump() for v in d.vueltas], d.modelo, tienda=bool(q))
     except ia.IAError as e:
         raise HTTPException(503, str(e))
     for i, (modelo, uso) in enumerate(r["usos"]):
@@ -238,7 +289,7 @@ class Agente(BaseModel):
     id: Optional[str] = Field(default=None, pattern=r"^agent_[a-z0-9]{10,60}$")
 
 
-@router.put("/asistente/agente")
+@router.put("/asistente/agente", dependencies=[ANDRES])
 def poner_agente(d: Agente, db: Session = Depends(get_db)):
     """El agente de voz con el que se habla. No es una clave, pero gasta del plan de Andrés: por eso no va en el código (es público)."""
     get_or_create_settings(db).voz_agente = d.id
@@ -254,12 +305,12 @@ class Hablado(BaseModel):
 @router.post("/asistente/hablado")
 def hablado(d: Hablado, request: Request, db: Session = Depends(get_db)):
     """Al acabar de hablar: cuántas preguntas fueron y lo que buscó y no está. El gasto va en ElevenLabs, no aquí."""
-    db.add(AsistenteUso(persona=_yo(request), modelo="agente", pregunta=d.preguntas, coste=0.0, nada=" | ".join(t.strip()[:60] for t in d.nada if t.strip())[:300] or None))
+    db.add(AsistenteUso(persona=_quien(request, db) or _yo(request), modelo="agente", pregunta=d.preguntas, coste=0.0, nada=" | ".join(t.strip()[:60] for t in d.nada if t.strip())[:300] or None))
     db.commit()
     return {"ok": True}
 
 
-@router.post("/asistente/voz")
+@router.post("/asistente/voz", dependencies=[ANDRES])
 async def voz(request: Request, audio: UploadFile = File(...), db: Session = Depends(get_db)):
     datos = await audio.read(12 * 1024 * 1024 + 1)
     if len(datos) > 12 * 1024 * 1024:
@@ -280,7 +331,7 @@ class Dilo(BaseModel):
     texto: str = Field(min_length=1, max_length=oido.MAX_LETRAS)
 
 
-@router.post("/asistente/habla")
+@router.post("/asistente/habla", dependencies=[ANDRES])
 async def habla(d: Dilo, request: Request, db: Session = Depends(get_db)):
     """El texto, dicho con la voz elegida (MP3)."""
     if not oido.habla():
@@ -297,7 +348,7 @@ async def habla(d: Dilo, request: Request, db: Session = Depends(get_db)):
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
-@router.get("/asistente/voces")
+@router.get("/asistente/voces", dependencies=[ANDRES])
 async def voces(db: Session = Depends(get_db)):
     if not oido.habla():
         raise HTTPException(404, "La voz todavía no está puesta")
@@ -316,7 +367,7 @@ class Voz(BaseModel):
     nombre: str = Field(default="", max_length=60)
 
 
-@router.put("/asistente/voces")
+@router.put("/asistente/voces", dependencies=[ANDRES])
 async def poner_voz(d: Voz, db: Session = Depends(get_db)):
     s = get_or_create_settings(db)
     s.voz_id, s.voz_de, s.voz_nombre = d.id, d.de, d.nombre

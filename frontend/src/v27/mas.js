@@ -1,7 +1,7 @@
 // Más: clientes, turnos, etiquetas, papelera, los códigos, lo de este aparato y volver a la versión de siempre.
 import { cerrados, pegadas } from './album.js';
 import { TODAS } from './coleccion.js';
-import { verAsis } from './asis/asis.js';
+import { verAsis, javiQuitado } from './asis/asis.js';
 import { hayNueva } from '../components/NuevaVersion';
 import { abiertos } from './asis/apuntes.js';
 import { html, S, haz, trae, avisa, hoja, cierra, pregunta, ir, abre, api, Ico, Cab, Fila, Seccion, Girando, useState, useEffect, nomDe, yo, esAdmin, enTienda, esMelchor, pl, fCorta, fLarga, Av } from './nucleo.js';
@@ -42,6 +42,7 @@ export function Mas() {
   return html`<${Cab} t="Más"/><div class="pag main"><div class="cuerpo"><${Quien}/>
     <div class="pila rej">${A.filter(a => a[0] !== 'vencimientos' || esAdmin()).map(([a, i, t, d]) => html`<${Fila} i=${i} c="p" t=${t} d=${d} a=${a}/>`)}</div>
     <${Seccion} t="Ajustes" cols>${esAdmin() && html`<${Fila} i="llave" c="p" t="Códigos" d="El de cada uno para entrar" a="codigos"/><${Fila} i="ajus" c="p" t="Márgenes y precios" d="Lo que se gana y cómo se redondea" on=${() => abre('/ajustes')}/><${Fila} i="gente" c="p" t="Quién tiene la 2027" d="Todos, desde el 2 de enero" a="lanza"/><${Fila} i="voz" c="p" t="Javi, el asistente" d="Hablarle, lo que gasta y lo que no encontró" on=${verAsis}/><${Aldia}/>`}
+      ${!esAdmin() && !javiQuitado() && html`<${Fila} i="voz" c="p" t="Javi, el asistente" d="Qué le puedes pedir y cómo" on=${verAsis}/>`}
       <${FilaAvisos}/>
       <${Fila} i="tableta" c="p" t="Abrir siempre en modo tableta" d=${tb ? 'Sí, en este aparato' : 'No, en este aparato'} on=${() => { ponTab(!tb); stb(!tb); avisa(!tb ? 'Este aparato abrirá en modo tableta' : 'Este aparato abrirá en Hoy'); }}/>
       <${Fila} i="reloj" c="p" t="Salvapantallas" d=${!tocaSalva() ? 'Sale en la tableta y en el ordenador' : sv ? 'Sale al minuto sin tocar nada' : 'Quitado en este aparato'} on=${() => salvaHoja(sv, ssv)}/>
@@ -55,12 +56,17 @@ export function Lanza() {
   useEffect(() => { api.api.get('/api/v27/lanzamiento').then(r => sd(r.data)).catch(e => sm(api.describeApiError(e))); }, []);
   const ya = d && diasDe(d.desde) <= 0, dia = d && fLarga(diasDe(d.desde)).toLowerCase(), corto = n => (n.startsWith('Ordenador') ? 'La tienda' : n);
   const como = p => (p.modo === 'no' ? 'Sigue con la de siempre' : p.modo === 'ya' || ya ? 'Ya la tiene' : `Desde el ${dia}`);
+  /* Javi se le puede quitar a cada uno sin tocar lo demás. Cambia al volver a abrir la app */
+  const [sin, ssin] = useState(null), JAVI = ['patricia', 'oscar', 'tienda'];
+  useEffect(() => { api.api.get('/api/v27/asistente').then(r => ssin(r.data.sin || [])).catch(() => {}); }, []);
+  const javi = (p, puesto) => { cierra(); haz({ msg: `${corto(p.nombre)}: ${puesto ? 'con' : 'sin'} Javi`, api: async () => { ssin((await api.api.put('/api/v27/asistente/quien', { persona: p.id, puesto })).data.sin); }, des: async () => { ssin((await api.api.put('/api/v27/asistente/quien', { persona: p.id, puesto: !puesto })).data.sin); } }); };
   const pone = (p, modo, msg) => { const antes = p.modo; cierra(); haz({ msg, ya: () => { p.modo = modo; }, api: async () => { sd((await api.api.put('/api/v27/lanzamiento', { persona: p.id, modo })).data); }, des: async () => { sd((await api.api.put('/api/v27/lanzamiento', { persona: p.id, modo: antes })).data); } }); };
-  const abreP = p => hoja(corto(p.nombre), () => html`<div class="pila"><p class="nota">${p.id === 'tienda' ? 'El ordenador, el teléfono y la tableta que entran con el código de la tienda. ' : ''}${como(p)}.</p>
+  const abreP = p => hoja(corto(p.nombre), () => html`<div class="pila"><p class="nota">${p.id === 'tienda' ? 'El ordenador, el teléfono y la tableta que entran con el código de la tienda. ' : ''}${como(p)}.${sin && JAVI.includes(p.id) && sin.includes(p.id) ? ' Sin Javi.' : ''}</p>
     <button class="bt f g t" onClick=${() => { cierra(); abreHola(ROL_DE[p.id], corto(p.nombre)); }}>Ver lo que le sale al abrirla</button>
     ${!ya && p.modo !== 'ya' && html`<button class="bt t" onClick=${() => pone(p, 'ya', `${corto(p.nombre)}: con la 2027 desde ya`)}>Ponérsela ya</button>`}
     ${p.modo !== 'no' && html`<button class="bt t" onClick=${() => pone(p, 'no', `${corto(p.nombre)}: con la de siempre`)}>${ya || p.modo === 'ya' ? 'Volverle a la de siempre' : 'Que siga con la de siempre'}</button>`}
-    ${p.modo && html`<button class="bt t" onClick=${() => pone(p, null, ya ? `${corto(p.nombre)}: con la 2027` : `${corto(p.nombre)}: el ${dia}`)}>${ya ? 'Ponerle la 2027' : 'Dejarlo para su día'}</button>`}</div>`);
+    ${p.modo && html`<button class="bt t" onClick=${() => pone(p, null, ya ? `${corto(p.nombre)}: con la 2027` : `${corto(p.nombre)}: el ${dia}`)}>${ya ? 'Ponerle la 2027' : 'Dejarlo para su día'}</button>`}
+    ${sin && JAVI.includes(p.id) && html`<button class="bt t" onClick=${() => javi(p, sin.includes(p.id))}>${sin.includes(p.id) ? 'Ponerle a Javi' : 'Quitarle a Javi, el asistente'}</button>`}</div>`);
   return html`<${Cab} atras="Más" padre="mas" t="Quién tiene la 2027" sub=${d ? (ya ? 'Para todos' : `Para todos, el ${dia}`) : ''}/><div class="pag main"><div class="cuerpo">${m ? html`<p class="tar">${m}</p>` : !d ? html`<${Girando} t="Un momento…"/>` : html`<div class="pila">${d.personas.map(p => html`<${Fila} key=${p.id} av=${corto(p.nombre)} t=${corto(p.nombre)} d=${como(p)} on=${() => abreP(p)}/>`)}</div>
     <p class="nota">Les cambia sola al abrir la app. Si algo no va bien con alguien, tócalo y vuélvele a la de siempre: los datos son los mismos.</p>`}</div></div>`;
 }

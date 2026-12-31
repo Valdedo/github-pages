@@ -36,6 +36,7 @@ class AppSettings(Base):
     voz_de: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     voz_nombre: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
     voz_agente: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)    # el agente de voz de su cuenta de ElevenLabs
+    asistente_sin: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)  # a quién se lo ha quitado Andrés: «oscar,tienda»
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()
     )

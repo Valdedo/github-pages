@@ -121,6 +121,11 @@ const DIAS={
 '12-31':'Las uvas no se inventaron en 1909, como dicen. Los periódicos de Madrid ya hablaban de ellas en 1897.'};
 export const TODAS=[...ZONA,...ASTURIAS,...TIENDA,...CLASE],LAS_DE_DIA=DIAS;
 
+/* Cuando nadie le hace caso (Andrés, 31/12/2026: «que diga que se va a dormir a las pacas de paja»). */
+const PACAS=['Bueno, pues me voy a echar un rato a las pacas de paja. Si me necesitas, tócame.','Veo que no hago falta. Me voy a descansar a las pacas de paja.','Voy a cerrar los ojos un poco en las pacas de paja, que luego tengo clase.','Con este silencio se duerme cualquiera. Estoy en las pacas de paja.'],
+ JEFE='Me echo un rato en las pacas de paja. No me lo descuentes, jefe.',TIENDITA='Me echo un rato en las pacas de paja. Si pregunta Andrés, estoy colocando.';
+let ultima='';export const alasPacas=jefe=>{const L=[...PACAS,jefe?JEFE:TIENDITA].filter(x=>x!==ultima);return ultima=L[Math.floor(Math.random()*L.length)]};
+
 /* ── Cuándo ── */
 /* Una vez cada vez que se abre la app, si en Hoy no se toca nada durante un rato (Andrés, 31/12/2026). Pidió unos 30 segundos; son 20 porque
    muchos móviles apagan la pantalla a los 30. Volver a ella después de tenerla un rato tapada también es abrirla */
@@ -129,10 +134,12 @@ const K='cf27javi',lee=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}c
 const dos=n=>String(n).padStart(2,'0'),clave=t=>{let h=5381;for(const c of t)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
 /* `/?javi=3`: cada tres segundos y sin tope, para verlas */
 const prueba=()=>Number(new URLSearchParams(location.search).get('javi'))||0;
-let dicha=false,tapada=0;
-export const vuelve=(oculta,ahora=Date.now())=>{if(oculta)tapada=ahora;else if(tapada&&ahora-tapada>RATO){dicha=false;tapada=0}};
+let dicha=false,echado=false,tapada=0;
+export const vuelve=(oculta,ahora=Date.now())=>{if(oculta)tapada=ahora;else if(tapada&&ahora-tapada>RATO){dicha=echado=false;tapada=0}};
 if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>vuelve(document.hidden));
-export const callado=()=>prueba()||CALLADO;
+export const callado=()=>prueba()||CALLADO,yaHablo=()=>{dicha=true};
+/* Lo de irse a las pacas también lo dice una vez cada vez que se abre; dormirse, siempre */
+export const seEcha=()=>!lee().no&&!echado,yaEchado=()=>{echado=true};
 export const quiereSabias=()=>!lee().no;
 export const ponSabias=si=>guarda({...lee(),no:!si});
 export const toca=()=>!lee().no&&(!!prueba()||!dicha);

@@ -117,15 +117,16 @@ def _enviar_uno(sub, datos: dict) -> bool:
 
 
 def avisar(filtro: Callable, titulo: str, texto: str, url: str = "/", etiqueta: Optional[str] = None,
-           excluir: Optional[str] = None) -> None:
-    """Manda el aviso en segundo plano a las suscripciones que cumplan filtro(sub)."""
+           excluir: Optional[str] = None, callado: bool = False) -> None:
+    """Manda el aviso en segundo plano a las suscripciones que cumplan filtro(sub). `callado`: si ya hay uno con esa etiqueta a la vista, lo
+    cambia sin volver a sonar."""
     def tarea():
         from app.database import SessionLocal
         from app.models.push import PushSub
         db = SessionLocal()
         try:
             subs = [s for s in db.query(PushSub).all() if filtro(s) and s.endpoint != excluir]
-            datos = {"title": titulo, "body": texto, "url": url, "tag": etiqueta or url}
+            datos = {"title": titulo, "body": texto, "url": url, "tag": etiqueta or url, "callado": callado}
             for s in subs:
                 if _enviar_uno(s, datos):
                     db.delete(s)

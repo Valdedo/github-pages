@@ -1,10 +1,11 @@
 // Javi, el asistente (31/12/2026): su cara, dibujada con el mismo pincel que las pegatinas. Andrés veía el icono de antes «muy frío» y quería
 // «algo de personalidad»; eligió este personaje entre tres. Se mueve solo: parpadea, mira a los lados, ladea la cabeza y estira la oreja para
-// oír, levanta la ceja si lo está pensando, abre la boca con el volumen de la voz, sonríe cuando algo queda apuntado y se duerme si nadie le habla.
+// oír, levanta la ceja si lo está pensando, abre la boca con el volumen de la voz, sonríe cuando algo queda apuntado y, si nadie le habla, se
+// echa a dormir en las pacas de paja (`pacas`; Andrés, 31/12/2026).
 // Al contestar se le escurren las gafas y se las sube con el dedo (`GAFAS`): «un gesto muy suyo» (Andrés, 31/12/2026).
 // Gestos: calma · oye · piensa · habla · duerme, y encima `alegre`. En pequeño (menos de 90) va simplificado y con el pincel más gordo.
 import { html, useRef, useEffect } from '../nucleo.js';
-import { L, pincel, lerp, c01, seg, suave, muelle } from '../tejado/trazo.js';
+import { L, pincel, lerp, c01, seg, suave, muelle, pasate } from '../tejado/trazo.js';
 import { mancha } from '../tejado/piezas.js';
 
 const TAU = Math.PI * 2, sen = Math.sin;
@@ -42,16 +43,39 @@ function mano(x, k, y, o) {
   pincel(x, lin('2,52 6,44 15,41 24,44 25,51 16,54'), { ...zm, z: zm.z * .7 }); x.restore();
 }
 
+/* ── Las pacas de paja ── Apoya la cabeza encima, ladeada. En grande son tres; en el botón, una. `k`: cuánto han subido */
+function paca(x, cx, cy, w, h, o, s, r = 0) {
+  x.save(); x.translate(cx, cy); x.rotate(r); const P = lin(`${-w + 5},${-h}! ${-w * .3},${-h - 2} ${w * .35},${-h + 1} ${w - 5},${-h - 1}! ${w},${-h + 6}! ${w + 1},0 ${w},${h - 5}! ${w - 6},${h}! ${w * .2},${h + 1} ${-w * .4},${h - 1} ${-w + 6},${h}! ${-w},${h - 6}! ${-w - 1},0 ${-w},${-h + 5}! ${-w + 5},${-h}!`);
+  mancha(x, P, o.paja, 1, 1); const f = { ...o, z: o.z * (o.chico ? .5 : .4), c: o.paja2 };
+  /* las briznas de dentro y las que se salen */
+  for (let i = 0; i < (o.chico ? 4 : 11); i++) { const a = (az(s + i) * 1.6 - .8) * w, b = (az(s + i + 40) * 1.5 - .75) * h, l = 7 + az(s + i + 80) * 8, q = (az(s + i + 120) - .5) * .9; pincel(x, L(`${a - l * Math.cos(q)},${b - l * sen(q)} ${a},${b + 1} ${a + l * Math.cos(q)},${b + l * sen(q)}`), f); }
+  for (let i = 0; i < (o.chico ? 2 : 5); i++) { const a = (az(s + i + 7) * 1.7 - .85) * w, d = 6 + az(s + i + 60) * 7, q = (az(s + i + 90) - .5) * 9; pincel(x, L(`${a},${-h + 2} ${a + q * .4},${-h - d * .5} ${a + q},${-h - d}`), { ...f, z: f.z * 1.1 }); }
+  for (const u of [-.44, .44]) pincel(x, L(`${u * w},${-h} ${u * w + 1.5},0 ${u * w},${h}`), { ...o, z: o.z * (o.chico ? .5 : .46), c: o.verde });
+  pincel(x, P, { ...o, z: o.z * (o.chico ? .8 : .85) }); x.restore();
+}
+function pacas(x, k, o) {
+  if (k < .01) return; const sube = d => 130 * (1 - pasate(c01(k * 1.25 - d))); x.save(); x.globalAlpha *= c01(k * 4);
+  const P = o.chico ? [[0, 72, 88, 36, 3, 0, .1]] : [[52, 18, 45, 25, 52, .03, .25], [-51, 74, 48, 26, 3, 0, .12], [50, 74, 49, 26, 21, 0, 0]];
+  P.forEach(([a, b, w, h, n, g, d], i) => {
+    /* los hombros quedan detrás de las de abajo */
+    if (i === P.length - (o.chico ? 1 : 2)) { const H = o.chico ? lin('-84,76 -80,40 -58,18 -20,6 20,8 52,24 68,48 70,76') : lin('-86,70 -84,44 -66,22 -34,8 4,8 30,24 40,48 42,70'); x.save(); x.translate(0, sube(.2)); mancha(x, H, o.camisa, 1, 1); pincel(x, H, o); x.restore(); }
+    x.save(); x.translate(0, sube(d)); paca(x, a, b, w, h, o, n, g); x.restore();
+  });
+  /* y duerme con la cabeza en el brazo, como los de la última fila */
+  x.save(); x.translate(o.chico ? 2 : 0, sube(.3) + (o.chico ? -17 : 0)); if (o.chico) x.scale(.82, 1); const B = lin('-88,60 -92,47 -84,37 -60,34 -20,36 24,38 33,44 32,56 24,60 -30,62 -70,65 -88,60'), M = lin('28,40 42,38 54,43 57,50 50,56 40,59 28,58'); mancha(x, M, o.piel, 1, 1); pincel(x, M, { ...o, z: o.z * .75 }); pincel(x, lin('42,49 50,49 56,50'), { ...o, z: o.z * .5 }); mancha(x, B, o.camisa, 1, 1); pincel(x, B, { ...o, z: o.z * .95 }); x.restore(); x.restore();
+}
+
 /* ── Él, en una caja de 200 × 200 con el centro en 0,0 ── */
 const caja = (cx, cy, w, h, r) => { const p = []; for (const [sx, sy, a] of [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]]) for (let i = 0; i <= 7; i++) { const b = (a + i * 90 / 7) * Math.PI / 180; p.push([cx + sx * (w - r) + r * Math.cos(b), cy + sy * (h - r) + r * sen(b)]); } p.push(p[0], p[1]); const o = []; for (let i = 0; i < p.length - 1; i++) { const n = Math.max(1, Math.round(Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]) / 2)); for (let j = 0; j < n; j++) o.push([lerp(p[i][0], p[i + 1][0], j / n), lerp(p[i][1], p[i + 1][1], j / n)]); } return o; };
 const recorta = (x, P) => { x.beginPath(); P.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.closePath(); x.clip(); };
 function cara(x, t, e, o) {
-  const [mx, my] = mira(t), v = e.habla * e.niv, at = e.oye, du = e.duerme, lad = at * .09 - e.piensa * .055 + sen(t * 4.6) * .018 * e.habla, res = o.quieto ? 0 : sen(t * 1.6), hop = Math.max(0, muelle(e.th, 1.5, 3.2)) * (e.hecho > .02 ? 1 : 0), P = o.pelo, K = o.chico, G = gafas(e.tg);
+  const [mx, my] = mira(t), v = e.habla * e.niv, at = e.oye, du = e.duerme, lad = at * .09 - e.piensa * .055 + sen(t * 4.6) * .018 * e.habla + .3 * du, res = o.quieto ? 0 : sen(t * 1.6), hop = Math.max(0, muelle(e.th, 1.5, 3.2)) * (e.hecho > .02 ? 1 : 0), P = o.pelo, K = o.chico, G = gafas(e.tg);
   x.save(); x.translate(0, K ? 3 : 1); x.scale(K ? 1.02 : .92, K ? 1.02 : .92);
   /* la camiseta negra, con el tejado de la casa en el pecho */
-  const J = lin('-104,118 -98,90 -78,72 -48,62 0,66 48,62 78,72 98,90 104,118'); mancha(x, J.concat([[104, 130], [-104, 130]]).map(([a, b]) => [a - 2, b + 2]), o.camisa); pincel(x, J, o);
+  x.save(); x.translate(0, 90 * c01(du * 1.6)); x.globalAlpha *= 1 - c01(du * 1.6); const J = lin('-104,118 -98,90 -78,72 -48,62 0,66 48,62 78,72 98,90 104,118'); mancha(x, J.concat([[104, 130], [-104, 130]]).map(([a, b]) => [a - 2, b + 2]), o.camisa); pincel(x, J, o);
   if (!K) { x.save(); x.translate(63, 92); mancha(x, [[-13, 6], [1, -8], [5, -4], [-13, 14]], '#4FC58B', 1, 1); mancha(x, [[6, -3], [16, 7], [16, 15], [2.5, 1]], '#2E9E69', 1, 1); x.restore(); }
-  x.translate(0, 5 * du - 9 * hop); x.rotate(lad);
+  x.restore(); pacas(x, du, o);
+  x.translate((K ? -4 : -12) * du, (K ? -21 : -17) * du - 9 * hop); x.scale(1 - (K ? .14 : .22) * du, 1 - (K ? .14 : .22) * du); x.rotate(lad);
   /* orejas: asoman bajo el pelo; la de este lado se estira para oír */
   const or = 1 + .55 * at + .12 * at * e.niv; for (const s of [-1, 1]) { const k = s < 0 ? or : 1, R = lin('0,-10 -11,-13 -14,1 -7,13 1,11').map(([a, b]) => [s * (51 - a * k), 1 + b * k]); mancha(x, R, o.piel, 1, 1); pincel(x, R, { ...o, z: o.z * .8 }); }
   /* la cara */
@@ -87,11 +111,13 @@ function cara(x, t, e, o) {
   pincel(x, arco(0, -10 + cae, 24 - W + 1.5, -3), zg);
   /* cejas rectas y anchas */
   for (const s of [-1, 1]) { const y = -31 - 6 * at - 4.5 * v - (s > 0 ? 9 * e.piensa : -2 * e.piensa) - 4 * e.hecho + 2 * du - (G ? 4 * G.guino : 0); pincel(x, L(`${s * 11},${y} ${s * 23},${y - 4} ${s * 37},${y + 2.5}`), { ...o, z: o.z * (K ? .95 : 1.05) }); }
+  /* dormido, una brizna en la boca que sube y baja con la respiración */
+  if (du > .5) { x.save(); x.globalAlpha *= seg(du, .5, 1); const s = 3 * res; pincel(x, L(`9,41 28,${36 - s * .4} 50,${27 - s}`), { ...o, z: o.z * .5, c: o.paja2 }); for (const [a, b, c, d] of [[44, 30, 47, 21], [49, 28, 55, 20], [50, 27, 59, 27]]) pincel(x, L(`${a},${b - s} ${(a + c) / 2 + 1},${(b + d) / 2 - s} ${c},${d - s}`), { ...o, z: o.z * .62, c: o.paja }); x.restore(); }
   if (G && G.mano > .01) mano(x, G.mano, -13 + cae, o);
-  x.restore(); if (du > .3 && e.zz !== 0) zetas(x, t, 74, -62, o, du); if (at > .05) ondas(x, t, -88, 2, o, at, e.niv);
+  x.restore(); if (du > .3 && e.zz !== 0) zetas(x, t, lerp(74, K ? 70 : 64, du), -62, o, du); if (at > .05) ondas(x, t, -88, 2, o, at, e.niv);
 }
 
-const TINTA = osc => ({ c: osc ? '#121815' : '#161D19', fuera: osc ? '#EDF0EC' : '#161D19', papel: osc ? '#F1F4EF' : '#FFFFFF', verde: osc ? '#4FC58B' : '#17794A', piel: osc ? '#F6E3D6' : '#FDEEE4', camisa: osc ? '#48525A' : '#30373B', pelo: osc ? '#574840' : '#3A302B', pelo2: osc ? '#463933' : '#2B2320', pelo3: osc ? '#8B7769' : '#6E5C50' });
+const TINTA = osc => ({ c: osc ? '#121815' : '#161D19', fuera: osc ? '#EDF0EC' : '#161D19', papel: osc ? '#F1F4EF' : '#FFFFFF', verde: osc ? '#4FC58B' : '#17794A', paja: osc ? '#DDB458' : '#EFC965', paja2: osc ? '#9A7228' : '#B4872F', piel: osc ? '#F6E3D6' : '#FDEEE4', camisa: osc ? '#48525A' : '#30373B', pelo: osc ? '#574840' : '#3A302B', pelo2: osc ? '#463933' : '#2B2320', pelo3: osc ? '#8B7769' : '#6E5C50' });
 /* clip: [x, y, radio] del círculo del botón, que le corta el busto por abajo y le deja asomar la cabeza */
 export function dibuja(x, t, e, { px, osc, fr = 0, clip, quieto }) {
   x.save(); if (clip) { const [a, b, r] = clip; x.beginPath(); x.rect(0, 0, px, b); x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); x.clip(); }
@@ -106,7 +132,7 @@ let pausa = 0; const corre = ms => { raf = pausa = 0; const t = ms / 1000; let v
 const sigue = ya => { if (raf || !VIVOS.size || document.hidden || sinMover.matches) return; if (ya === false) pausa ||= setTimeout(() => { pausa = 0; sigue(); }, 95); else { clearTimeout(pausa); pausa = 0; raf = requestAnimationFrame(corre); } };
 document.addEventListener('visibilitychange', () => sigue()); sinMover.addEventListener?.('change', () => { for (const v of VIVOS) v(performance.now() / 1000, true); sigue(); });
 /* Cuándo se tocó algo por última vez: al rato de no hacerle caso, se duerme */
-let toque = 0; const SUEÑO = 75; for (const k of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(k, () => { toque = performance.now() / 1000; }, { capture: true, passive: true });
+let toque = 0; export const SUEÑO = 45; for (const k of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(k, () => { toque = performance.now() / 1000; }, { capture: true, passive: true });
 /* Segundos sin que nadie toque nada */
 export const sinTocar = () => performance.now() / 1000 - toque;
 

@@ -16,22 +16,36 @@
 /* la carga por dentro, con el dedo y de pie: renglones más altos */
 .a27 .ent .bts a.bt{flex:1 1 130px}
 
-/* ── La presentación ── */
-.a27 .hola{position:fixed;z-index:180;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--luz);--s2:var(--tj);--raya:rgba(16,40,26,.10);animation:pVer .2s;overscroll-behavior:contain}
+/* ── La presentación, contada por Javi ── Lo que dice, él, y delante la tarjeta, como si estuviera detrás del mostrador */
+.a27 .hola{--j:clamp(120px,21vh,190px);position:fixed;z-index:180;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--luz);--s2:var(--tj);--raya:rgba(16,40,26,.10);animation:pVer .2s;overscroll-behavior:contain}
 @media screen and (prefers-color-scheme:dark){.a27 .hola{--raya:rgba(255,255,255,.12)}}
-.a27 .hola header{display:flex;justify-content:flex-end;min-height:52px;padding:calc(10px + env(safe-area-inset-top)) 16px 0}.a27 .hola header .bt{color:var(--g)}
-.a27 .hola-c{overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:12px;padding:8px 24px;text-align:center;animation:holaE .32s cubic-bezier(.2,.8,.2,1)}@keyframes holaE{from{transform:translateX(26px);opacity:0}}
-.a27 .hola-c h1{font-size:31px;line-height:36px;font-weight:700;letter-spacing:-.025em!important;outline:0;text-wrap:balance}.a27 .hola-c p{max-width:400px;font-size:18px;line-height:26px;color:var(--g);text-wrap:pretty}
-.a27 .hola-c .p-dorm{width:min(300px,78vw);margin-bottom:18px}.a27 .hola-c .p-ilus{margin-bottom:8px}.a27 .hola-c .p-esc{width:min(330px,82vw,34vh)}
-.a27 .hola-v,.a27 .hola-p{width:100%;max-width:440px;margin-top:10px;background:var(--tj);border-radius:24px;box-shadow:var(--tarj);padding:4px 18px;text-align:left}
-.a27 .hola-v li{display:grid;grid-template-columns:minmax(0,1fr) 132px;align-items:center;gap:12px;min-height:58px;padding:9px 0;border-top:1px solid var(--l-t);line-height:20px}.a27 .hola-v li:first-child,.a27 .hola-p li:first-child{border:0}
+.a27 .hola header{display:flex;justify-content:flex-end;min-height:48px;padding:calc(6px + env(safe-area-inset-top)) 16px 0}.a27 .hola header .bt{color:var(--g)}
+.a27 .hola-c{overflow:auto;display:grid;align-content:safe center;justify-items:center;padding:8px 20px 10px}
+.a27 .hola-b{position:relative;width:100%;max-width:440px;padding:16px 20px 18px;border-radius:26px;background:var(--e);box-shadow:var(--tarj);animation:asBo .34s cubic-bezier(.3,1.4,.5,1);transform-origin:50% calc(100% + 14px)}
+.a27 .hola-b::after{content:'';position:absolute;left:calc(50% - 5px);bottom:-13px;width:26px;height:14px;background:var(--e);clip-path:path('M0 0H26C20 4 14 8 11 14C8 10 4 4 0 0Z')}
+.a27 .hola-b h1{font-size:25px;line-height:30px;font-weight:700;letter-spacing:-.02em!important;outline:0;text-wrap:balance}.a27 .hola-b p{margin:4px 0 0!important;font-size:17.5px;line-height:24px;color:var(--t);text-wrap:pretty}.a27 .hola-b i{font-style:normal;visibility:hidden}
+.a27 .solo-voz{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.a27 .hola-j{position:relative;display:block;width:var(--j);height:var(--j);margin:14px 0 -5px}.a27 .hola-j .javi{width:100%;height:100%}
+.a27 .solo .hola-j{--j:clamp(130px,34vh,290px)}.a27 .larga .hola-j{--j:clamp(92px,15.4vh,160px)}
+/* Su botón, tal como sale en la pantalla */
+.a27 .hola-j.bot{width:62px;height:62px;margin:46px 0 28px;zoom:1.35}.a27 .hola-j.bot>span{position:absolute;inset:0;border-radius:50%;background:var(--javi);box-shadow:0 0 0 .6px rgba(16,30,21,.1),0 8px 22px rgba(16,30,21,.18)}.a27 .hola-j.bot .javi{position:absolute;left:-9px;top:-17px;width:80px;height:80px}.a27 .hola-j.bot>i{position:absolute;inset:-5px;border-radius:50%;background:#2BAD70;animation:asOnda 1.9s ease-out infinite}
+.a27 .hola-t{position:relative;width:100%;max-width:440px;animation:holaE .34s cubic-bezier(.2,.8,.2,1)}@keyframes holaE{from{transform:translateY(22px);opacity:0}}.a27 .hola-t .nota{margin-top:12px;text-align:center;text-wrap:balance}
+.a27 .hola-l{display:grid;justify-items:center;gap:8px;padding:22px 18px;border-radius:24px;background:var(--tj);box-shadow:var(--tarj)}.a27 .hola-l .logo{width:min(230px,60vw);height:auto}.a27 .hola-l span{font-size:16px;font-weight:600;color:var(--g)}
+.a27 :is(.hola-v,.hola-p){width:100%;background:var(--tj);border-radius:24px;box-shadow:var(--tarj);padding:4px 18px;text-align:left}
+.a27 .hola-v li{display:grid;grid-template-columns:minmax(0,1fr) 132px;align-items:center;gap:12px;min-height:54px;padding:8px 0;border-top:1px solid var(--l-t);line-height:20px}.a27 .hola-v li:first-child,.a27 .hola-p li:first-child{border:0}
 .a27 .hola-v span{color:var(--g);font-size:15.5px}.a27 .hola-v b{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700}.a27 .hola-v svg{color:var(--v)}
-.a27 .hola-p li{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--l-t)}.a27 .hola-p .av{flex:none}.a27 .hola-p b{display:block;font-size:18px;line-height:23px}.a27 .hola-p small{display:block;font-size:16px;line-height:21px;color:var(--g)}
-.a27 .hola footer{display:grid;gap:8px;justify-items:center;width:100%;max-width:440px;margin:0 auto;padding:12px 24px calc(14px + env(safe-area-inset-bottom))}.a27 .hola footer .bt.f{min-height:56px;border-radius:28px;font-size:18px}.a27 .hola-h{height:40px}
+.a27 .hola-p li{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--l-t)}.a27 .hola-p .av{flex:none}.a27 .hola-p b{display:block;font-size:17px;line-height:22px;text-wrap:pretty}.a27 .hola-p small{display:block;font-size:15.5px;line-height:20px;color:var(--g);text-wrap:pretty}
+.a27 .hola footer{display:grid;gap:4px;justify-items:center;width:100%;max-width:440px;margin:0 auto;padding:10px 20px calc(10px + env(safe-area-inset-bottom))}.a27 .hola footer .bt.f{min-height:56px;border-radius:28px;font-size:18px}.a27 .hola-a{display:flex;justify-content:center;gap:18px;min-height:44px}
 .a27 .hola-n{display:flex;gap:7px;margin-bottom:8px}.a27 .hola-n i{width:8px;height:8px;border-radius:4px;background:var(--l2);transition:width .2s}.a27 .hola-n .on{width:24px;background:var(--vf)}
-@media(max-height:640px){.a27 .hola-c h1{font-size:26px;line-height:31px}.a27 .hola-c p{font-size:16.5px;line-height:23px}.a27 .hola-v li{min-height:48px;padding:6px 0}.a27 .hola-p li{padding:9px 0}}
-@media(max-width:359px){.a27 .hola-c{padding:8px 14px}.a27 .hola-v li{grid-template-columns:minmax(0,1fr) 120px}.a27 .suhoy div b{font-size:34px;line-height:38px}}
-@media(min-width:1000px){.a27 .hola-c h1{font-size:38px;line-height:44px}.a27 .hola-c p{font-size:19px;line-height:28px;max-width:460px}.a27 .hola footer{padding-bottom:34px}}
+/* en la hoja de Javi (Más), la misma lista sin tarjeta */
+.a27 .hoja .hola-p{padding:0;background:none;box-shadow:none;border-radius:0}
+@media(max-height:640px){.a27 .hola{--j:104px}.a27 .larga .hola-j{--j:88px;margin-top:12px}.a27 .hola header{min-height:40px;padding-top:calc(2px + env(safe-area-inset-top))}.a27 .hola-l{padding:12px}.a27 .hola-l .logo{width:170px}.a27 .hola-b{padding:12px 16px 14px}.a27 .hola-b h1{font-size:22px;line-height:27px}.a27 .hola-b p{font-size:16px;line-height:21px}.a27 .hola-v li{min-height:46px;padding:5px 0}.a27 .hola-p li{padding:7px 0}.a27 .hola-j.bot{margin:32px 0 18px;zoom:1.1}.a27 .hola footer{padding-top:6px}}
+@media(max-width:359px){.a27 .hola-c{padding:4px 12px 8px}.a27 .hola-v li{grid-template-columns:minmax(0,1fr) 118px}.a27 :is(.hola-v,.hola-p){padding:2px 14px}.a27 .suhoy div b{font-size:34px;line-height:38px}}
+@media(min-width:1000px){.a27 .hola-b h1{font-size:29px;line-height:35px}.a27 .hola-b p{font-size:18.5px;line-height:26px}.a27 .hola footer{padding-bottom:24px}}
+/* Con sitio a los lados, él a la izquierda y la tarjeta a la derecha */
+@media(min-width:760px){.a27 .hola-c:not(.solo){grid-template-columns:minmax(0,350px) minmax(0,450px);justify-content:center;align-content:center;align-items:center;column-gap:44px}.a27 .hola-c:not(.solo) .hola-b{align-self:end}.a27 .hola-c:not(.solo) .hola-t{grid-column:2;grid-row:1/3}
+ .a27 .hola-c:not(.solo) .hola-j:not(.bot){--j:clamp(150px,34vh,270px);align-self:start;margin-bottom:0;-webkit-mask:linear-gradient(#000 78%,transparent 97%);mask:linear-gradient(#000 78%,transparent 97%)}}
+@media(prefers-reduced-motion:reduce){.a27 :is(.hola-b,.hola-t),.a27 .hola-j.bot>i{animation:none}.a27 .hola-j.bot>i{opacity:.25}}
 .a27 .hecho-in .copias+.bt.f{margin-top:14px}
 /* Sin cobertura no es un fallo: en ámbar, que el rojo es para lo que corre prisa */
 .a27 .main .avi.amb{background:var(--avf);color:var(--avo)}
