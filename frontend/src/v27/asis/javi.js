@@ -92,6 +92,8 @@ const sigue = ya => { if (raf || !VIVOS.size || document.hidden || sinMover.matc
 document.addEventListener('visibilitychange', () => sigue()); sinMover.addEventListener?.('change', () => { for (const v of VIVOS) v(performance.now() / 1000, true); sigue(); });
 /* Cuándo se tocó algo por última vez: al rato de no hacerle caso, se duerme */
 let toque = 0; const SUEÑO = 75; for (const k of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(k, () => { toque = performance.now() / 1000; }, { capture: true, passive: true });
+/* Segundos sin que nadie toque nada */
+export const sinTocar = () => performance.now() / 1000 - toque;
 
 function actor(c, lee, clip) {
   const x = c.getContext('2d'), w = { oye: 0, piensa: 0, habla: 0, hecho: 0, duerme: 0 }, de = Math.random() * 9; let n = 0, ult = 0, antes = 0, th = -9, alegre = false, clave = '', px = 0, D = 0;

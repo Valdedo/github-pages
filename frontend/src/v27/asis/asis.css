@@ -13,8 +13,8 @@
 
 /* ── El botón ── */
 .a27 .as-b{position:fixed;z-index:21;right:max(23px,calc(50% - 221px));bottom:calc(var(--suelo) + 2px);width:62px;height:62px;transition:transform .26s cubic-bezier(.3,.7,.2,1),opacity .2s,bottom .26s cubic-bezier(.3,.7,.2,1)}
-.a27 .as-b button{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:var(--v2);background:var(--javi);box-shadow:0 0 0 .6px rgba(16,30,21,.1),0 8px 22px rgba(16,30,21,.18);transition:transform .18s;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.a27 .as-b button:active{transform:scale(.94)}
+.a27 .as-b>button{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:var(--v2);background:var(--javi);box-shadow:0 0 0 .6px rgba(16,30,21,.1),0 8px 22px rgba(16,30,21,.18);transition:transform .18s;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.a27 .as-b>button:active{transform:scale(.94)}
 /* Javi: la cabeza asoma por encima del círculo */
 .a27{--javi:#BFE3CE}@media screen and (prefers-color-scheme:dark){.a27{--javi:#24523B}}
 .a27 .javi{display:block;pointer-events:none}.a27 .as-b .javi{position:absolute;left:-9px;top:-17px;width:80px;height:80px}
@@ -25,8 +25,14 @@
  /* escribiendo en otro sitio, no estorba */.a27 .app:has(.main :is(input,textarea,select):focus) .as-b:not(.oye){transform:translateY(150px) scale(.7);opacity:0;pointer-events:none}
  .a27 .pag.main{padding-bottom:180px}}
 @media(min-width:1000px){.a27 .as-b,.a27 .bolsa~.as-b,.a27 .app:has(.bolsa) .as-b,.a27 .app:has(.barra-m,.rc-barra) .as-b{right:28px;bottom:26px}}
-.a27 .as-b.oye{z-index:47;bottom:calc(max(8px,env(safe-area-inset-bottom) - 14px) + 80px)!important}.a27 .as-b.oye button{transform:scale(1.22)}
+.a27 .as-b.oye{z-index:47;bottom:calc(max(8px,env(safe-area-inset-bottom) - 14px) + 80px)!important}.a27 .as-b.oye>button{transform:scale(1.22)}
 .a27 .as-onda{position:absolute;inset:-8px;border-radius:50%;background:#2BAD70;opacity:.18;animation:asOnda 1.5s ease-out infinite}@keyframes asOnda{from{transform:scale(1);opacity:.45}to{transform:scale(1.7);opacity:0}}
+
+/* ── El bocadillo: Javi cuenta algo si nadie le hace caso ── */
+.a27 .as-bo{position:absolute;right:-5px;bottom:87px;width:max-content;max-width:min(276px,calc(100vw - 44px));filter:drop-shadow(0 0 .7px rgba(16,30,21,.35)) drop-shadow(0 7px 16px rgba(16,30,21,.17));transform-origin:calc(100% - 38px) calc(100% + 12px);animation:asBo .34s cubic-bezier(.3,1.5,.5,1)}
+.a27 .as-bo button{display:block;padding:12px 16px 13px;border-radius:20px;background:var(--e);color:var(--t);text-align:left;font-size:15.5px;line-height:21px;text-wrap:pretty}.a27 .as-bo i{font-style:normal;visibility:hidden}
+.a27 .as-bo::after{content:'';position:absolute;right:29px;bottom:-11px;width:22px;height:12px;background:var(--e);clip-path:path('M0 0H22C17 3 13 7 12 12C6 11 1 7 0 0Z')}
+@keyframes asBo{from{transform:scale(.3);opacity:0}}
 
 /* ── La escucha ── */
 .a27 .as-oye{position:fixed;z-index:46;left:8px;right:8px;bottom:max(8px,calc(env(safe-area-inset-bottom) - 14px));height:266px;max-width:560px;margin:auto;border-radius:34px;background:var(--cr2);-webkit-backdrop-filter:blur(26px) saturate(185%);backdrop-filter:blur(26px) saturate(185%);box-shadow:var(--borde);animation:sube .24s cubic-bezier(.2,.8,.2,1);-webkit-user-select:none;user-select:none;--niv:.5}

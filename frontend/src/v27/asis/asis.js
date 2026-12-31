@@ -14,13 +14,14 @@ import {puedeGrabar,graba,para,tira,segundos,aTexto,di,habla,calla,prepara,lee,p
 import {hablado} from './dicho.js';
 import * as propia from './charla.js';
 import * as agente from './agente.js';
-import {Javi} from './javi.js';
+import {Javi,sinTocar} from './javi.js';
+import {toca as tocaLeccion,siguiente,callado,quiereSabias,ponSabias} from './sabias.js';
 /* Con el agente de voz puesto habla él; si no, la conversación hecha aquí, que necesita `VOZ_CLAVE` en el servidor */
 const {C}=propia,quienHabla=()=>(C.en?C.suya:A.est?.agente)?agente:propia,termina=()=>quienHabla().termina(),toca=()=>quienHabla().toca();
 
 /* Para quién: de momento, solo Andrés. El servidor lo comprueba también (`api/asistente.py`) */
 export const conAsistente=()=>esAdmin();
-const A={abierto:false,M:[],ult:0,est:null,oye:null,texto:'',alegre:0};
+const A={abierto:false,M:[],ult:0,est:null,oye:null,texto:'',alegre:0,cuenta:null};
 /* Algo ha quedado apuntado o guardado: sonríe un momento */
 const sonrie=()=>{A.alegre=Date.now()+2300};
 const baja=()=>{const e=document.querySelector('.as-m');if(!e)return;const q=[...e.querySelectorAll('.as-yo')].pop(),fin=e.scrollHeight-e.clientHeight;e.scrollTop=q?Math.min(fin,q.offsetTop-e.offsetTop-10):fin};
@@ -70,13 +71,13 @@ export async function pregunta(t,{voz,charla}={}){t=t.trim();if(!t)return;
 /* ── Abrir y cerrar ── */
 /* La conversación sigue si se vuelve enseguida; pasado un rato, o en la ficha de otra cosa, empieza de cero */
 const limpia=()=>{const d=donde(),en=d?.x?.id||d?.q||'';if((Date.now()-A.ult>18e4||en&&en!==A.en)&&!A.M.some(m=>m.piensa))A.M=[];A.en=en};
-export function abreAsis(hablar){limpia();U.aviso=null;flushSync(()=>{A.abierto=true;U.pinta()});if(hablar!==true)document.getElementById('asis-t')?.focus({preventScroll:true});baja();if(A.est?.agente)agente.calienta();else estado()}
+export function abreAsis(hablar){dejaCuento();limpia();U.aviso=null;flushSync(()=>{A.abierto=true;U.pinta()});if(hablar!==true)document.getElementById('asis-t')?.focus({preventScroll:true});baja();if(A.est?.agente)agente.calienta();else estado()}
 export function cierraAsis(){termina();calla();if(!A.abierto)return;A.abierto=false;A.texto='';document.activeElement?.blur?.();U.pinta()}
 export const asisAbierto=()=>A.abierto||!!A.oye||C.en;
 
 /* ── Hablar ── */
 const nivel=v=>document.querySelector('.as-oye')?.style.setProperty('--niv',(.35+v*.95).toFixed(2));
-async function escucha(desde){calla();prepara();A.oye={desde,fijo:false,t:Date.now()};U.pinta();try{navigator.vibrate?.(12)}catch{/* nada */}
+async function escucha(desde){dejaCuento();calla();prepara();A.oye={desde,fijo:false,t:Date.now()};U.pinta();try{navigator.vibrate?.(12)}catch{/* nada */}
   try{await graba(nivel);if(A.oye)U.pinta()}catch(e){A.oye=null;avisa(e?.name==='NotAllowedError'?'No hay permiso para el micrófono. Ponlo en los ajustes del móvil':'No se pudo abrir el micrófono',null,true)}}
 function dejaVoz(){tira();A.oye=null;U.pinta()}
 async function mandaVoz(){const o=A.oye;if(!o)return;A.oye=null;const x=await para();if(!x){U.pinta();if(Date.now()-o.t<900)avisa('Mantén pulsado mientras hablas');return}
@@ -130,8 +131,24 @@ function gesto(desde,espera){const g=gesto;return{
   onContextMenu:e=>e.preventDefault(),
   onClick:e=>{if(Date.now()-(g.hecho||0)<600)return;e.preventDefault();if(A.oye?.fijo)return mandaVoz();if(desde==='app')abreAsis();else if(hayVoz())conversa();else falta()}}}
 
+/* ── Sus lecciones: en Hoy, si nadie le hace caso, cuenta algo en un bocadillo (`sabias.js`) ── */
+const LETRA=26,sinMover=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Mientras van saliendo las letras mueve la boca; luego se queda lo que se tarda en leerlo con calma */
+const contando=()=>!!A.cuenta&&!A.cuenta.ya,boca=()=>{const t=Date.now()/1000;return .34+.3*Math.sin(t*17)+.24*Math.sin(t*7.3+1)};
+const dejaCuento=()=>{if(!A.cuenta)return;clearTimeout(A.cuenta.h);A.cuenta=null};
+function cuenta(){const t=siguiente(),q=sinMover();A.cuenta={t,ya:q};A.cuenta.h=setTimeout(()=>{if(!A.cuenta)return;A.cuenta.ya=true;A.alegre=Date.now()+1400;A.cuenta.h=setTimeout(()=>{dejaCuento();U.pinta()},4500+t.length*55);U.pinta()},q?0:t.length*LETRA+150);U.pinta()}
+/* Solo si está a la vista y no hay nada encima: ni una ventana, ni la animación de abrir, ni el salvapantallas, ni alguien escribiendo */
+/* En el ordenador, Hoy deja el cursor en el buscador: eso no es estar escribiendo */
+const escribiendo=()=>{const e=document.activeElement;return!!e?.matches?.('input,textarea,select')&&(!!e.value||innerWidth<1000)};
+const puedeContar=()=>!A.cuenta&&!document.hidden&&!A.abierto&&!A.oye&&!U.aviso&&!U.sobre&&sinTocar()>=callado()&&S.quien&&!document.querySelector('.arr,.salva,.mom,.cae-sobre,.velo,.as-b.baja')&&!escribiendo()&&tocaLeccion();
+/* Al tocarlo, la conversación se abre con lo que ha dicho y se le puede pedir más */
+const sigueContando=()=>{const t=A.cuenta?.t;if(!t)return;dejaCuento();const m={q:'app',dice:t,partes:[],r:[],mas:true};if(Date.now()-A.ult>18e4)A.M=[m];else A.M.push(m);A.ult=Date.now();abreAsis(true)};
+function Bocadillo({c}){const [n,sn]=useState(c.ya?c.t.length:0);useEffect(()=>{if(c.ya)return sn(c.t.length);const t0=Date.now(),i=setInterval(()=>{const k=Math.min(c.t.length,Math.floor((Date.now()-t0)/LETRA));sn(k);if(k>=c.t.length)clearInterval(i)},50);return()=>clearInterval(i)},[c,c.ya]);
+  /* Las letras que faltan ya ocupan su sitio, para que no se mueva */
+  return html`<div class="as-bo"><button onClick=${sigueContando} aria-label=${`Javi dice: ${c.t} Toca para que te cuente más`}>${c.t.slice(0,n)}<i>${c.t.slice(n)}</i></button></div>`}
+
 /* ── Cómo está Javi en cada sitio ── */
-const pensando=()=>A.M.some(m=>m.piensa||m.oyendo),enBoton=()=>({est:A.oye?'oye':pensando()?'piensa':'calma',niv:A.oye?.6:0,hasta:A.alegre,duerme:true});
+const pensando=()=>A.M.some(m=>m.piensa||m.oyendo),enBoton=()=>({est:A.oye?'oye':contando()?'habla':pensando()?'piensa':'calma',niv:A.oye?.6:contando()?boca():0,hasta:A.alegre,duerme:!A.cuenta});
 const enChat=()=>({est:pensando()?'piensa':'calma',hasta:A.alegre}),pensativo=()=>({est:'piensa'});
 const hablando=()=>({est:{oye:'oye',piensa:'piensa',habla:'habla',pausa:'duerme'}[C.est]||'calma',niv:C.niv||0,hasta:A.alegre});
 const ALT=[2,3,5,11,3,7,4,2,22,21,14,13,8,20,34,4,33,9,4,37,26,34,33,7,16,34,13,38,15,9,20,12,31,28,6,4,11,10,18,5,7,3,3,7,5];
@@ -174,7 +191,7 @@ const Charla=()=>html`<div class=${'as-ch '+C.est}><p role="status">${C.est==='p
 
 /* ── La conversación ── */
 const Msg=({m})=>m.q==='yo'?html`<div class=${'as-yo'+(m.mal?' mal':'')}>${m.voz&&html`<small><${Ico} n="mic" t=${15} g=${2.2}/>Hablado, ${pl(Math.max(1,Math.round(m.voz)),'segundo')}</small>`}${m.oyendo?html`<span class="as-pts2"><i/><i/><i/></span>`:m.t}${m.mal&&html`<button onClick=${()=>repiteVoz(m)}>Probar otra vez</button>`}</div>`
-  :html`${m.dice&&html`<p class="as-di">${m.dice}</p>`}${m.partes.map((p,i)=>{const P=PARTE[p.k];return html`<${P} key=${i} p=${p}/>`})}${m.fallo&&html`<p class="nota as-pie">${m.fallo}</p>`}${m.otra&&html`<button class="as-otra" onClick=${()=>pregunta(m.otra)}>Preguntar otra vez</button>`}${m.piensa&&html`<div role="status" aria-label="Mirándolo" style="padding-left:4px">${C.en?html`<span class="as-pts2"><i/><i/><i/></span>`:html`<${Javi} lee=${pensativo} clase="mini"/>`}</div>`}`;
+  :html`${m.dice&&html`<p class="as-di">${m.dice}</p>`}${m.partes.map((p,i)=>{const P=PARTE[p.k];return html`<${P} key=${i} p=${p}/>`})}${m.fallo&&html`<p class="nota as-pie">${m.fallo}</p>`}${m.otra&&html`<button class="as-otra" onClick=${()=>pregunta(m.otra)}>Preguntar otra vez</button>`}${m.mas&&A.M[A.M.length-1]===m&&html`<button class="as-otra" onClick=${()=>pregunta('Cuéntame más')}>Cuéntame más</button>`}${m.piensa&&html`<div role="status" aria-label="Mirándolo" style="padding-left:4px">${C.en?html`<span class="as-pts2"><i/><i/><i/></span>`:html`<${Javi} lee=${pensativo} clase="mini"/>`}</div>`}`;
 function ejemplos(d){if(d?.x)return[['reloj','¿Cuándo se compró por última vez?'],['precios','¿A cuánto salen 50?'],['falta','Apunta que falta en la tienda']];if(d?.q)return[['gente',`¿Qué tiene pendiente ${d.q}?`],['nota',`Apúntame llamar a ${d.q} mañana`]];
   const L=abiertos();return[L.length?['nota','¿Qué tengo pendiente?']:['nota','Traer de Valdedo dos sacos de cal'],L.some(a=>a.lista==='traer')?['nota','¿Qué tenía que traer de Valdedo?']:['nota','Manolo me pidió que llame a Roca'],['precios','¿A cómo está el saco de cemento?']]}
 function Chat(){const [t,st]=useState(A.texto),d=donde(),r=useRef(),pc=matchMedia('(min-width:1000px)').matches,[leer,sl]=useState(lee()==='si');
@@ -190,16 +207,18 @@ function Chat(){const [t,st]=useState(A.texto),d=donde(),r=useRef(),pc=matchMedi
 /* Se esconde al bajar una lista y vuelve al subir. No sale al firmar, con la cámara, en el modo tableta ni con otra ventana abierta */
 export function Asistente({pantalla,llena}){const [baja,sb]=useState(false);
   useEffect(()=>{estado();let y0=scrollY;const f=()=>{const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight)),d=y-y0;if(Math.abs(d)<6&&y>8)return;y0=y;sb(d>0&&y>30)};addEventListener('scroll',f,{passive:true});return()=>removeEventListener('scroll',f)},[]);
-  useEffect(()=>{sb(false);if(A.abierto)cierraAsis();if(A.oye)dejaVoz();
+  useEffect(()=>{sb(false);dejaCuento();if(A.abierto)cierraAsis();if(A.oye)dejaVoz();
     /* El enlace que pone la voz («/#hablar-agent_…»): se toca una vez y vale para todos los aparatos */
     const id=/^hablar-(agent_\w+)$/.exec(pantalla)?.[1];if(id)api.api.put('/api/v27/asistente/agente',{id}).then(estado).then(()=>avisa('Hecho. Ya puedes hablar con Javi')).catch(e=>avisa(api.describeApiError(e),null,true)).finally(()=>ir('hoy'))},[pantalla]);
-  const tapa=llena||U.hoja||U.camara||U.momento||U.hola,oye=!!A.oye;if(tapa&&!A.abierto&&!oye)return null;
-  return html`${A.abierto&&html`<${Chat}/>`}${oye&&html`<${Escucha}/>`}${(!A.abierto||oye)&&html`<div class=${'as-b'+(baja&&!oye?' baja':'')+(oye?' oye':'')+(U.aviso?' con-av':'')} key="b">${oye&&html`<i class="as-onda"/>`}<button aria-label=${oye&&A.oye.fijo?'Mandar':'Javi, el asistente. Toca para escribir, mantén pulsado para hablar'} ...${gesto('app',320)}>${oye&&A.oye.fijo?html`<${Ico} n="arr" t=${30} g=${2.3}/>`:html`<${Javi} lee=${enBoton} clip=${[40,48,31]}/>`}</button></div>`}`}
+  const tapa=llena||U.hoja||U.camara||U.momento||U.hola,oye=!!A.oye;
+  useEffect(()=>{if(tapa||pantalla!=='hoy')return;const i=setInterval(()=>{if(puedeContar())cuenta()},1000);return()=>{clearInterval(i);dejaCuento()}},[!!tapa,pantalla]);
+  if(tapa&&!A.abierto&&!oye)return null;
+  return html`${A.abierto&&html`<${Chat}/>`}${oye&&html`<${Escucha}/>`}${(!A.abierto||oye)&&html`<div class=${'as-b'+(baja&&!oye?' baja':'')+(oye?' oye':'')+(U.aviso?' con-av':'')} key="b">${oye&&html`<i class="as-onda"/>`}<button aria-label=${oye&&A.oye.fijo?'Mandar':'Javi, el asistente. Toca para escribir, mantén pulsado para hablar'} ...${gesto('app',320)}>${oye&&A.oye.fijo?html`<${Ico} n="arr" t=${30} g=${2.3}/>`:html`<${Javi} lee=${enBoton} clip=${[40,48,31]}/>`}</button>${A.cuenta&&!oye&&html`<${Bocadillo} key=${A.cuenta.t} c=${A.cuenta}/>`}</div>`}`}
 
 /* ── En Más: lo que gasta y lo que no encontró ── */
-export const verAsis=()=>hoja('Javi, el asistente',()=>{const [e,se]=useState(A.est);useEffect(()=>{estado().then(se)},[]);if(!e||e.gasto==null)return html`<p class="nota">Mirándolo…</p>`;const g=e.gasto<.01&&e.gasto>0?'menos de 0,01 $':`${e.gasto.toFixed(2).replace('.',',')} $`;
+export const verAsis=()=>hoja('Javi, el asistente',()=>{const [e,se]=useState(A.est),[sab,ssab]=useState(quiereSabias());useEffect(()=>{estado().then(se)},[]);if(!e||e.gasto==null)return html`<p class="nota">Mirándolo…</p>`;const g=e.gasto<.01&&e.gasto>0?'menos de 0,01 $':`${e.gasto.toFixed(2).replace('.',',')} $`;
   return html`<div class="pila"><dl class="datos"><div class="dato"><dt>Preguntas este mes</dt><dd>${e.preguntas}</dd></div><div class="dato"><dt>Gastado este mes</dt><dd>${g} de ${String(e.tope).replace('.',',')}</dd></div><div class="dato"><dt>Hablarle</dt><dd>${e.agente||e.voz?'Puesto':'Falta un paso'}</dd></div>${!e.agente&&html`<div class="dato"><dt>Su voz</dt><dd>${e.habla?e.voz_nombre||'La primera de la lista':'La del aparato'}</dd></div>`}</dl>${!e.agente&&!e.voz&&html`<button class="bt g t" onClick=${falta}>Ponerlo</button>`}${e.agente&&html`<p class="nota">Lo gastado es de lo que le escribes. Hablar va en tu plan de ElevenLabs.</p>`}${!e.agente&&e.habla&&html`<button class="bt t" onClick=${()=>{prepara();verVoces()}}>Elegir su voz</button>`}${!e.ia&&html`<p class="tar">Falta la clave de la IA en el servidor.</p>`}
-   ${e.nada.length>0&&html`<section class="pila"><h2 class="h2">Lo que buscaste y no está</h2><p class="nota">Por si conviene meterlo en alguna tarifa.</p><div>${e.nada.map(t=>html`<div class="par"><span style="color:var(--t)">${t}</span></div>`)}</div></section>`}<p class="nota">Javi y tus apuntes solo salen con tu código.</p></div>`});
+   ${e.nada.length>0&&html`<section class="pila"><h2 class="h2">Lo que buscaste y no está</h2><p class="nota">Por si conviene meterlo en alguna tarifa.</p><div>${e.nada.map(t=>html`<div class="par"><span style="color:var(--t)">${t}</span></div>`)}</div></section>`}<button class="bt t" onClick=${()=>{ponSabias(!sab);ssab(!sab);cierra();avisa(sab?'Ya no cuenta cosas solo en este aparato':'Vuelve a contar cosas en Hoy')}}>${sab?'Que no cuente cosas solo':'Que cuente cosas en Hoy'}</button><p class="nota">Javi y tus apuntes solo salen con tu código.</p></div>`});
 
 /* Elegir la voz: se oye la muestra y, al ponerla, saluda con ella */
 const EDAD={young:'joven',middle_aged:'de mediana edad',old:'mayor'};
